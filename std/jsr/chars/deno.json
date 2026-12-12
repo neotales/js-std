@@ -47,7 +47,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/neotales/js-lib.git",
+    "url": "git+https://github.com/neotales/js-std.git",
     "directory": "std/jsr/chars"
   }
 }

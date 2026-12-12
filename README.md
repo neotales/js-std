@@ -4,17 +4,19 @@ Portable JavaScript libraries from Neotales: eight packages, one private test ha
 
 ## Contributing
 
-Requirements: Bun, Deno, Node.js, and pnpm. Install dependencies with `pnpm install`, then run:
+Requirements: VaelJS `0.0.0-alpha.15` or newer from [vaeljs.com](https://vaeljs.com), Bun, Deno, Node.js, and pnpm. Install dependencies with `pnpm install`, then run:
 
 ```sh
 bun run test
 bun run test:node
 bun run test:deno
-bun run sync:ende
+vjs eng/scripts/sync-ende.vts
+SYNC_ENDE_CHECK=1 vjs eng/scripts/sync-ende.vts
+vjs eng/scripts/check-packages.vts
 bun run transpile
 ```
 
-Use `bun run test -- std/chars` to focus a package. `std/jsr/*` is the Deno workspace; `std/npm/*` is generated and should not be edited by hand. The private `@neotales/test` and `@neotales/assert` harnesses are workspace members and are not published.
+Use `bun run test -- std/chars` to focus a package. `sync:ende` and `check:packages` are VaelJS scripts; their direct commands above require `vjs` on `PATH`. `std/jsr/*` is the Deno workspace; `std/npm/*` is generated and should not be edited by hand. The private `@neotales/test` and `@neotales/assert` harnesses are workspace members and are not published.
 
 This repository was extracted from `neotales/js-lib` at source commit `52239b9d281c8b5490c903e8d5a308eae842dd98` with `git subtree split --prefix=std`, preserving the path's Git history. Shared tooling was adapted for this standalone std-only repository. New automation is to be written in VaelJS; existing runtime test/transpilation tools remain for compatibility until migrated.
 
