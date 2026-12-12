@@ -35,7 +35,7 @@ for (const suite of suites) {
     else if (lane === "vaeljs" || lane === "vaeljs-native") {
       const args = ["--no-config", "--no-allow-remote", "--no-npm"];
       args.push(...(lane === "vaeljs" ? ["--node-globals"] : ["--no-node-compat", "--no-node-globals"]));
-      args.push(suite.entry);
+      args.push(transpileModules(suite.entry));
       await spawn("vjs", args);
     }
     else if (lane === "node") await spawn("node", [await bundle(suite.entry)]);
@@ -92,10 +92,9 @@ function discoverSuites(selection: string[]) {
     if (!tests.length) throw new Error(`no tests found for ${label}`);
     const entry = join(buildRoot, "test", label, "main.ts");
     mkdirSync(dirname(entry), { recursive: true });
-    const runnerPath = relativeSpecifier(entry, join(root, "std/jsr/test/mod.ts"), "ts");
     const runner = runAsyncTests
-      ? `import { runAsync } from ${JSON.stringify(runnerPath)};\nconst result = await runAsync();\nif (result.failed > 0) throw new Error(String(result.failed) + " failed");`
-      : `import { run } from ${JSON.stringify(runnerPath)};\nconst result = run();\nif (result.failed > 0) throw new Error(String(result.failed) + " failed");`;
+      ? `import { runAsync } from "@neotales/test";\nconst result = await runAsync();\nif (result.failed > 0) throw new Error(String(result.failed) + " failed");`
+      : `import { run } from "@neotales/test";\nconst result = run();\nif (result.failed > 0) throw new Error(String(result.failed) + " failed");`;
     writeFileSync(entry, `${tests.map((file) => `import ${JSON.stringify(relativeSpecifier(entry, file, "ts"))};`).join("\n")}\n${runner}\n`);
     out.push({ label, entry });
   }
