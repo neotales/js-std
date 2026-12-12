@@ -40,15 +40,15 @@ outcomes, not individual tests):
 | Chromium | 5 | 3 | 0 | 0 |
 | Firefox | 5 | 3 | 0 | 0 |
 | WebKit | 0 | 0 | 0 | 8 |
-| VaelJS compatibility | 6 | 1 | 1 | 0 |
+| VaelJS compatibility | 6 | 2 | 0 | 0 |
 | VaelJS native | 4 | 4 | 0 | 0 |
 
 The Ende process-pipe probe runs with `--no-config --no-lock`, preventing
 unrelated workspace config and lockfile warnings from entering its exact
 stderr assertion; the `ERR\n` byte check remains unchanged. VaelJS process
 streams now use `vael:stdio` and filesystem cwd uses `vael:fs`; env operations
-use `vael:env`. VaelJS compatibility's opt-in command substitution still
-requires a synchronous Node-compatible child-process API. WebKit was
+use `vael:env`. VaelJS opt-in command substitution uses `vael:exec` when
+available; non-Vael runtimes retain their existing execution paths. WebKit was
 classified unavailable because the browser launch reports missing `libicu74`
 and `libxml2`; the matrix exits nonzero for unavailable cells. The optional
 native-runtime skips (for example URL/TextDecoder, command execution, and
@@ -61,13 +61,11 @@ txiki.js 26.11.0, JerryScript 3.0.0, ClearScript on .NET SDK 11.0.100,
 VaelJS 0.0.0-alpha.15, and Playwright 1.65.0). The full run found WebKit's executable
 but could not launch it because host `libicu74` and `libxml2` dependencies
 are absent; this is reported as unavailable and remains nonzero, never a
-green matrix. Firefox and Chromium executed. `std/process` in VaelJS
-compatibility mode fails during stream initialization; CI's compat lane
-therefore runs the other seven packages while native mode runs all eight.
-The actual per-package counts and skips are recorded only in the generated
-JSON, not asserted as a package support guarantee.
-CI runs all eight tested modules in both VaelJS profiles. The profile probes
-also run with the opposite settings and require the expected rejection.
+green matrix. Firefox and Chromium executed. CI runs all eight tested modules
+in both VaelJS profiles. The profile probes also run with the opposite
+settings and require the expected rejection. The actual per-package counts
+and skips are recorded only in the generated JSON, not asserted as a package
+support guarantee.
 
 Install VaelJS from the [official installation guide](https://vaeljs.com/getting-started/installation/) on Linux/macOS with:
 

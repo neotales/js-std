@@ -324,7 +324,9 @@ const hasVaelNodeProcess = vaelProcess !== undefined &&
   typeof vaelProcess.stderr.fd === "number";
 if (hasVaelStdio) {
   const writer = (stream: NonNullable<typeof vaelStdio.stdout>): StdWriter => ({
-    write: async (data) => stream.writeSync(data),
+    async write(data) {
+      return stream.writeSync(data);
+    },
     writeSync: (data) => stream.writeSync(data),
     isTerm: () => false,
     close() {},
