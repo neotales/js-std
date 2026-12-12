@@ -4,7 +4,7 @@ Portable JavaScript libraries from Neotales: eight packages, one private test ha
 
 ## Contributing
 
-Requirements: VaelJS `0.0.0-alpha.15`, Bun, Deno, Node.js, and pnpm. Install VaelJS from the [official installation guide](https://vaeljs.com/getting-started/installation/) on Linux/macOS with:
+Requirements: VaelJS `0.0.0-alpha.15`, Bun, Deno, Node.js, and pnpm.
 
 The `test:vaeljs` lane runs the source suite after workspace imports are
 rewritten, with `vael:*` builtins and Node compatibility enabled. The
@@ -31,7 +31,7 @@ outcomes, not individual tests):
 | Async Bun | 8 | 0 | 0 | 0 |
 | Node | 6 | 2 | 0 | 0 |
 | Deno | 6 | 2 | 0 | 0 |
-| Ende | 6 | 1 | 1 | 0 |
+| Ende | 6 | 2 | 0 | 0 |
 | QuickJS-ng | 4 | 4 | 0 | 0 |
 | workerd | 6 | 2 | 0 | 0 |
 | txiki.js | 5 | 3 | 0 | 0 |
@@ -43,9 +43,10 @@ outcomes, not individual tests):
 | VaelJS compatibility | 6 | 1 | 1 | 0 |
 | VaelJS native | 4 | 4 | 0 | 0 |
 
-The observed Ende failure is `std/process`: its process-pipe probe sees
-Ende's deprecation/config warnings on stderr alongside the expected `ERR`
-output. VaelJS compatibility's `std/process` fails loading streams because
+The Ende process-pipe probe runs with `--no-config --no-lock`, preventing
+unrelated workspace config and lockfile warnings from entering its exact
+stderr assertion; the `ERR\n` byte check remains unchanged. VaelJS
+compatibility's `std/process` fails loading streams because
 `bind` is read from `undefined`. WebKit was classified unavailable because
 the browser launch reports missing `libicu74` and `libxml2`; the matrix exits
 nonzero for unavailable cells. The optional native-runtime skips (for example
@@ -55,8 +56,8 @@ reported in the per-run JSON output.
 The matrix is the locally installed host's observed result, not a universal
 support promise. On the Linux verification host (Bun 1.4.5, Node 26.15.0,
 Deno 2.9.9, Ende 2026.11.06, QuickJS-ng 0.18.0, workerd 1.20261109.1,
-ClearScript on .NET SDK 11.0.100, VaelJS 0.0.0-alpha.15, and Playwright
-1.65.0), txiki.js was not installed. The full run found WebKit's executable
+txiki.js 26.11.0, JerryScript 3.0.0, ClearScript on .NET SDK 11.0.100,
+VaelJS 0.0.0-alpha.15, and Playwright 1.65.0). The full run found WebKit's executable
 but could not launch it because host `libicu74` and `libxml2` dependencies
 are absent; this is reported as unavailable and remains nonzero, never a
 green matrix. Firefox and Chromium executed. `std/process` in VaelJS
@@ -69,6 +70,8 @@ runs seven, excluding `std/process`: its stream initialization currently fails
 with `Cannot read properties of undefined (reading 'bind')` in VaelJS Node
 compatibility mode. The profile probes also run with the opposite settings
 and require the expected rejection.
+
+Install VaelJS from the [official installation guide](https://vaeljs.com/getting-started/installation/) on Linux/macOS with:
 
 ```sh
 curl -fsSL https://vaeljs.com/install.sh | bash -s -- --version v0.0.0-alpha.15

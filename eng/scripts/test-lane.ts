@@ -256,7 +256,7 @@ exit(23);
     : lane === "deno"
     ? ["deno", "run", "--allow-sys", "--allow-read", "--allow-write", file]
     : lane === "ende"
-    ? ["ende", "run", "--allow-sys", "--allow-read", "--allow-write", file]
+    ? ["ende", "run", "--no-config", "--no-lock", "--allow-sys", "--allow-read", "--allow-write", file]
     : lane === "node"
     ? ["node", file]
     : ["bun", file];
