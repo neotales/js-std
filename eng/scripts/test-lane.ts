@@ -17,7 +17,7 @@ const lane = Bun.argv[2] ?? "";
 const buildRoot = join(root, ".build", lane || "unknown");
 const selection = Bun.argv.slice(3).filter((arg) => arg !== "--");
 const runAsyncTests = lane === "async" || process.env.PLAB_ASYNC_TESTS === "1";
-const lanes = ["bun", "async", "node", "deno", "ende", "workerd", "quickjs", "txiki", "clearscript", "jerry", "chromium", "firefox", "webkit"];
+const lanes = ["bun", "async", "node", "deno", "ende", "workerd", "quickjs", "txiki", "clearscript", "jerry", "chromium", "firefox", "webkit", "vaeljs", "vaeljs-native"];
 
 if (!lanes.includes(lane)) {
   console.error(`usage: bun eng/scripts/test-lane.ts <${lanes.join("|")}>`);
@@ -32,6 +32,12 @@ for (const suite of suites) {
     if (lane === "bun" || lane === "async") await runBun(suite.entry);
     else if (lane === "deno") await spawn("deno", jsRuntimeArgs(suite.entry));
     else if (lane === "ende") await spawn("ende", jsRuntimeArgs(suite.entry));
+    else if (lane === "vaeljs" || lane === "vaeljs-native") {
+      const args = ["--no-config", "--no-allow-remote", "--no-npm"];
+      args.push(...(lane === "vaeljs" ? ["--node-globals"] : ["--no-node-compat", "--no-node-globals"]));
+      args.push(suite.entry);
+      await spawn("vjs", args);
+    }
     else if (lane === "node") await spawn("node", [await bundle(suite.entry)]);
     else if (lane === "quickjs") {
       const argsProbe = process.env.QUICKJS_PROCESS_ARGS_PROBE === "1" &&
@@ -86,9 +92,10 @@ function discoverSuites(selection: string[]) {
     if (!tests.length) throw new Error(`no tests found for ${label}`);
     const entry = join(buildRoot, "test", label, "main.ts");
     mkdirSync(dirname(entry), { recursive: true });
+    const runnerPath = relativeSpecifier(entry, join(root, "std/jsr/test/mod.ts"), "ts");
     const runner = runAsyncTests
-      ? `import { runAsync } from "@neotales/test";\nconst result = await runAsync();\nif (result.failed > 0) throw new Error(String(result.failed) + " failed");`
-      : `import { run } from "@neotales/test";\nconst result = run();\nif (result.failed > 0) throw new Error(String(result.failed) + " failed");`;
+      ? `import { runAsync } from ${JSON.stringify(runnerPath)};\nconst result = await runAsync();\nif (result.failed > 0) throw new Error(String(result.failed) + " failed");`
+      : `import { run } from ${JSON.stringify(runnerPath)};\nconst result = run();\nif (result.failed > 0) throw new Error(String(result.failed) + " failed");`;
     writeFileSync(entry, `${tests.map((file) => `import ${JSON.stringify(relativeSpecifier(entry, file, "ts"))};`).join("\n")}\n${runner}\n`);
     out.push({ label, entry });
   }
