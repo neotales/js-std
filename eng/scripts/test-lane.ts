@@ -71,7 +71,11 @@ for (const suite of suites) {
     if (suite.label === "std/process" && lane === "jerry") await runJerryPrintProbe();
   } catch (error) {
     failures++;
-    console.error(`suite ${suite.label} failed: ${error instanceof Error ? error.message : String(error)}`);
+    const message = error instanceof Error ? error.message : String(error);
+    if (lane === "webkit" && /Host system is missing dependencies|libicu74|icu74/i.test(message)) {
+      console.error(`not run webkit: host browser dependencies missing (Playwright requires libicu74 and libxml2)`);
+    }
+    console.error(`suite ${suite.label} failed: ${message}`);
   }
 }
 if (failures) throw new Error(`${failures} suite(s) failed`);

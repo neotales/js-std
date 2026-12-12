@@ -39,6 +39,11 @@ jobs:
           vjs eng/scripts/check-packages.vts
       - name: Bun test gate
         run: bun run test
+      - name: Focused runtime matrix guard
+        env:
+          TEST_LANES: bun,node
+          TEST_PACKAGES: args,chars
+        run: bun run test:matrix
       - name: Node portability lane
         run: bun run test:node
       - name: VaelJS native portability lane
