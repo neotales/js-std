@@ -1,6 +1,4 @@
 {
-  "workspace": [
-    "./jsr/*"
-  ],
+  "workspace": ["./std/jsr/*"],
   "nodeModulesDir": "auto"
 }

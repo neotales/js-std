@@ -1,4 +1,3 @@
-# npm packages for the std area. A sibling is a workspace link, not a published version.
 packages:
-  - "npm/*"
+  - "std/npm/*"
 publishBranch: dev

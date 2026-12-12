@@ -164,7 +164,13 @@ settings:
 
 importers:
 
-  npm/args:
+  .:
+    devDependencies:
+      playwright:
+        specifier: 1.65.0
+        version: 1.65.0
+
+  std/npm/args:
     dependencies:
       '@neotales/chars':
         specifier: workspace:*
@@ -176,15 +182,47 @@ importers:
         specifier: workspace:*
         version: link:../strings
 
-  npm/chars: {}
+  std/npm/chars: {}
 
-  npm/slices:
+  std/npm/dotenv:
+    dependencies:
+      '@neotales/chars':
+        specifier: workspace:*
+        version: link:../chars
+      '@neotales/env':
+        specifier: workspace:*
+        version: link:../env
+      '@neotales/strings':
+        specifier: workspace:*
+        version: link:../strings
+
+  std/npm/env:
+    dependencies:
+      '@neotales/args':
+        specifier: workspace:*
+        version: link:../args
+      '@neotales/chars':
+        specifier: workspace:*
+        version: link:../chars
+      '@neotales/strings':
+        specifier: workspace:*
+        version: link:../strings
+
+  std/npm/path:
     dependencies:
       '@neotales/chars':
         specifier: workspace:*
         version: link:../chars
 
-  npm/strings:
+  std/npm/process: {}
+
+  std/npm/slices:
+    dependencies:
+      '@neotales/chars':
+        specifier: workspace:*
+        version: link:../chars
+
+  std/npm/strings:
     dependencies:
       '@neotales/chars':
         specifier: workspace:*
@@ -192,3 +230,23 @@ importers:
       '@neotales/slices':
         specifier: workspace:*
         version: link:../slices
+
+packages:
+
+  playwright-core@1.65.0:
+    resolution: {integrity: sha512-vNSKgH6YqtN7cdT/L334zo0a+YwkrpicyrHJlWWPIm/Q+Nn2SWInil01oT0mbu96U4GgoRtCYQD9CzJQgju+lA==}
+    engines: {node: '>=20'}
+    hasBin: true
+
+  playwright@1.65.0:
+    resolution: {integrity: sha512-F3AMWcR44qMBt4kq+6Kb6mX7bjGXshktKFOPULd7reED6ZJWevjbNRqysP7q+AATE9kdPEZBibex1BYsvpVoeA==}
+    engines: {node: '>=20'}
+    hasBin: true
+
+snapshots:
+
+  playwright-core@1.65.0: {}
+
+  playwright@1.65.0:
+    dependencies:
+      playwright-core: 1.65.0

@@ -112,7 +112,7 @@ function runCommand(command, options) {
         if (child.error)
             throw child.error;
         if (child.signalCode)
-            throw commandFailure(null, child.signalCode);
+            throw commandFailure(null, String(child.signalCode));
         if (child.exitCode !== undefined && child.exitCode !== 0)
             throw commandFailure(child.exitCode);
         return limitOutput(typeof child.stdout === "string" ? child.stdout : new TextDecoder().decode(child.stdout), options);
