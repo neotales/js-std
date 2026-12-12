@@ -22,6 +22,19 @@ jobs:
           mkdir -p "$RUNNER_TEMP/vjs"
           tar -xzf "$RUNNER_TEMP/${archive}" -C "$RUNNER_TEMP/vjs"
           echo "$RUNNER_TEMP/vjs" >> "$GITHUB_PATH"
+      - name: Install pinned VaelJS Lite
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=v0.0.0-alpha.15
+          archive="vjs-lite-${version}-linux-amd64.tar.gz"
+          base="https://github.com/neotales/vaeljs/releases/download/${version}"
+          curl --fail --location --silent --show-error "${base}/${archive}" -o "$RUNNER_TEMP/${archive}"
+          curl --fail --location --silent --show-error "${base}/SHA256SUMS.txt" -o "$RUNNER_TEMP/SHA256SUMS.txt"
+          (cd "$RUNNER_TEMP" && grep "  ${archive}$" SHA256SUMS.txt | sha256sum --check --strict)
+          mkdir -p "$RUNNER_TEMP/vjs-lite"
+          tar -xzf "$RUNNER_TEMP/${archive}" -C "$RUNNER_TEMP/vjs-lite"
+          echo "$RUNNER_TEMP/vjs-lite" >> "$GITHUB_PATH"
       - uses: oven-sh/setup-bun@735343b667d3e6f658f44d0eca948eb6282f2b76 # v2.0.2
         with:
           bun-version: 1.4.4

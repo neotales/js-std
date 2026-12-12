@@ -17,7 +17,7 @@ const lane = Bun.argv[2] ?? "";
 const buildRoot = join(root, ".build", lane || "unknown");
 const selection = Bun.argv.slice(3).filter((arg) => arg !== "--");
 const runAsyncTests = lane === "async" || process.env.PLAB_ASYNC_TESTS === "1";
-const lanes = ["bun", "async", "node", "deno", "ende", "workerd", "quickjs", "txiki", "clearscript", "jerry", "chromium", "firefox", "webkit", "vaeljs", "vaeljs-native"];
+const lanes = ["bun", "async", "node", "deno", "ende", "workerd", "quickjs", "txiki", "clearscript", "jerry", "chromium", "firefox", "webkit", "vaeljs", "vaeljs-native", "vaeljs-lite", "vaeljs-lite-native"];
 
 if (!lanes.includes(lane)) {
   console.error(`usage: bun eng/scripts/test-lane.ts <${lanes.join("|")}>`);
@@ -26,18 +26,19 @@ if (!lanes.includes(lane)) {
 
 const suites = discoverSuites(selection);
 if (suites.length === 0) throw new Error("no test suites discovered");
-if (lane === "vaeljs" || lane === "vaeljs-native") await verifyVaelProfile(lane);
+if (lane.startsWith("vaeljs")) await verifyVaelProfile(lane);
 let failures = 0;
 for (const suite of suites) {
   try {
     if (lane === "bun" || lane === "async") await runBun(suite.entry);
     else if (lane === "deno") await spawn("deno", jsRuntimeArgs(suite.entry));
     else if (lane === "ende") await spawn("ende", jsRuntimeArgs(suite.entry));
-    else if (lane === "vaeljs" || lane === "vaeljs-native") {
+    else if (lane.startsWith("vaeljs")) {
+      const profile = vaelProfile(lane);
       const args = ["--no-config", "--no-allow-remote", "--no-npm"];
-      args.push(...(lane === "vaeljs" ? ["--node-globals"] : ["--no-node-compat", "--no-node-globals"]));
+      args.push(...(profile.compat ? ["--node-globals"] : ["--no-node-compat", "--no-node-globals"]));
       args.push(transpileModules(suite.entry));
-      await spawn("vjs", args);
+      await spawn(profile.binary, args);
       if (suite.label === "std/process") await runVaelStreamCapture(lane);
     }
     else if (lane === "node") await spawn("node", [await bundle(suite.entry)]);
@@ -161,9 +162,15 @@ async function spawn(bin: string, args: string[]): Promise<void> {
   if (code !== 0) throw new Error(`${lane} exited ${code}`);
 }
 
-async function verifyVaelProfile(profile: "vaeljs" | "vaeljs-native"): Promise<void> {
+type VaelLane = "vaeljs" | "vaeljs-native" | "vaeljs-lite" | "vaeljs-lite-native";
+function vaelProfile(profile: string): { binary: string; compat: boolean } {
+  return { binary: profile.startsWith("vaeljs-lite") ? "vjs-lite" : "vjs", compat: profile === "vaeljs" || profile === "vaeljs-lite" };
+}
+
+async function verifyVaelProfile(profile: VaelLane): Promise<void> {
   const probe = join(buildRoot, "profile-probe.ts");
-  const compat = profile === "vaeljs";
+  const { binary, compat } = vaelProfile(profile);
+  const lite = profile.startsWith("vaeljs-lite");
   writeFileSync(probe, `
 import "vael:assert";
 if (${compat}) {
@@ -171,32 +178,34 @@ if (${compat}) {
   if (typeof readFileSync !== "function") throw new Error("node:fs compatibility missing");
   if (typeof process !== "object") throw new Error("Node globals missing");
 } else {
-  if ("process" in globalThis) throw new Error("native profile unexpectedly has process global");
-  let rejected = false;
-  try { await import("node:fs"); } catch (error) {
-    rejected = error instanceof Error && /node:fs|compat/i.test(error.message);
+  for (const name of ["process", "Buffer", "__filename", "__dirname", "require"]) {
+    if (name in globalThis) throw new Error("native profile unexpectedly has " + name + " global");
   }
-  if (!rejected) throw new Error("native profile did not reject node:fs");
+  let rejected = false;
+  try { await import("${lite ? "node:assert" : "node:fs"}"); } catch (error) {
+    rejected = error instanceof Error && /${lite ? "node:assert" : "node:fs"}|compat/i.test(error.message);
+  }
+  if (!rejected) throw new Error("native profile did not reject ${lite ? "node:assert" : "node:fs"}");
 }
 `);
   const args = ["--no-config", "--no-allow-remote", "--no-npm"];
   args.push(...(compat ? ["--node-globals"] : ["--no-node-compat", "--no-node-globals"]));
   args.push(probe);
-  await spawn("vjs", args);
+  await spawn(binary, args);
   // Exercise the same probe with the opposite profile. A successful probe
   // alone would not detect a regression that accidentally accepts both modes.
-  const vjs = Bun.which("vjs");
-  if (!vjs) throw new Error("vjs is not on PATH");
+  const executable = Bun.which(binary);
+  if (!executable) throw new Error(`${binary} is not on PATH`);
   const opposite = compat
     ? ["--no-node-compat", "--no-node-globals"]
     : ["--node-globals"];
-  const negative = Bun.spawnSync([vjs, "--no-config", "--no-allow-remote", "--no-npm", ...opposite, probe], {
+  const negative = Bun.spawnSync([executable, "--no-config", "--no-allow-remote", "--no-npm", ...opposite, probe], {
     cwd: root,
     stdout: "pipe",
     stderr: "pipe",
   });
   const output = negative.stdout.toString() + negative.stderr.toString();
-  const expected = compat ? /node:fs|compat/i : /native profile unexpectedly has process global/;
+  const expected = compat ? (lite ? /node:fs|compat/i : /node:fs|compat/i) : /native profile unexpectedly has (process|Buffer|__filename|__dirname|require) global/;
   if (negative.exitCode === 0 || !expected.test(output)) {
     throw new Error(`${profile} negative profile probe did not reject the opposite mode: exit=${negative.exitCode}, output=${output}`);
   }
@@ -274,7 +283,7 @@ exit(23);
   }
 }
 
-async function runVaelStreamCapture(profile: "vaeljs" | "vaeljs-native"): Promise<void> {
+async function runVaelStreamCapture(profile: VaelLane): Promise<void> {
   const probe = join(buildRoot, "vael-stream-capture-probe.ts");
   writeFileSync(probe, `
 import { stdout, stderr } from "@neotales/process";
@@ -284,11 +293,12 @@ if (stdout.writeSync(out) !== out.length) throw new Error("stdout byte count mis
 if (stderr.writeSync(err) !== err.length) throw new Error("stderr byte count mismatch");
 `);
   const args = ["--no-config", "--no-allow-remote", "--no-npm"];
-  args.push(...(profile === "vaeljs" ? ["--node-globals"] : ["--no-node-compat", "--no-node-globals"]));
+  const { binary, compat } = vaelProfile(profile);
+  args.push(...(compat ? ["--node-globals"] : ["--no-node-compat", "--no-node-globals"]));
   args.push(transpileModules(probe));
-  const vjs = Bun.which("vjs");
-  if (!vjs) throw new Error("vjs is not on PATH");
-  const child = Bun.spawn([vjs, ...args], { cwd: root, stdout: "pipe", stderr: "pipe" });
+  const executable = Bun.which(binary);
+  if (!executable) throw new Error(`${binary} is not on PATH`);
+  const child = Bun.spawn([executable, ...args], { cwd: root, stdout: "pipe", stderr: "pipe" });
   const [code, output, errors] = await Promise.all([
     exited(child, 10_000),
     new Response(child.stdout).text(),

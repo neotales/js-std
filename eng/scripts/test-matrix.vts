@@ -2,7 +2,7 @@ import { cmd } from "vael:exec";
 import { ensureDirSync, readTextFileSync, readdirSync, writeTextFileSync } from "vael:fs";
 import { get } from "vael:env";
 
-const laneNames = ["bun", "async", "node", "deno", "ende", "quickjs", "workerd", "txiki", "clearscript", "jerry", "chromium", "firefox", "webkit", "vaeljs", "vaeljs-native"];
+const laneNames = ["bun", "async", "node", "deno", "ende", "quickjs", "workerd", "txiki", "clearscript", "jerry", "chromium", "firefox", "webkit", "vaeljs", "vaeljs-native", "vaeljs-lite", "vaeljs-lite-native"];
 const timeoutMs = Number(get("TEST_TIMEOUT_MS") ?? "60000");
 if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1) throw new Error("TEST_TIMEOUT_MS must be a positive integer");
 
@@ -92,5 +92,7 @@ for (const result of results) {
   }
 }
 ensureDirSync(".build");
-writeTextFileSync(".build/test-matrix.json", `${JSON.stringify({ area, packages, lanes, timeoutMs, results }, null, 2)}\n`);
+const matrixJson = `${JSON.stringify({ area, packages, lanes, timeoutMs, results }, null, 2)}\n`;
+writeTextFileSync(".build/test-matrix.json", matrixJson);
+if (lanes.every((lane) => lane.startsWith("vaeljs"))) writeTextFileSync(".build/vael-matrix.json", matrixJson);
 if (results.some((result) => !["passed", "passed with skips"].includes(result.status))) throw new Error("test matrix did not pass; see diagnostics and .build/test-matrix.json");

@@ -10,6 +10,8 @@
     "test:node": "bun eng/scripts/test-lane.ts node",
     "test:vaeljs": "bun eng/scripts/test-lane.ts vaeljs",
     "test:vaeljs-native": "bun eng/scripts/test-lane.ts vaeljs-native",
+    "test:vaeljs-lite": "bun eng/scripts/test-lane.ts vaeljs-lite",
+    "test:vaeljs-lite-native": "bun eng/scripts/test-lane.ts vaeljs-lite-native",
     "test:matrix": "vjs eng/scripts/test-matrix.vts",
     "test:deno": "bun eng/scripts/test-lane.ts deno",
     "test:ende": "bun eng/scripts/test-lane.ts ende",
