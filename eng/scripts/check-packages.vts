@@ -1,0 +1,50 @@
+// Fast standalone repository consistency gate; performs no network access.
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { cwd } from "node:process";
+
+const root = cwd();
+const packages = join(root, "std/jsr");
+const failures: string[] = [];
+const packageNames = new Set<string>();
+for (const entry of readdirSync(packages, { withFileTypes: true })) {
+  if (!entry.isDirectory()) continue;
+  const manifestPath = join(packages, entry.name, "deno.json");
+  if (!existsSync(manifestPath)) continue;
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
+    name?: string;
+    version?: string;
+    repository?: { url?: string; directory?: string };
+  };
+  if (!manifest.repository) continue; // private, unpublished test harness member
+  packageNames.add(entry.name);
+  if (manifest.name !== `@neotales/${entry.name}`)
+    failures.push(`${entry.name}: unexpected package name ${manifest.name}`);
+  if (!manifest.version) failures.push(`${entry.name}: missing version`);
+  if (manifest.repository?.url !== "git+https://github.com/neotales/js-std.git")
+    failures.push(`${entry.name}: repository URL must target js-std`);
+  if (manifest.repository?.directory !== `std/jsr/${entry.name}`)
+    failures.push(`${entry.name}: repository directory is incorrect`);
+  const npmPath = join(root, "std/npm", entry.name, "package.json");
+  if (!existsSync(npmPath)) {
+    failures.push(`${entry.name}: missing generated npm twin`);
+    continue;
+  }
+  const twin = JSON.parse(readFileSync(npmPath, "utf8")) as {
+    name?: string;
+    version?: string;
+    repository?: { url?: string; directory?: string };
+  };
+  if (twin.name !== manifest.name) failures.push(`${entry.name}: npm name differs from JSR`);
+  if (twin.version !== manifest.version) failures.push(`${entry.name}: npm version differs from JSR`);
+  if (twin.repository?.url !== "git+https://github.com/neotales/js-std.git")
+    failures.push(`${entry.name}: npm repository URL must target js-std`);
+  if (twin.repository?.directory !== `std/npm/${entry.name}`)
+    failures.push(`${entry.name}: npm repository directory is incorrect`);
+}
+for (const entry of readdirSync(join(root, "std/npm"), { withFileTypes: true })) {
+  if (entry.isDirectory() && !packageNames.has(entry.name))
+    failures.push(`${entry.name}: generated npm twin has no public JSR package`);
+}
+if (failures.length) throw new Error(failures.join("\n"));
+console.log("package metadata is consistent");

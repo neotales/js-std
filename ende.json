@@ -1,0 +1,4 @@
+{
+  "workspace": ["./std/jsr/*"],
+  "nodeModulesDir": "auto"
+}
