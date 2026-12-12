@@ -1,5 +1,11 @@
 import { expand as substitute, type SubstitutionOptions } from "./expand.ts";
-import { BROWSER, globals, WINDOWS, vaelEnvironment } from "./globals.ts";
+import {
+  BROWSER,
+  globals,
+  vaelEnvironment,
+  vaelProcess,
+  WINDOWS,
+} from "./globals.ts";
 
 const WIN_DESKTOP = WINDOWS && !BROWSER;
 const SEP = WIN_DESKTOP ? ";" : ":";
@@ -12,17 +18,21 @@ function equalFold(left: string, right: string): boolean {
   return left.localeCompare(right, undefined, { sensitivity: "accent" }) === 0;
 }
 
+function processEnvironment(): NodeJS.Process["env"] | undefined {
+  return globals.Vael ? (vaelProcess ?? globals.process)?.env : globals.process?.env;
+}
+
 function getEnv(name: string): string | undefined {
   if (vaelEnvironment) return vaelEnvironment.get(name);
-  return globals.Deno?.env.get(name) ?? globals.process?.env[name] ?? globals.std?.getenv(name) ??
-    browserEnv[name];
+  return globals.Deno?.env.get(name) ?? processEnvironment()?.[name] ??
+    globals.std?.getenv(name) ?? browserEnv[name];
 }
 
 function setEnv(name: string, value: unknown): void {
   const stringValue = String(value);
   if (vaelEnvironment) vaelEnvironment.set(name, stringValue);
   else if (globals.Deno) globals.Deno.env.set(name, stringValue);
-  else if (globals.process) globals.process.env[name] = stringValue;
+  else if (processEnvironment()) processEnvironment()![name] = stringValue;
   else if (globals.std) globals.std.setenv(name, stringValue);
   else browserEnv[name] = stringValue;
 }
@@ -30,7 +40,7 @@ function setEnv(name: string, value: unknown): void {
 function deleteEnv(name: string): void {
   if (vaelEnvironment) vaelEnvironment.remove(name);
   else if (globals.Deno) globals.Deno.env.delete(name);
-  else if (globals.process) delete globals.process.env[name];
+  else if (processEnvironment()) delete processEnvironment()![name];
   else if (globals.std) globals.std.unsetenv(name);
   else delete browserEnv[name];
 }
@@ -51,17 +61,27 @@ export const proxy: EnvProxy = new Proxy<EnvProxy>(
       return true;
     },
     has: (_target, property) =>
-      typeof property === "string" && !!property && getEnv(property) !== undefined,
+      typeof property === "string" && !!property &&
+      getEnv(property) !== undefined,
     ownKeys: () =>
       Object.keys(
-        vaelEnvironment?.toObject() ?? globals.Deno?.env.toObject() ?? globals.process?.env ?? globals.std?.getenviron() ??
-          browserEnv,
+        vaelEnvironment?.toObject() ?? globals.Deno?.env.toObject() ??
+          processEnvironment() ??
+          globals.std?.getenviron() ?? browserEnv,
       ),
     getOwnPropertyDescriptor: (_target, property) => {
-      if (typeof property !== "string" || !property || getEnv(property) === undefined) {
+      if (
+        typeof property !== "string" || !property ||
+        getEnv(property) === undefined
+      ) {
         return undefined;
       }
-      return { configurable: true, enumerable: true, value: getEnv(property), writable: true };
+      return {
+        configurable: true,
+        enumerable: true,
+        value: getEnv(property),
+        writable: true,
+      };
     },
   },
 );
@@ -116,7 +136,10 @@ export function get(name: string): string | undefined {
  * console.log(expand("%USER%", { windowsExpansion: true })); // "Bob"
  * ```
  */
-export function expand(template: string, options?: SubstitutionOptions): string {
+export function expand(
+  template: string,
+  options?: SubstitutionOptions,
+): string {
   return substitute(template, get, set, options);
 }
 
@@ -318,7 +341,9 @@ export function hasPath(value: string, paths?: string[]): boolean {
     paths = splitPath();
   }
 
-  return paths.some((entry) => (WIN_DESKTOP ? equalFold(entry, value) : entry === value));
+  return paths.some((
+    entry,
+  ) => (WIN_DESKTOP ? equalFold(entry, value) : entry === value));
 }
 
 /**
@@ -430,7 +455,9 @@ export function prependPath(value: string, force = false): void {
  */
 export function removePath(value: string): void {
   const paths = splitPath();
-  const index = paths.findIndex((p) => (WIN_DESKTOP ? equalFold(p, value) : p === value));
+  const index = paths.findIndex((
+    p,
+  ) => (WIN_DESKTOP ? equalFold(p, value) : p === value));
   if (index !== -1) {
     paths.splice(index, 1);
     setPath(joinPath(paths));
@@ -458,7 +485,9 @@ export function removePath(value: string): void {
  */
 export function replacePath(oldPath: string, newPath: string): void {
   const paths = splitPath();
-  const index = paths.findIndex((p) => (WIN_DESKTOP ? equalFold(p, oldPath) : p === oldPath));
+  const index = paths.findIndex((
+    p,
+  ) => (WIN_DESKTOP ? equalFold(p, oldPath) : p === oldPath));
   if (index !== -1) {
     paths[index] = newPath;
     setPath(joinPath(paths));

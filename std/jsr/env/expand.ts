@@ -3,9 +3,19 @@
  *
  * @module
  */
-import { getRuntimeArgs, globals, loadChildProcess, WINDOWS } from "./globals.ts";
+import {
+  getRuntimeArgs,
+  globals,
+  loadChildProcess,
+  loadVaelExec,
+  WINDOWS,
+} from "./globals.ts";
 import { StringBuilder } from "@neotales/strings/string-builder";
-import { CHAR_BACKWARD_SLASH, CHAR_PERCENT, CHAR_UNDERSCORE } from "@neotales/chars/constants";
+import {
+  CHAR_BACKWARD_SLASH,
+  CHAR_PERCENT,
+  CHAR_UNDERSCORE,
+} from "@neotales/chars/constants";
 import { split } from "@neotales/args/split";
 
 /**
@@ -140,24 +150,38 @@ function commandOptions(
   value: SubstitutionOptions["commands"],
 ): Required<Pick<CommandsOptions, "enabled" | "shell">> & CommandsOptions {
   if (typeof value === "boolean") return { enabled: value, shell: false };
-  if (Array.isArray(value)) return { allowed: value, enabled: true, shell: false };
-  return { enabled: value?.enabled ?? false, shell: value?.shell ?? false, ...value };
+  if (Array.isArray(value)) {
+    return { allowed: value, enabled: true, shell: false };
+  }
+  return {
+    enabled: value?.enabled ?? false,
+    shell: value?.shell ?? false,
+    ...value,
+  };
 }
 
-function assertPermittedCommand(command: string, options: CommandsOptions): void {
+function assertPermittedCommand(
+  command: string,
+  options: CommandsOptions,
+): void {
   if (options.allowed === undefined) return;
 
   const tokens = split(command);
   const permitted = options.allowed.some((allowed) => {
     if (typeof allowed === "string") return tokens[0] === allowed;
-    return allowed.length > 0 && allowed.every((token, index) => tokens[index] === token);
+    return allowed.length > 0 &&
+      allowed.every((token, index) => tokens[index] === token);
   });
   if (!permitted) throw new UnpermittedCommandError(command);
 }
 
 function commandFailure(code?: number | null, signal?: string | null): Error {
-  if (signal) return new Error(`Command substitution terminated by signal ${signal}.`);
-  return new Error(`Command substitution failed with exit code ${code ?? "unknown"}.`);
+  if (signal) {
+    return new Error(`Command substitution terminated by signal ${signal}.`);
+  }
+  return new Error(
+    `Command substitution failed with exit code ${code ?? "unknown"}.`,
+  );
 }
 
 function runCommand(command: string, options: CommandsOptions) {
@@ -195,19 +219,63 @@ function runCommand(command: string, options: CommandsOptions) {
   }
 
   if (globals.Bun?.spawnSync) {
-    const child = globals.Bun.spawnSync([exe, ...commandArgs], { stderr: "pipe", stdout: "pipe" });
+    const child = globals.Bun.spawnSync([exe, ...commandArgs], {
+      stderr: "pipe",
+      stdout: "pipe",
+    });
     if (child.error) throw child.error;
     if (child.signalCode) throw commandFailure(null, String(child.signalCode));
-    if (child.exitCode !== undefined && child.exitCode !== 0) throw commandFailure(child.exitCode);
+    if (child.exitCode !== undefined && child.exitCode !== 0) {
+      throw commandFailure(child.exitCode);
+    }
     return limitOutput(
-      typeof child.stdout === "string" ? child.stdout : new TextDecoder().decode(child.stdout),
+      typeof child.stdout === "string"
+        ? child.stdout
+        : new TextDecoder().decode(child.stdout),
       options,
     );
   }
 
+  if (globals.Vael) {
+    const execSync = loadVaelExec()?.execSync;
+    if (!execSync) {
+      throw new Error(
+        "synchronous command execution is unavailable in this runtime",
+      );
+    }
+    const nativeOptions: {
+      stdout: "piped";
+      stderr: "piped";
+      timeout?: number;
+      maxOutputBytes?: number;
+    } = {
+      stdout: "piped",
+      stderr: "piped",
+      maxOutputBytes: options.maxSize ?? 1_048_576,
+    };
+    if (options.timeout !== undefined && options.timeout > 0) {
+      nativeOptions.timeout = options.timeout;
+    }
+    if (options.maxSize !== undefined && options.maxSize > 0) {
+      nativeOptions.maxOutputBytes = options.maxSize;
+    }
+    const child = execSync(exe, commandArgs, nativeOptions);
+    if (child.timedOut) throw commandFailure(null, "timeout");
+    if (child.signal) throw commandFailure(null, child.signal);
+    if (child.code !== 0) throw commandFailure(child.code);
+    if (child.truncated) {
+      throw new Error(
+        `Command output exceeds the maximum size of ${options.maxSize} bytes.`,
+      );
+    }
+    return limitOutput(child.text(), options);
+  }
+
   const spawnSync = loadChildProcess()?.spawnSync;
   if (!spawnSync) {
-    throw new Error("synchronous command execution is unavailable in this runtime");
+    throw new Error(
+      "synchronous command execution is unavailable in this runtime",
+    );
   }
 
   const child = spawnSync(exe, commandArgs, {
@@ -220,14 +288,21 @@ function runCommand(command: string, options: CommandsOptions) {
     throw child.error;
   }
   if (child.signal) throw commandFailure(null, child.signal);
-  if (child.status !== null && child.status !== 0) throw commandFailure(child.status);
+  if (child.status !== null && child.status !== 0) {
+    throw commandFailure(child.status);
+  }
 
   return limitOutput(child.stdout.toString(), options);
 }
 
 function limitOutput(output: string, options: CommandsOptions): string {
-  if (options.maxSize !== undefined && new TextEncoder().encode(output).length > options.maxSize) {
-    throw new Error(`Command output exceeds the maximum size of ${options.maxSize} bytes.`);
+  if (
+    options.maxSize !== undefined &&
+    new TextEncoder().encode(output).length > options.maxSize
+  ) {
+    throw new Error(
+      `Command output exceeds the maximum size of ${options.maxSize} bytes.`,
+    );
   }
   return output;
 }
@@ -258,7 +333,11 @@ export function expand(
   }
 
   const o = typeof getOrOptions === "function"
-    ? { ...options, get: options?.get ?? getOrOptions, set: options?.set ?? set }
+    ? {
+      ...options,
+      get: options?.get ?? getOrOptions,
+      set: options?.set ?? set,
+    }
     : (getOrOptions ?? {});
   o.variableExpansion ??= true;
   o.customErrorMessage ??= true;
@@ -358,7 +437,9 @@ export function expand(
     if (kind === TokenKind.BashInterpolation && c === closeBrace) {
       if (tokenBuilder.length === 0) {
         // with bash '${}' is a bad substitution.
-        throw new Error("${} is a bad substitution. Variable name not provided.");
+        throw new Error(
+          "${} is a bad substitution. Variable name not provided.",
+        );
       }
 
       const substitution = tokenBuilder.toString();

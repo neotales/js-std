@@ -1,16 +1,38 @@
 export const globals = globalThis;
-export const vaelEnvironment = globals.Vael?.getBuiltInModule?.call(globals.Vael, "vael:env");
+const nativeEnvironment = globals.Vael?.getBuiltInModule?.call(globals.Vael, "vael:env");
+export const vaelEnvironment = typeof nativeEnvironment?.get === "function" &&
+    typeof nativeEnvironment.set === "function" &&
+    typeof nativeEnvironment.remove === "function" &&
+    typeof nativeEnvironment.toObject === "function"
+    ? nativeEnvironment
+    : undefined;
+const nativeProcess = globals.Vael?.getBuiltInModule?.call(globals.Vael, "node:process");
+export const vaelProcess = Array.isArray(nativeProcess?.argv) &&
+    Array.isArray(nativeProcess.execArgv) &&
+    nativeProcess.env !== null &&
+    typeof nativeProcess.env === "object"
+    ? nativeProcess
+    : undefined;
+const vaelOs = globals.Vael?.getBuiltInModule?.call(globals.Vael, "vael:os");
 export const QUICKJS = typeof globals.std?.getenv === "function" &&
-    typeof globals.std?.setenv === "function" && typeof globals.std?.unsetenv === "function" &&
+    typeof globals.std?.setenv === "function" &&
+    typeof globals.std?.unsetenv === "function" &&
     typeof globals.std?.getenviron === "function";
-export const BROWSER = globals.process === undefined && globals.Deno === undefined && !QUICKJS &&
-    !vaelEnvironment;
-export const WINDOWS = globals.Deno?.build.os === "windows" ||
-    globals.process?.platform === "win32" ||
-    globals.navigator?.platform?.toLowerCase().includes("win") === true;
+export const BROWSER = globals.Vael
+    ? false
+    : globals.process === undefined && globals.Deno === undefined && !QUICKJS;
+export const WINDOWS = globals.Vael
+    ? vaelOs?.platform === "windows" || vaelOs?.platform === "win32"
+    : globals.Deno?.build.os === "windows" ||
+        globals.process?.platform === "win32" ||
+        globals.navigator?.platform?.toLowerCase().includes("win") === true;
 export function getRuntimeArgs() {
-    if (vaelEnvironment)
-        return [];
+    if (globals.Vael) {
+        const runtime = vaelProcess ?? globals.process;
+        if (!runtime)
+            return [];
+        return runtime.argv.slice(2);
+    }
     if (globals.Deno)
         return globals.Deno.args;
     return globals.process?.argv.slice(2) ?? [];
@@ -20,4 +42,8 @@ export function loadChildProcess() {
         return globals.Vael.getBuiltInModule?.call(globals.Vael, "node:child_process");
     }
     return globals.process?.getBuiltinModule?.("node:child_process");
+}
+/** Loads Vael's native synchronous executor without importing a runtime specifier. */
+export function loadVaelExec() {
+    return globals.Vael?.getBuiltInModule?.call(globals.Vael, "vael:exec");
 }

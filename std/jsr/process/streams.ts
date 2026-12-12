@@ -12,7 +12,9 @@ function logFallback(message: string, error = false): void {
 }
 
 function decodeChunk(chunk: Uint8Array): string {
-  if (typeof TextDecoder !== "undefined") return new TextDecoder().decode(chunk);
+  if (typeof TextDecoder !== "undefined") {
+    return new TextDecoder().decode(chunk);
+  }
 
   let result = "";
   for (let index = 0; index < chunk.length;) {
@@ -297,18 +299,40 @@ const vaelStdio = vaelModule<{
   stdout?: { writeSync(data: Uint8Array): number };
   stderr?: { writeSync(data: Uint8Array): number };
 }>("vael:stdio");
-if (vaelStdio) {
+const hasVaelStdio = vaelStdio !== undefined &&
+  vaelStdio.stdout !== undefined &&
+  typeof vaelStdio.stdout.writeSync === "function" &&
+  vaelStdio.stderr !== undefined &&
+  typeof vaelStdio.stderr.writeSync === "function";
+const vaelProcess = vaelModule<{
+  stdin: NodeJS.ReadStream;
+  stdout: NodeJS.WriteStream;
+  stderr: NodeJS.WriteStream;
+}>("node:process");
+const hasVaelNodeProcess = vaelProcess !== undefined &&
+  typeof vaelProcess.stdin?.fd === "number" &&
+  typeof vaelProcess.stdout?.write === "function" &&
+  typeof vaelProcess.stdout.fd === "number" &&
+  typeof vaelProcess.stderr?.write === "function" &&
+  typeof vaelProcess.stderr.fd === "number";
+if (hasVaelStdio) {
   const writer = (stream: NonNullable<typeof vaelStdio.stdout>): StdWriter => ({
     write: async (data) => stream.writeSync(data),
     writeSync: (data) => stream.writeSync(data),
     isTerm: () => false,
     close() {},
   });
-  if (!vaelStdio.stdout || !vaelStdio.stderr) {
-    throw new Error("VaelJS stdio does not provide stdout and stderr writers");
-  }
-  stdoutValue = writer(vaelStdio.stdout);
-  stderrValue = writer(vaelStdio.stderr);
+  stdoutValue = writer(vaelStdio!.stdout!);
+  stderrValue = writer(vaelStdio!.stderr!);
+  const unsupportedInput = (): never => {
+    throw new Error("stdin reads are unavailable in VaelJS");
+  };
+  stdinValue = {
+    read: async () => unsupportedInput(),
+    readSync: () => unsupportedInput(),
+    isTerm: () => false,
+    close() {},
+  };
 } else if (deno) {
   stdoutValue = {
     /**
@@ -446,7 +470,9 @@ if (vaelStdio) {
       },
       writeSync(data) {
         if (data.length === 0) return 0;
-        throw new Error("synchronous writes are not provided by txiki.js streams");
+        throw new Error(
+          "synchronous writes are not provided by txiki.js streams",
+        );
       },
       isTerm: () => false,
       close() {},
@@ -474,6 +500,57 @@ if (vaelStdio) {
   };
   stdoutValue = makeWriter(runtime.stdout);
   stderrValue = makeWriter(runtime.stderr);
+} else if (globals.Vael && hasVaelNodeProcess) {
+  const process = vaelProcess!;
+  const fsBuiltin = getBuiltinModule<typeof import("node:fs")>("node:fs");
+  const ttyBuiltin = getBuiltinModule<typeof import("node:tty")>("node:tty");
+  if (!fsBuiltin || !ttyBuiltin) {
+    throw new Error(
+      "VaelJS process streams require node:fs and node:tty builtins",
+    );
+  }
+  const fs = fsBuiltin;
+  const tty = ttyBuiltin;
+  stdoutValue = {
+    write: (chunk) =>
+      new Promise((resolve, reject) => {
+        process.stdout.write(chunk, (error) =>
+          error ? reject(error) : resolve(chunk.length));
+      }),
+    writeSync: (chunk) => fs.writeSync(process.stdout.fd, chunk),
+    isTerm: () => tty.isatty(process.stdout.fd),
+    close() {},
+  };
+  stderrValue = {
+    write: (chunk) =>
+      new Promise((resolve, reject) => {
+        process.stderr.write(chunk, (error) =>
+          error ? reject(error) : resolve(chunk.length));
+      }),
+    writeSync: (chunk) => fs.writeSync(process.stderr.fd, chunk),
+    isTerm: () => tty.isatty(process.stderr.fd),
+    close() {},
+  };
+  if (typeof fs.read === "function" && typeof fs.readSync === "function") {
+    stdinValue = createNodeStdinReader(
+      process.stdin.fd,
+      fs.read.bind(fs),
+      fs.readSync.bind(fs),
+      tty.isatty.bind(tty),
+    );
+  } else {
+    const unsupported = (): never => {
+      throw new Error(
+        "synchronous and asynchronous stdin reads are unavailable in this host",
+      );
+    };
+    stdinValue = {
+      read: async () => unsupported(),
+      readSync: () => unsupported(),
+      isTerm: () => false,
+      close() {},
+    };
+  }
 } else if (globals.process) {
   // @ts-types="npm:@types/node@^22.17.0"
   const process = globals.process as NodeJS.Process;
@@ -572,7 +649,9 @@ if (vaelStdio) {
     );
   } else {
     const unsupported = (): never => {
-      throw new Error("synchronous and asynchronous stdin reads are unavailable in this host");
+      throw new Error(
+        "synchronous and asynchronous stdin reads are unavailable in this host",
+      );
     };
     stdinValue = {
       read: async () => unsupported(),
@@ -581,6 +660,10 @@ if (vaelStdio) {
       close() {},
     };
   }
+} else if (globals.Vael) {
+  throw new Error(
+    "VaelJS process streams require vael:stdio or node:process builtins",
+  );
 }
 
 /**

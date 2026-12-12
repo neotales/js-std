@@ -10,7 +10,7 @@ import { execPath } from "./exec_path.ts";
 import { popd } from "./popd.ts";
 import { pushd } from "./pushd.ts";
 import { stdin, stdout, stderr } from "./streams.ts";
-import { globals } from "./_globals.ts";
+import { globals, nodeRuntimeArgs, resolveBuiltinModule } from "./_globals.ts";
 import { history } from "./history.ts";
 import { createNodeStdinReader } from "./internal/node_stdin.ts";
 import * as publicApi from "./mod.ts";
@@ -26,6 +26,51 @@ test("runtime metadata has safe values and stable types", () => {
     deepEqual(args, globals.scriptArgs.slice(1));
   }
   ok(typeof execPath() === "string");
+});
+
+test("Vael builtin resolution outranks a poisoned legacy process accessor", () => {
+  const nativeModule = { selected: "vael" };
+  let legacyCalled = false;
+  const selected = resolveBuiltinModule(
+    { getBuiltInModule: (specifier) => specifier === "vael:os" ? nativeModule : undefined },
+    () => {
+      legacyCalled = true;
+      throw new Error("legacy process accessor must not be read under Vael");
+    },
+    "vael:os",
+  );
+  strictEqual(selected, nativeModule);
+  strictEqual(legacyCalled, false);
+});
+
+test("Vael builtin resolution keeps a missing module missing without legacy fallback", () => {
+  let legacyCalled = false;
+  const selected = resolveBuiltinModule(
+    { getBuiltInModule: () => undefined },
+    () => {
+      legacyCalled = true;
+      return () => ({ selected: "legacy" });
+    },
+    "node:missing",
+  );
+  strictEqual(selected, undefined);
+  strictEqual(legacyCalled, false);
+});
+
+test("non-Vael builtin resolution preserves the legacy host accessor fallback", () => {
+  const nativeModule = { selected: "legacy" };
+  const selected = resolveBuiltinModule(
+    undefined,
+    (specifier) => specifier === "node:fs" ? nativeModule : undefined,
+    "node:fs",
+  );
+  strictEqual(selected, nativeModule);
+});
+
+test("Node-compatible argument slicing preserves argv and eval-mode rules", () => {
+  deepEqual(nodeRuntimeArgs({ argv: ["vjs", "script", "synthetic"], execArgv: [] }), ["synthetic"]);
+  deepEqual(nodeRuntimeArgs({ argv: ["vjs", "synthetic"], execArgv: ["-e"] }), ["synthetic"]);
+  deepEqual(nodeRuntimeArgs(undefined), []);
 });
 
 test("argument metadata is an array of strings", () => {
@@ -149,7 +194,19 @@ test("streams expose the expected stream methods", () => {
   ok(typeof stdout.isTerm() === "boolean");
   ok(typeof stderr.isTerm() === "boolean");
   ok(stdout.writeSync(new Uint8Array(0)) >= 0);
+  if (globals.Vael) {
+    throws(() => stdin.readSync(new Uint8Array(0)), /unavailable/);
+    return;
+  }
   ok(stdin.readSync(new Uint8Array(0)) === null || stdin.readSync(new Uint8Array(0)) === 0);
+});
+
+test("Vael stdout and stderr report captured synthetic byte counts", () => {
+  if (!globals.Vael) return;
+  const out = new Uint8Array([86, 65, 69, 76, 45, 79, 85, 84, 10]);
+  const err = new Uint8Array([86, 65, 69, 76, 45, 69, 82, 82, 10]);
+  strictEqual(stdout.writeSync(out), out.length);
+  strictEqual(stderr.writeSync(err), err.length);
 });
 
 function nodeStdinWithAsyncError(error: Error) {

@@ -63,9 +63,28 @@ type VaelEnvironment = {
     toObject(): Record<string, string>;
 };
 export declare const vaelEnvironment: VaelEnvironment | undefined;
+export declare const vaelProcess: any;
 export declare const QUICKJS: boolean;
 export declare const BROWSER: boolean;
 export declare const WINDOWS: boolean;
 export declare function getRuntimeArgs(): string[];
 export declare function loadChildProcess(): typeof import("node:child_process") | undefined;
+/** Loads Vael's native synchronous executor without importing a runtime specifier. */
+export declare function loadVaelExec(): {
+    execSync?: (program: string, args: readonly string[], options?: {
+        stdout?: "piped";
+        stderr?: "piped";
+        timeout?: number;
+        maxOutputBytes?: number;
+    }) => {
+        code: number;
+        signal: string | null;
+        success: boolean;
+        timedOut: boolean;
+        truncated: boolean;
+        stdout: Uint8Array;
+        stderr: Uint8Array;
+        text(): string;
+    };
+} | undefined;
 export {};

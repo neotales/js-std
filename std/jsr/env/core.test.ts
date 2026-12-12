@@ -33,6 +33,10 @@ function canRunCommands(): boolean {
   if (globals.Deno) return typeof globals.Deno.Command === "function";
   if (globals.Bun) return typeof globals.Bun.spawnSync === "function";
   if (globals.Vael) {
+    const exec = globals.Vael.getBuiltInModule?.("vael:exec") as
+      | { execSync?: unknown }
+      | undefined;
+    if (typeof exec?.execSync === "function") return true;
     const childProcess = globals.Vael.getBuiltInModule?.("node:child_process") as
       | { spawnSync?: unknown }
       | undefined;
@@ -51,6 +55,16 @@ function testCommand(name: string, fn: () => void): void {
 test("env::get", () => {
   env.set("DENO_TEST_1", "value");
   equal(env.get("DENO_TEST_1"), "value");
+});
+
+test("env::set round-trips a synthetic key through the host environment snapshot", () => {
+  const key = "NEOTALES_STD_ENV_ROUNDTRIP_SYNTHETIC";
+  env.remove(key);
+  env.set(key, "synthetic-value");
+  equal(env.get(key), "synthetic-value");
+  equal(env.toObject()[key], "synthetic-value");
+  env.remove(key);
+  equal(env.get(key), undefined);
 });
 
 test("env::expand", () => {

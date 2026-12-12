@@ -1,5 +1,5 @@
 import { expand as substitute } from "./expand.js";
-import { BROWSER, globals, WINDOWS, vaelEnvironment } from "./globals.js";
+import { BROWSER, globals, vaelEnvironment, vaelProcess, WINDOWS, } from "./globals.js";
 const WIN_DESKTOP = WINDOWS && !BROWSER;
 const SEP = WIN_DESKTOP ? ";" : ":";
 const PATH_NAME = WIN_DESKTOP ? "Path" : "PATH";
@@ -7,11 +7,14 @@ const browserEnv = {};
 function equalFold(left, right) {
     return left.localeCompare(right, undefined, { sensitivity: "accent" }) === 0;
 }
+function processEnvironment() {
+    return globals.Vael ? (vaelProcess ?? globals.process)?.env : globals.process?.env;
+}
 function getEnv(name) {
     if (vaelEnvironment)
         return vaelEnvironment.get(name);
-    return globals.Deno?.env.get(name) ?? globals.process?.env[name] ?? globals.std?.getenv(name) ??
-        browserEnv[name];
+    return globals.Deno?.env.get(name) ?? processEnvironment()?.[name] ??
+        globals.std?.getenv(name) ?? browserEnv[name];
 }
 function setEnv(name, value) {
     const stringValue = String(value);
@@ -19,8 +22,8 @@ function setEnv(name, value) {
         vaelEnvironment.set(name, stringValue);
     else if (globals.Deno)
         globals.Deno.env.set(name, stringValue);
-    else if (globals.process)
-        globals.process.env[name] = stringValue;
+    else if (processEnvironment())
+        processEnvironment()[name] = stringValue;
     else if (globals.std)
         globals.std.setenv(name, stringValue);
     else
@@ -31,8 +34,8 @@ function deleteEnv(name) {
         vaelEnvironment.remove(name);
     else if (globals.Deno)
         globals.Deno.env.delete(name);
-    else if (globals.process)
-        delete globals.process.env[name];
+    else if (processEnvironment())
+        delete processEnvironment()[name];
     else if (globals.std)
         globals.std.unsetenv(name);
     else
@@ -52,14 +55,22 @@ export const proxy = new Proxy({}, {
         deleteEnv(property);
         return true;
     },
-    has: (_target, property) => typeof property === "string" && !!property && getEnv(property) !== undefined,
-    ownKeys: () => Object.keys(vaelEnvironment?.toObject() ?? globals.Deno?.env.toObject() ?? globals.process?.env ?? globals.std?.getenviron() ??
-        browserEnv),
+    has: (_target, property) => typeof property === "string" && !!property &&
+        getEnv(property) !== undefined,
+    ownKeys: () => Object.keys(vaelEnvironment?.toObject() ?? globals.Deno?.env.toObject() ??
+        processEnvironment() ??
+        globals.std?.getenviron() ?? browserEnv),
     getOwnPropertyDescriptor: (_target, property) => {
-        if (typeof property !== "string" || !property || getEnv(property) === undefined) {
+        if (typeof property !== "string" || !property ||
+            getEnv(property) === undefined) {
             return undefined;
         }
-        return { configurable: true, enumerable: true, value: getEnv(property), writable: true };
+        return {
+            configurable: true,
+            enumerable: true,
+            value: getEnv(property),
+            writable: true,
+        };
     },
 });
 /**

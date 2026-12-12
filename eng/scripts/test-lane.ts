@@ -38,6 +38,7 @@ for (const suite of suites) {
       args.push(...(lane === "vaeljs" ? ["--node-globals"] : ["--no-node-compat", "--no-node-globals"]));
       args.push(transpileModules(suite.entry));
       await spawn("vjs", args);
+      if (suite.label === "std/process") await runVaelStreamCapture(lane);
     }
     else if (lane === "node") await spawn("node", [await bundle(suite.entry)]);
     else if (lane === "quickjs") {
@@ -270,6 +271,31 @@ exit(23);
   ]);
   if (code !== 23 || output !== "probeprobe" || errors !== "ERR\n") {
     throw new Error(`${lane} process pipe probe mismatch: exit=${code}, stdout=${JSON.stringify(output)}, stderr=${JSON.stringify(errors)}`);
+  }
+}
+
+async function runVaelStreamCapture(profile: "vaeljs" | "vaeljs-native"): Promise<void> {
+  const probe = join(buildRoot, "vael-stream-capture-probe.ts");
+  writeFileSync(probe, `
+import { stdout, stderr } from "@neotales/process";
+const out = new Uint8Array([86, 65, 69, 76, 45, 79, 85, 84, 10]);
+const err = new Uint8Array([86, 65, 69, 76, 45, 69, 82, 82, 10]);
+if (stdout.writeSync(out) !== out.length) throw new Error("stdout byte count mismatch");
+if (stderr.writeSync(err) !== err.length) throw new Error("stderr byte count mismatch");
+`);
+  const args = ["--no-config", "--no-allow-remote", "--no-npm"];
+  args.push(...(profile === "vaeljs" ? ["--node-globals"] : ["--no-node-compat", "--no-node-globals"]));
+  args.push(transpileModules(probe));
+  const vjs = Bun.which("vjs");
+  if (!vjs) throw new Error("vjs is not on PATH");
+  const child = Bun.spawn([vjs, ...args], { cwd: root, stdout: "pipe", stderr: "pipe" });
+  const [code, output, errors] = await Promise.all([
+    exited(child, 10_000),
+    new Response(child.stdout).text(),
+    new Response(child.stderr).text(),
+  ]);
+  if (code !== 0 || output !== "VAEL-OUT\n" || errors !== "VAEL-ERR\n") {
+    throw new Error(`${profile} stream capture mismatch`);
   }
 }
 

@@ -13,8 +13,9 @@ function logFallback(message, error = false) {
     }
 }
 function decodeChunk(chunk) {
-    if (typeof TextDecoder !== "undefined")
+    if (typeof TextDecoder !== "undefined") {
         return new TextDecoder().decode(chunk);
+    }
     let result = "";
     for (let index = 0; index < chunk.length;) {
         const first = chunk[index++];
@@ -228,18 +229,36 @@ let stderrValue = {
 };
 const deno = globals.Deno;
 const vaelStdio = vaelModule("vael:stdio");
-if (vaelStdio) {
+const hasVaelStdio = vaelStdio !== undefined &&
+    vaelStdio.stdout !== undefined &&
+    typeof vaelStdio.stdout.writeSync === "function" &&
+    vaelStdio.stderr !== undefined &&
+    typeof vaelStdio.stderr.writeSync === "function";
+const vaelProcess = vaelModule("node:process");
+const hasVaelNodeProcess = vaelProcess !== undefined &&
+    typeof vaelProcess.stdin?.fd === "number" &&
+    typeof vaelProcess.stdout?.write === "function" &&
+    typeof vaelProcess.stdout.fd === "number" &&
+    typeof vaelProcess.stderr?.write === "function" &&
+    typeof vaelProcess.stderr.fd === "number";
+if (hasVaelStdio) {
     const writer = (stream) => ({
         write: async (data) => stream.writeSync(data),
         writeSync: (data) => stream.writeSync(data),
         isTerm: () => false,
         close() { },
     });
-    if (!vaelStdio.stdout || !vaelStdio.stderr) {
-        throw new Error("VaelJS stdio does not provide stdout and stderr writers");
-    }
     stdoutValue = writer(vaelStdio.stdout);
     stderrValue = writer(vaelStdio.stderr);
+    const unsupportedInput = () => {
+        throw new Error("stdin reads are unavailable in VaelJS");
+    };
+    stdinValue = {
+        read: async () => unsupportedInput(),
+        readSync: () => unsupportedInput(),
+        isTerm: () => false,
+        close() { },
+    };
 }
 else if (deno) {
     stdoutValue = {
@@ -412,6 +431,46 @@ else if (globals.tjs) {
     stdoutValue = makeWriter(runtime.stdout);
     stderrValue = makeWriter(runtime.stderr);
 }
+else if (globals.Vael && hasVaelNodeProcess) {
+    const process = vaelProcess;
+    const fsBuiltin = getBuiltinModule("node:fs");
+    const ttyBuiltin = getBuiltinModule("node:tty");
+    if (!fsBuiltin || !ttyBuiltin) {
+        throw new Error("VaelJS process streams require node:fs and node:tty builtins");
+    }
+    const fs = fsBuiltin;
+    const tty = ttyBuiltin;
+    stdoutValue = {
+        write: (chunk) => new Promise((resolve, reject) => {
+            process.stdout.write(chunk, (error) => error ? reject(error) : resolve(chunk.length));
+        }),
+        writeSync: (chunk) => fs.writeSync(process.stdout.fd, chunk),
+        isTerm: () => tty.isatty(process.stdout.fd),
+        close() { },
+    };
+    stderrValue = {
+        write: (chunk) => new Promise((resolve, reject) => {
+            process.stderr.write(chunk, (error) => error ? reject(error) : resolve(chunk.length));
+        }),
+        writeSync: (chunk) => fs.writeSync(process.stderr.fd, chunk),
+        isTerm: () => tty.isatty(process.stderr.fd),
+        close() { },
+    };
+    if (typeof fs.read === "function" && typeof fs.readSync === "function") {
+        stdinValue = createNodeStdinReader(process.stdin.fd, fs.read.bind(fs), fs.readSync.bind(fs), tty.isatty.bind(tty));
+    }
+    else {
+        const unsupported = () => {
+            throw new Error("synchronous and asynchronous stdin reads are unavailable in this host");
+        };
+        stdinValue = {
+            read: async () => unsupported(),
+            readSync: () => unsupported(),
+            isTerm: () => false,
+            close() { },
+        };
+    }
+}
 else if (globals.process) {
     // @ts-types="npm:@types/node@^22.17.0"
     const process = globals.process;
@@ -510,6 +569,9 @@ else if (globals.process) {
             close() { },
         };
     }
+}
+else if (globals.Vael) {
+    throw new Error("VaelJS process streams require vael:stdio or node:process builtins");
 }
 /**
  * The standard input stream of the process. The input

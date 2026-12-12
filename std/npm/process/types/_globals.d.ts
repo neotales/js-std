@@ -97,6 +97,12 @@ type TxikiRuntime = {
 export declare const globals: RuntimeGlobals;
 /** Returns Vael's native module object when running under VaelJS. */
 export declare function vaelModule<T>(specifier: string): T | undefined;
+/** Resolves process metadata through Vael's loader before consulting globals. */
+export declare function processModule(): NodeJS.Process | undefined;
+/** Gets runtime arguments without dropping arguments in Node-compatible Vael profiles. */
+export declare function runtimeArgs(): string[];
+/** Preserves Node's argv/eval slicing rules for a supplied process descriptor. */
+export declare function nodeRuntimeArgs(runtime: Pick<NodeJS.Process, "argv" | "execArgv"> | undefined): string[];
 export declare const isBrowser: boolean;
 /**
  * Resolves a Node builtin module synchronously.
@@ -111,4 +117,10 @@ export declare const isBrowser: boolean;
  * @returns The builtin module, or `undefined` when the host cannot provide it.
  */
 export declare function getBuiltinModule<T>(name: string): T | undefined;
+/**
+ * Resolves a builtin from Vael first; the legacy process accessor is only read outside Vael.
+ */
+export declare function resolveBuiltinModule<T>(vael: {
+    getBuiltInModule?(specifier: string): unknown;
+} | undefined, legacyLookup: (specifier: string) => unknown, name: string): T | undefined;
 export {};

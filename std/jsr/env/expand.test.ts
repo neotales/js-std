@@ -39,6 +39,10 @@ function canRunCommands(): boolean {
   if (globals.Deno) return typeof globals.Deno.Command === "function";
   if (globals.Bun) return typeof globals.Bun.spawnSync === "function";
   if (globals.Vael) {
+    const exec = globals.Vael.getBuiltInModule?.("vael:exec") as
+      | { execSync?: unknown }
+      | undefined;
+    if (typeof exec?.execSync === "function") return true;
     const childProcess = globals.Vael.getBuiltInModule?.("node:child_process") as
       | { spawnSync?: unknown }
       | undefined;
@@ -72,15 +76,9 @@ function createEnv(): {
 }
 
 function versionCommand(): { command: string; expected: string } {
-  const deno = (globalThis as { Deno?: { execPath(): string; version: { deno: string } } }).Deno;
-  if (deno) {
-    return {
-      command: `${JSON.stringify(deno.execPath())} --version`,
-      expected: `deno ${deno.version.deno}`,
-    };
-  }
-
-  return { command: `${JSON.stringify(process.execPath)} --version`, expected: process.version };
+  return WINDOWS_HOST
+    ? { command: "cmd.exe /c echo synthetic", expected: "synthetic" }
+    : { command: "printf synthetic", expected: "synthetic" };
 }
 
 
@@ -476,7 +474,7 @@ testCommand("expand::command substitution permits a command token prefix", () =>
   const command = versionCommand();
   const executable = command.command.match(/^"([^"]+)"/)?.[1] ?? command.command.split(" ")[0]!;
   const result = expand(`$(${command.command})`, get, set, {
-    commands: [[executable, "--version"]],
+    commands: [[executable, WINDOWS_HOST ? "/c" : "synthetic"]],
   });
   ok(typeof result === "string");
 });

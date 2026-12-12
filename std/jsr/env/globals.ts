@@ -1,4 +1,8 @@
-type DenoCommandOutput = { code: number; stdout: Uint8Array; stderr: Uint8Array };
+type DenoCommandOutput = {
+  code: number;
+  stdout: Uint8Array;
+  stderr: Uint8Array;
+};
 type DenoRuntime = {
   args: string[];
   build: { os: string };
@@ -14,7 +18,10 @@ type DenoRuntime = {
   };
 };
 
-type RuntimeProcess = NodeJS.Process & { getBuiltinModule?(module: string): unknown };
+type RuntimeProcess = NodeJS.Process & {
+  getBuiltinModule?(module: string): unknown;
+};
+type VaelProcess = NodeJS.Process;
 type QuickJsStd = {
   getenv(name: string): string | undefined;
   getenviron(): Record<string, string>;
@@ -49,31 +56,95 @@ type VaelEnvironment = {
   remove(name: string): void;
   toObject(): Record<string, string>;
 };
-export const vaelEnvironment = globals.Vael?.getBuiltInModule?.call(globals.Vael, "vael:env") as
-  | VaelEnvironment
+const nativeEnvironment = globals.Vael?.getBuiltInModule?.call(
+  globals.Vael,
+  "vael:env",
+) as
+  | Partial<VaelEnvironment>
+  | undefined;
+export const vaelEnvironment = typeof nativeEnvironment?.get === "function" &&
+    typeof nativeEnvironment.set === "function" &&
+    typeof nativeEnvironment.remove === "function" &&
+    typeof nativeEnvironment.toObject === "function"
+  ? nativeEnvironment as VaelEnvironment
+  : undefined;
+const nativeProcess = globals.Vael?.getBuiltInModule?.call(
+  globals.Vael,
+  "node:process",
+) as
+  | Partial<VaelProcess>
+  | undefined;
+export const vaelProcess = Array.isArray(nativeProcess?.argv) &&
+    Array.isArray(nativeProcess.execArgv) &&
+    nativeProcess.env !== null &&
+    typeof nativeProcess.env === "object"
+  ? nativeProcess as VaelProcess
+  : undefined;
+const vaelOs = globals.Vael?.getBuiltInModule?.call(globals.Vael, "vael:os") as
+  | { platform?: string }
   | undefined;
 export const QUICKJS = typeof globals.std?.getenv === "function" &&
-  typeof globals.std?.setenv === "function" && typeof globals.std?.unsetenv === "function" &&
+  typeof globals.std?.setenv === "function" &&
+  typeof globals.std?.unsetenv === "function" &&
   typeof globals.std?.getenviron === "function";
-export const BROWSER = globals.process === undefined && globals.Deno === undefined && !QUICKJS &&
-  !vaelEnvironment;
-export const WINDOWS = globals.Deno?.build.os === "windows" ||
-  globals.process?.platform === "win32" ||
-  globals.navigator?.platform?.toLowerCase().includes("win") === true;
+export const BROWSER = globals.Vael
+  ? false
+  : globals.process === undefined && globals.Deno === undefined && !QUICKJS;
+export const WINDOWS = globals.Vael
+  ? vaelOs?.platform === "windows" || vaelOs?.platform === "win32"
+  : globals.Deno?.build.os === "windows" ||
+    globals.process?.platform === "win32" ||
+    globals.navigator?.platform?.toLowerCase().includes("win") === true;
 
 export function getRuntimeArgs(): string[] {
-  if (vaelEnvironment) return [];
+  if (globals.Vael) {
+    const runtime = vaelProcess ?? globals.process;
+    if (!runtime) return [];
+    return runtime.argv.slice(2);
+  }
   if (globals.Deno) return globals.Deno.args;
   return globals.process?.argv.slice(2) ?? [];
 }
 
-export function loadChildProcess(): typeof import("node:child_process") | undefined {
+export function loadChildProcess():
+  | typeof import("node:child_process")
+  | undefined {
   if (globals.Vael) {
-    return globals.Vael.getBuiltInModule?.call(globals.Vael, "node:child_process") as
+    return globals.Vael.getBuiltInModule?.call(
+      globals.Vael,
+      "node:child_process",
+    ) as
       | typeof import("node:child_process")
       | undefined;
   }
   return globals.process?.getBuiltinModule?.("node:child_process") as
     | typeof import("node:child_process")
+    | undefined;
+}
+
+/** Loads Vael's native synchronous executor without importing a runtime specifier. */
+export function loadVaelExec(): {
+  execSync?: (
+    program: string,
+    args: readonly string[],
+    options?: {
+      stdout?: "piped";
+      stderr?: "piped";
+      timeout?: number;
+      maxOutputBytes?: number;
+    },
+  ) => {
+    code: number;
+    signal: string | null;
+    success: boolean;
+    timedOut: boolean;
+    truncated: boolean;
+    stdout: Uint8Array;
+    stderr: Uint8Array;
+    text(): string;
+  };
+} | undefined {
+  return globals.Vael?.getBuiltInModule?.call(globals.Vael, "vael:exec") as
+    | ReturnType<typeof loadVaelExec>
     | undefined;
 }

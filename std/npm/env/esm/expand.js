@@ -3,9 +3,9 @@
  *
  * @module
  */
-import { getRuntimeArgs, globals, loadChildProcess, WINDOWS } from "./globals.js";
+import { getRuntimeArgs, globals, loadChildProcess, loadVaelExec, WINDOWS, } from "./globals.js";
 import { StringBuilder } from "@neotales/strings/string-builder";
-import { CHAR_BACKWARD_SLASH, CHAR_PERCENT, CHAR_UNDERSCORE } from "@neotales/chars/constants";
+import { CHAR_BACKWARD_SLASH, CHAR_PERCENT, CHAR_UNDERSCORE, } from "@neotales/chars/constants";
 import { split } from "@neotales/args/split";
 /** Thrown when a command substitution does not match `allowedCommands`. */
 export class UnpermittedCommandError extends Error {
@@ -58,9 +58,14 @@ function isValidBashVariable(value) {
 function commandOptions(value) {
     if (typeof value === "boolean")
         return { enabled: value, shell: false };
-    if (Array.isArray(value))
+    if (Array.isArray(value)) {
         return { allowed: value, enabled: true, shell: false };
-    return { enabled: value?.enabled ?? false, shell: value?.shell ?? false, ...value };
+    }
+    return {
+        enabled: value?.enabled ?? false,
+        shell: value?.shell ?? false,
+        ...value,
+    };
 }
 function assertPermittedCommand(command, options) {
     if (options.allowed === undefined)
@@ -69,14 +74,16 @@ function assertPermittedCommand(command, options) {
     const permitted = options.allowed.some((allowed) => {
         if (typeof allowed === "string")
             return tokens[0] === allowed;
-        return allowed.length > 0 && allowed.every((token, index) => tokens[index] === token);
+        return allowed.length > 0 &&
+            allowed.every((token, index) => tokens[index] === token);
     });
     if (!permitted)
         throw new UnpermittedCommandError(command);
 }
 function commandFailure(code, signal) {
-    if (signal)
+    if (signal) {
         return new Error(`Command substitution terminated by signal ${signal}.`);
+    }
     return new Error(`Command substitution failed with exit code ${code ?? "unknown"}.`);
 }
 function runCommand(command, options) {
@@ -108,14 +115,48 @@ function runCommand(command, options) {
         return limitOutput(new TextDecoder().decode(o1.stdout), options);
     }
     if (globals.Bun?.spawnSync) {
-        const child = globals.Bun.spawnSync([exe, ...commandArgs], { stderr: "pipe", stdout: "pipe" });
+        const child = globals.Bun.spawnSync([exe, ...commandArgs], {
+            stderr: "pipe",
+            stdout: "pipe",
+        });
         if (child.error)
             throw child.error;
         if (child.signalCode)
             throw commandFailure(null, String(child.signalCode));
-        if (child.exitCode !== undefined && child.exitCode !== 0)
+        if (child.exitCode !== undefined && child.exitCode !== 0) {
             throw commandFailure(child.exitCode);
-        return limitOutput(typeof child.stdout === "string" ? child.stdout : new TextDecoder().decode(child.stdout), options);
+        }
+        return limitOutput(typeof child.stdout === "string"
+            ? child.stdout
+            : new TextDecoder().decode(child.stdout), options);
+    }
+    if (globals.Vael) {
+        const execSync = loadVaelExec()?.execSync;
+        if (!execSync) {
+            throw new Error("synchronous command execution is unavailable in this runtime");
+        }
+        const nativeOptions = {
+            stdout: "piped",
+            stderr: "piped",
+            maxOutputBytes: options.maxSize ?? 1_048_576,
+        };
+        if (options.timeout !== undefined && options.timeout > 0) {
+            nativeOptions.timeout = options.timeout;
+        }
+        if (options.maxSize !== undefined && options.maxSize > 0) {
+            nativeOptions.maxOutputBytes = options.maxSize;
+        }
+        const child = execSync(exe, commandArgs, nativeOptions);
+        if (child.timedOut)
+            throw commandFailure(null, "timeout");
+        if (child.signal)
+            throw commandFailure(null, child.signal);
+        if (child.code !== 0)
+            throw commandFailure(child.code);
+        if (child.truncated) {
+            throw new Error(`Command output exceeds the maximum size of ${options.maxSize} bytes.`);
+        }
+        return limitOutput(child.text(), options);
     }
     const spawnSync = loadChildProcess()?.spawnSync;
     if (!spawnSync) {
@@ -131,12 +172,14 @@ function runCommand(command, options) {
     }
     if (child.signal)
         throw commandFailure(null, child.signal);
-    if (child.status !== null && child.status !== 0)
+    if (child.status !== null && child.status !== 0) {
         throw commandFailure(child.status);
+    }
     return limitOutput(child.stdout.toString(), options);
 }
 function limitOutput(output, options) {
-    if (options.maxSize !== undefined && new TextEncoder().encode(output).length > options.maxSize) {
+    if (options.maxSize !== undefined &&
+        new TextEncoder().encode(output).length > options.maxSize) {
         throw new Error(`Command output exceeds the maximum size of ${options.maxSize} bytes.`);
     }
     return output;
@@ -146,7 +189,11 @@ export function expand(template, getOrOptions, set, options) {
         return "";
     }
     const o = typeof getOrOptions === "function"
-        ? { ...options, get: options?.get ?? getOrOptions, set: options?.set ?? set }
+        ? {
+            ...options,
+            get: options?.get ?? getOrOptions,
+            set: options?.set ?? set,
+        }
         : (getOrOptions ?? {});
     o.variableExpansion ??= true;
     o.customErrorMessage ??= true;

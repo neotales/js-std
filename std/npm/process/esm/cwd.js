@@ -18,9 +18,17 @@ import { globals, vaelModule } from "./_globals.js";
  * ```
  */
 export function cwd() {
-    const vaelFs = vaelModule("vael:fs");
-    if (typeof vaelFs?.cwd === "function")
-        return vaelFs.cwd();
+    if (globals.Vael) {
+        const vaelFs = vaelModule("vael:fs");
+        if (typeof vaelFs?.cwd === "function")
+            return vaelFs.cwd();
+        const nodeProcess = vaelModule("node:process");
+        if (typeof nodeProcess?.cwd === "function")
+            return nodeProcess.cwd();
+        if (globals.process)
+            return globals.process.cwd();
+        throw new Error("cwd is not implemented");
+    }
     if (globals.Deno) {
         return globals.Deno.cwd();
     }
