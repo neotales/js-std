@@ -42,6 +42,10 @@ desktop.ini
 coverage/
 lcov.info
 
+# ClearScript host build outputs.
+eng/scripts/clearscript/bin/
+eng/scripts/clearscript/obj/
+
 # Python bytecode from a script, if one is added later.
 __pycache__/
 *.pyc

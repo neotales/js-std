@@ -26,6 +26,7 @@ if (!lanes.includes(lane)) {
 
 const suites = discoverSuites(selection);
 if (suites.length === 0) throw new Error("no test suites discovered");
+if (lane === "vaeljs" || lane === "vaeljs-native") await verifyVaelProfile(lane);
 let failures = 0;
 for (const suite of suites) {
   try {
@@ -153,6 +154,30 @@ async function spawn(bin: string, args: string[]): Promise<void> {
   });
   const code = await exited(child, 60_000);
   if (code !== 0) throw new Error(`${lane} exited ${code}`);
+}
+
+async function verifyVaelProfile(profile: "vaeljs" | "vaeljs-native"): Promise<void> {
+  const probe = join(buildRoot, "profile-probe.ts");
+  const compat = profile === "vaeljs";
+  writeFileSync(probe, `
+import "vael:assert";
+if (${compat}) {
+  const { readFileSync } = await import("node:fs");
+  if (typeof readFileSync !== "function") throw new Error("node:fs compatibility missing");
+  if (typeof process !== "object") throw new Error("Node globals missing");
+} else {
+  if ("process" in globalThis) throw new Error("native profile unexpectedly has process global");
+  let rejected = false;
+  try { await import("node:fs"); } catch (error) {
+    rejected = error instanceof Error && /node:fs|compat/i.test(error.message);
+  }
+  if (!rejected) throw new Error("native profile did not reject node:fs");
+}
+`);
+  const args = ["--no-config", "--no-allow-remote", "--no-npm"];
+  args.push(...(compat ? ["--node-globals"] : ["--no-node-compat", "--no-node-globals"]));
+  args.push(probe);
+  await spawn("vjs", args);
 }
 
 function ffiFlags(): string[] {
@@ -605,7 +630,8 @@ async function runWorkerd(file: string): Promise<void> {
     stderr: "inherit",
   });
   try {
-    const response = await waitFor("http://127.0.0.1:8791/", 15_000);
+    const address = process.env.WORKERD_TEST_ADDRESS ?? "127.0.0.1:8791";
+    const response = await waitFor(`http://${address}/`, 15_000);
     const body = await response.text();
     if (!response.ok) throw new Error(`workerd status ${response.status}: ${body}`);
     const probe = JSON.parse(body);
@@ -710,7 +736,7 @@ const config :Workerd.Config = (
   services = [(name = "main", worker = .worker)],
   sockets = [(
     name = "http",
-    address = "127.0.0.1:8791",
+    address = process.env.WORKERD_TEST_ADDRESS ?? "127.0.0.1:8791",
     http = (),
     service = "main"
   )],

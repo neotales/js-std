@@ -6,6 +6,12 @@ Portable JavaScript libraries from Neotales: eight packages, one private test ha
 
 Requirements: VaelJS `0.0.0-alpha.15`, Bun, Deno, Node.js, and pnpm. Install VaelJS from the [official installation guide](https://vaeljs.com/getting-started/installation/) on Linux/macOS with:
 
+The `test:vaeljs` lane runs the source suite after workspace imports are
+rewritten, with `vael:*` builtins and Node compatibility enabled. The
+`test:vaeljs-native` lane uses the same suites with Node compatibility and
+Node globals disabled. Both disable config discovery, remote loading, and npm
+resolution; profile probes verify the mode before package tests run.
+
 ```sh
 curl -fsSL https://vaeljs.com/install.sh | bash -s -- --version v0.0.0-alpha.15
 export PATH="$HOME/.vael/bin:$PATH"
