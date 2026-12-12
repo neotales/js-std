@@ -304,11 +304,18 @@ const hasVaelStdio = vaelStdio !== undefined &&
   typeof vaelStdio.stdout.writeSync === "function" &&
   vaelStdio.stderr !== undefined &&
   typeof vaelStdio.stderr.writeSync === "function";
-const vaelProcess = vaelModule<{
-  stdin: NodeJS.ReadStream;
-  stdout: NodeJS.WriteStream;
-  stderr: NodeJS.WriteStream;
-}>("node:process");
+type VaelProcessStreams = {
+  stdin: { fd: number };
+  stdout: {
+    fd: number;
+    write(chunk: Uint8Array, callback: (error: Error | null) => void): boolean;
+  };
+  stderr: {
+    fd: number;
+    write(chunk: Uint8Array, callback: (error: Error | null) => void): boolean;
+  };
+};
+const vaelProcess = vaelModule<VaelProcessStreams>("node:process");
 const hasVaelNodeProcess = vaelProcess !== undefined &&
   typeof vaelProcess.stdin?.fd === "number" &&
   typeof vaelProcess.stdout?.write === "function" &&
