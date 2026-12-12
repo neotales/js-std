@@ -63,5 +63,10 @@ jobs:
         run: bun run test:vaeljs-native
       - name: VaelJS Node compatibility lane
         run: bun run test:vaeljs
+      - name: VaelJS Lite process profiles
+        env:
+          TEST_LANES: vaeljs-lite,vaeljs-lite-native
+          TEST_PACKAGES: process
+        run: bun run test:matrix
       - name: Deno portability lane
         run: bun run test:deno

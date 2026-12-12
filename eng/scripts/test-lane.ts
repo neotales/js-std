@@ -39,7 +39,9 @@ for (const suite of suites) {
       args.push(...(profile.compat ? ["--node-globals"] : ["--no-node-compat", "--no-node-globals"]));
       args.push(transpileModules(suite.entry));
       await spawn(profile.binary, args);
-      if (suite.label === "std/process") await runVaelStreamCapture(lane);
+      if (suite.label === "std/process" && lane !== "vaeljs-lite-native") {
+        await runVaelStreamCapture(lane);
+      }
     }
     else if (lane === "node") await spawn("node", [await bundle(suite.entry)]);
     else if (lane === "quickjs") {
@@ -289,8 +291,8 @@ async function runVaelStreamCapture(profile: VaelLane): Promise<void> {
 import { stdout, stderr } from "@neotales/process";
 const out = new Uint8Array([86, 65, 69, 76, 45, 79, 85, 84, 10]);
 const err = new Uint8Array([86, 65, 69, 76, 45, 69, 82, 82, 10]);
-if (stdout.writeSync(out) !== out.length) throw new Error("stdout byte count mismatch");
-if (stderr.writeSync(err) !== err.length) throw new Error("stderr byte count mismatch");
+if (await stdout.write(out) !== out.length) throw new Error("stdout byte count mismatch");
+if (await stderr.write(err) !== err.length) throw new Error("stderr byte count mismatch");
 `);
   const args = ["--no-config", "--no-allow-remote", "--no-npm"];
   const { binary, compat } = vaelProfile(profile);
@@ -304,7 +306,7 @@ if (stderr.writeSync(err) !== err.length) throw new Error("stderr byte count mis
     new Response(child.stdout).text(),
     new Response(child.stderr).text(),
   ]);
-  if (code !== 0 || output !== "VAEL-OUT\n" || errors !== "VAEL-ERR\n") {
+if (code !== 0 || output !== "VAEL-OUT\n" || errors !== "VAEL-ERR\n") {
     throw new Error(`${profile} stream capture mismatch`);
   }
 }

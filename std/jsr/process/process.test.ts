@@ -10,7 +10,7 @@ import { execPath } from "./exec_path.ts";
 import { popd } from "./popd.ts";
 import { pushd } from "./pushd.ts";
 import { stdin, stdout, stderr } from "./streams.ts";
-import { globals, nodeRuntimeArgs, resolveBuiltinModule } from "./_globals.ts";
+import { getBuiltinModule, globals, nodeRuntimeArgs, resolveBuiltinModule } from "./_globals.ts";
 import { history } from "./history.ts";
 import { createNodeStdinReader } from "./internal/node_stdin.ts";
 import * as publicApi from "./mod.ts";
@@ -28,33 +28,66 @@ test("runtime metadata has safe values and stable types", () => {
   ok(typeof execPath() === "string");
 });
 
-test("Vael builtin resolution outranks a poisoned legacy process accessor", () => {
+test("Vael native builtin lookup short-circuits process lookup and preserves receiver", () => {
   const nativeModule = { selected: "vael" };
   let legacyCalled = false;
+  const vael = { getBuiltInModule(this: unknown, specifier: string) {
+    strictEqual(this, vael);
+    strictEqual(specifier, "node:os");
+    return nativeModule;
+  } };
   const selected = resolveBuiltinModule(
-    { getBuiltInModule: (specifier) => specifier === "vael:os" ? nativeModule : undefined },
+    vael,
     () => {
       legacyCalled = true;
-      throw new Error("legacy process accessor must not be read under Vael");
+      return undefined;
     },
-    "vael:os",
+    "node:os",
   );
   strictEqual(selected, nativeModule);
   strictEqual(legacyCalled, false);
 });
 
-test("Vael builtin resolution keeps a missing module missing without legacy fallback", () => {
-  let legacyCalled = false;
-  const selected = resolveBuiltinModule(
-    { getBuiltInModule: () => undefined },
-    () => {
-      legacyCalled = true;
-      return () => ({ selected: "legacy" });
-    },
-    "node:missing",
-  );
-  strictEqual(selected, undefined);
-  strictEqual(legacyCalled, false);
+test("Vael node builtin lookup falls back only when absent", () => {
+  const fallback = { selected: "process" };
+  let processCalls = 0;
+  const vael = { getBuiltInModule(this: unknown, specifier: string) {
+    strictEqual(this, vael);
+    strictEqual(specifier, "node:fs");
+    return undefined;
+  } };
+  strictEqual(resolveBuiltinModule(vael, (specifier) => {
+    strictEqual(specifier, "node:fs");
+    processCalls++;
+    return fallback;
+  }, "node:fs"), fallback);
+  strictEqual(processCalls, 1);
+  strictEqual(resolveBuiltinModule({}, () => fallback, "node:fs"), fallback);
+});
+
+test("Vael lookup errors are retained without process retry", () => {
+  const denied = new Error("builtin lookup denied");
+  let processCalled = false;
+  let caught: unknown;
+  try {
+    resolveBuiltinModule({ getBuiltInModule: () => { throw denied; } }, () => {
+      processCalled = true;
+      return undefined;
+    }, "node:fs");
+  } catch (error) {
+    caught = error;
+  }
+  strictEqual(caught, denied);
+  strictEqual(processCalled, false);
+});
+
+test("Vael specifiers never go through process lookup", () => {
+  let processCalled = false;
+  strictEqual(resolveBuiltinModule({ getBuiltInModule: () => undefined }, () => {
+    processCalled = true;
+    return {};
+  }, "vael:stdio"), undefined);
+  strictEqual(processCalled, false);
 });
 
 test("non-Vael builtin resolution preserves the legacy host accessor fallback", () => {
@@ -178,6 +211,16 @@ test("pushd/popd retain a restoration point and empty-stack behavior", () => {
 });
 
 test("streams expose the expected stream methods", () => {
+  if (globals.Vael) {
+    const stdio = globals.Vael.getBuiltInModule?.("vael:stdio");
+    const processBuiltin = getBuiltinModule<{ stdout?: { write?: unknown } }>("node:process");
+    if (!stdio && typeof processBuiltin?.stdout?.write !== "function") {
+      throws(() => stdin.readSync(new Uint8Array(0)), /unavailable/);
+      throws(() => stdout.writeSync(new Uint8Array(0)), /unavailable/);
+      throws(() => stderr.writeSync(new Uint8Array(0)), /unavailable/);
+      return;
+    }
+  }
   ok(typeof stdin.read === "function");
   ok(typeof stdin.readSync === "function");
   ok(typeof stdin.isTerm === "function");
@@ -193,6 +236,11 @@ test("streams expose the expected stream methods", () => {
   ok(typeof stdin.isTerm() === "boolean");
   ok(typeof stdout.isTerm() === "boolean");
   ok(typeof stderr.isTerm() === "boolean");
+  if (globals.Vael && !globals.Vael.getBuiltInModule?.("vael:stdio")) {
+    throws(() => stdout.writeSync(new Uint8Array(0)), /synchronous writes are unavailable/);
+    throws(() => stderr.writeSync(new Uint8Array(0)), /synchronous writes are unavailable/);
+    return;
+  }
   ok(stdout.writeSync(new Uint8Array(0)) >= 0);
   if (globals.Vael) {
     throws(() => stdin.readSync(new Uint8Array(0)), /unavailable/);
@@ -201,8 +249,8 @@ test("streams expose the expected stream methods", () => {
   ok(stdin.readSync(new Uint8Array(0)) === null || stdin.readSync(new Uint8Array(0)) === 0);
 });
 
-test("Vael stdout and stderr report captured synthetic byte counts", () => {
-  if (!globals.Vael) return;
+test("Vael native stdio reports synchronous synthetic byte counts", () => {
+  if (!globals.Vael || !globals.Vael.getBuiltInModule?.("vael:stdio")) return;
   const out = new Uint8Array([86, 65, 69, 76, 45, 79, 85, 84, 10]);
   const err = new Uint8Array([86, 65, 69, 76, 45, 69, 82, 82, 10]);
   strictEqual(stdout.writeSync(out), out.length);

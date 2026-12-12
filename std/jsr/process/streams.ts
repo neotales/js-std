@@ -1,4 +1,9 @@
-import { getBuiltinModule, globals, vaelModule } from "./_globals.ts";
+import {
+  getBuiltinModule,
+  globals,
+  processModule,
+  vaelModule,
+} from "./_globals.ts";
 import { createNodeStdinReader } from "./internal/node_stdin.ts";
 
 function logFallback(message: string, error = false): void {
@@ -305,17 +310,19 @@ const hasVaelStdio = vaelStdio !== undefined &&
   vaelStdio.stderr !== undefined &&
   typeof vaelStdio.stderr.writeSync === "function";
 type VaelProcessStreams = {
-  stdin: { fd: number };
+  stdin: { fd: number; isTTY?: boolean };
   stdout: {
     fd: number;
+    isTTY?: boolean;
     write(chunk: Uint8Array, callback: (error: Error | null) => void): boolean;
   };
   stderr: {
     fd: number;
+    isTTY?: boolean;
     write(chunk: Uint8Array, callback: (error: Error | null) => void): boolean;
   };
 };
-const vaelProcess = vaelModule<VaelProcessStreams>("node:process");
+const vaelProcess = processModule() as VaelProcessStreams | undefined;
 const hasVaelNodeProcess = vaelProcess !== undefined &&
   typeof vaelProcess.stdin?.fd === "number" &&
   typeof vaelProcess.stdout?.write === "function" &&
@@ -511,55 +518,40 @@ if (hasVaelStdio) {
   stderrValue = makeWriter(runtime.stderr);
 } else if (globals.Vael && hasVaelNodeProcess) {
   const process = vaelProcess!;
-  const fsBuiltin = getBuiltinModule<typeof import("node:fs")>("node:fs");
-  const ttyBuiltin = getBuiltinModule<typeof import("node:tty")>("node:tty");
-  if (!fsBuiltin || !ttyBuiltin) {
+  const write = (
+    stream: VaelProcessStreams["stdout"] | VaelProcessStreams["stderr"],
+  ) =>
+  (chunk: Uint8Array): Promise<number> =>
+    new Promise((resolve, reject) => {
+      stream.write(chunk, (error) =>
+        error ? reject(error) : resolve(chunk.length));
+    });
+  const unsupportedSyncWrite = (): never => {
     throw new Error(
-      "VaelJS process streams require node:fs and node:tty builtins",
+      "synchronous writes are unavailable in this VaelJS profile",
     );
-  }
-  const fs = fsBuiltin;
-  const tty = ttyBuiltin;
+  };
   stdoutValue = {
-    write: (chunk) =>
-      new Promise((resolve, reject) => {
-        process.stdout.write(chunk, (error) =>
-          error ? reject(error) : resolve(chunk.length));
-      }),
-    writeSync: (chunk) => fs.writeSync(process.stdout.fd, chunk),
-    isTerm: () => tty.isatty(process.stdout.fd),
+    write: write(process.stdout),
+    writeSync: unsupportedSyncWrite,
+    isTerm: () => process.stdout.isTTY === true,
     close() {},
   };
   stderrValue = {
-    write: (chunk) =>
-      new Promise((resolve, reject) => {
-        process.stderr.write(chunk, (error) =>
-          error ? reject(error) : resolve(chunk.length));
-      }),
-    writeSync: (chunk) => fs.writeSync(process.stderr.fd, chunk),
-    isTerm: () => tty.isatty(process.stderr.fd),
+    write: write(process.stderr),
+    writeSync: unsupportedSyncWrite,
+    isTerm: () => process.stderr.isTTY === true,
     close() {},
   };
-  if (typeof fs.read === "function" && typeof fs.readSync === "function") {
-    stdinValue = createNodeStdinReader(
-      process.stdin.fd,
-      fs.read.bind(fs),
-      fs.readSync.bind(fs),
-      tty.isatty.bind(tty),
-    );
-  } else {
-    const unsupported = (): never => {
-      throw new Error(
-        "synchronous and asynchronous stdin reads are unavailable in this host",
-      );
-    };
-    stdinValue = {
-      read: async () => unsupported(),
-      readSync: () => unsupported(),
-      isTerm: () => false,
-      close() {},
-    };
-  }
+  const unsupportedInput = (): never => {
+    throw new Error("stdin reads are unavailable in this VaelJS profile");
+  };
+  stdinValue = {
+    read: async () => unsupportedInput(),
+    readSync: unsupportedInput,
+    isTerm: () => process.stdin.isTTY === true,
+    close() {},
+  };
 } else if (globals.process) {
   // @ts-types="npm:@types/node@^22.17.0"
   const process = globals.process as NodeJS.Process;
@@ -670,9 +662,27 @@ if (hasVaelStdio) {
     };
   }
 } else if (globals.Vael) {
-  throw new Error(
-    "VaelJS process streams require vael:stdio or node:process builtins",
-  );
+  const unsupported = (): never => {
+    throw new Error("process streams are unavailable in this VaelJS profile");
+  };
+  stdinValue = {
+    read: async () => unsupported(),
+    readSync: () => unsupported(),
+    isTerm: () => unsupported(),
+    close() {},
+  };
+  stdoutValue = {
+    write: async () => unsupported(),
+    writeSync: () => unsupported(),
+    isTerm: () => unsupported(),
+    close() {},
+  };
+  stderrValue = {
+    write: async () => unsupported(),
+    writeSync: () => unsupported(),
+    isTerm: () => unsupported(),
+    close() {},
+  };
 }
 
 /**

@@ -1,4 +1,4 @@
-import { globals, vaelModule } from "./_globals.ts";
+import { getBuiltinModule, globals, vaelModule } from "./_globals.ts";
 
 /**
  * Gets the current working directory of the process.
@@ -21,7 +21,9 @@ export function cwd(): string {
   if (globals.Vael) {
     const vaelFs = vaelModule<{ cwd?: () => string }>("vael:fs");
     if (typeof vaelFs?.cwd === "function") return vaelFs.cwd();
-    const nodeProcess = vaelModule<{ cwd?: () => string }>("node:process");
+    const nodeProcess = getBuiltinModule<{ cwd?: () => string }>(
+      "node:process",
+    );
     if (typeof nodeProcess?.cwd === "function") return nodeProcess.cwd();
     if (globals.process) return globals.process.cwd();
     throw new Error("cwd is not implemented");

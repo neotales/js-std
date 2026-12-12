@@ -50,6 +50,21 @@ type RuntimeGlobals = {
 };
 
 export const globals = globalThis as typeof globalThis & RuntimeGlobals;
+function getNodeBuiltin<T>(specifier: `node:${string}`): T | undefined {
+  const vael = globals.Vael;
+  if (vael) {
+    const nativeLookup = vael.getBuiltInModule;
+    const nativeModule = typeof nativeLookup === "function"
+      ? nativeLookup.call(vael, specifier)
+      : undefined;
+    if (nativeModule !== undefined) return nativeModule as T;
+  }
+  const process = globals.process;
+  const processLookup = process?.getBuiltinModule;
+  return typeof processLookup === "function"
+    ? processLookup.call(process, specifier) as T | undefined
+    : undefined;
+}
 type VaelEnvironment = {
   get(name: string): string | undefined;
   set(name: string, value: string): void;
@@ -68,12 +83,7 @@ export const vaelEnvironment = typeof nativeEnvironment?.get === "function" &&
     typeof nativeEnvironment.toObject === "function"
   ? nativeEnvironment as VaelEnvironment
   : undefined;
-const nativeProcess = globals.Vael?.getBuiltInModule?.call(
-  globals.Vael,
-  "node:process",
-) as
-  | Partial<VaelProcess>
-  | undefined;
+const nativeProcess = getNodeBuiltin<Partial<VaelProcess>>("node:process");
 export const vaelProcess = Array.isArray(nativeProcess?.argv) &&
     Array.isArray(nativeProcess.execArgv) &&
     nativeProcess.env !== null &&
@@ -110,12 +120,9 @@ export function loadChildProcess():
   | typeof import("node:child_process")
   | undefined {
   if (globals.Vael) {
-    return globals.Vael.getBuiltInModule?.call(
-      globals.Vael,
+    return getNodeBuiltin<typeof import("node:child_process")>(
       "node:child_process",
-    ) as
-      | typeof import("node:child_process")
-      | undefined;
+    );
   }
   return globals.process?.getBuiltinModule?.("node:child_process") as
     | typeof import("node:child_process")

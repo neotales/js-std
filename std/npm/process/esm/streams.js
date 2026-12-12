@@ -1,5 +1,5 @@
 import "./_dnt.polyfills.js";
-import { getBuiltinModule, globals, vaelModule } from "./_globals.js";
+import { getBuiltinModule, globals, processModule, vaelModule, } from "./_globals.js";
 import { createNodeStdinReader } from "./internal/node_stdin.js";
 function logFallback(message, error = false) {
     if (globals.print) {
@@ -234,7 +234,7 @@ const hasVaelStdio = vaelStdio !== undefined &&
     typeof vaelStdio.stdout.writeSync === "function" &&
     vaelStdio.stderr !== undefined &&
     typeof vaelStdio.stderr.writeSync === "function";
-const vaelProcess = vaelModule("node:process");
+const vaelProcess = processModule();
 const hasVaelNodeProcess = vaelProcess !== undefined &&
     typeof vaelProcess.stdin?.fd === "number" &&
     typeof vaelProcess.stdout?.write === "function" &&
@@ -435,43 +435,33 @@ else if (globals.tjs) {
 }
 else if (globals.Vael && hasVaelNodeProcess) {
     const process = vaelProcess;
-    const fsBuiltin = getBuiltinModule("node:fs");
-    const ttyBuiltin = getBuiltinModule("node:tty");
-    if (!fsBuiltin || !ttyBuiltin) {
-        throw new Error("VaelJS process streams require node:fs and node:tty builtins");
-    }
-    const fs = fsBuiltin;
-    const tty = ttyBuiltin;
+    const write = (stream) => (chunk) => new Promise((resolve, reject) => {
+        stream.write(chunk, (error) => error ? reject(error) : resolve(chunk.length));
+    });
+    const unsupportedSyncWrite = () => {
+        throw new Error("synchronous writes are unavailable in this VaelJS profile");
+    };
     stdoutValue = {
-        write: (chunk) => new Promise((resolve, reject) => {
-            process.stdout.write(chunk, (error) => error ? reject(error) : resolve(chunk.length));
-        }),
-        writeSync: (chunk) => fs.writeSync(process.stdout.fd, chunk),
-        isTerm: () => tty.isatty(process.stdout.fd),
+        write: write(process.stdout),
+        writeSync: unsupportedSyncWrite,
+        isTerm: () => process.stdout.isTTY === true,
         close() { },
     };
     stderrValue = {
-        write: (chunk) => new Promise((resolve, reject) => {
-            process.stderr.write(chunk, (error) => error ? reject(error) : resolve(chunk.length));
-        }),
-        writeSync: (chunk) => fs.writeSync(process.stderr.fd, chunk),
-        isTerm: () => tty.isatty(process.stderr.fd),
+        write: write(process.stderr),
+        writeSync: unsupportedSyncWrite,
+        isTerm: () => process.stderr.isTTY === true,
         close() { },
     };
-    if (typeof fs.read === "function" && typeof fs.readSync === "function") {
-        stdinValue = createNodeStdinReader(process.stdin.fd, fs.read.bind(fs), fs.readSync.bind(fs), tty.isatty.bind(tty));
-    }
-    else {
-        const unsupported = () => {
-            throw new Error("synchronous and asynchronous stdin reads are unavailable in this host");
-        };
-        stdinValue = {
-            read: async () => unsupported(),
-            readSync: () => unsupported(),
-            isTerm: () => false,
-            close() { },
-        };
-    }
+    const unsupportedInput = () => {
+        throw new Error("stdin reads are unavailable in this VaelJS profile");
+    };
+    stdinValue = {
+        read: async () => unsupportedInput(),
+        readSync: unsupportedInput,
+        isTerm: () => process.stdin.isTTY === true,
+        close() { },
+    };
 }
 else if (globals.process) {
     // @ts-types="npm:@types/node@^22.17.0"
@@ -573,7 +563,27 @@ else if (globals.process) {
     }
 }
 else if (globals.Vael) {
-    throw new Error("VaelJS process streams require vael:stdio or node:process builtins");
+    const unsupported = () => {
+        throw new Error("process streams are unavailable in this VaelJS profile");
+    };
+    stdinValue = {
+        read: async () => unsupported(),
+        readSync: () => unsupported(),
+        isTerm: () => unsupported(),
+        close() { },
+    };
+    stdoutValue = {
+        write: async () => unsupported(),
+        writeSync: () => unsupported(),
+        isTerm: () => unsupported(),
+        close() { },
+    };
+    stderrValue = {
+        write: async () => unsupported(),
+        writeSync: () => unsupported(),
+        isTerm: () => unsupported(),
+        close() { },
+    };
 }
 /**
  * The standard input stream of the process. The input
