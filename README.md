@@ -11,6 +11,11 @@ rewritten, with `vael:*` builtins and Node compatibility enabled. The
 `test:vaeljs-native` lane uses the same suites with Node compatibility and
 Node globals disabled. Both disable config discovery, remote loading, and npm
 resolution; profile probes verify the mode before package tests run.
+CI runs all eight tested modules in native mode. In Node compatibility mode it
+runs seven, excluding `std/process`: its stream initialization currently fails
+with `Cannot read properties of undefined (reading 'bind')` in VaelJS Node
+compatibility mode. The profile probes also run with the opposite settings
+and require the expected rejection.
 
 ```sh
 curl -fsSL https://vaeljs.com/install.sh | bash -s -- --version v0.0.0-alpha.15

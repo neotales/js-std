@@ -178,6 +178,24 @@ if (${compat}) {
   args.push(...(compat ? ["--node-globals"] : ["--no-node-compat", "--no-node-globals"]));
   args.push(probe);
   await spawn("vjs", args);
+  // Exercise the same probe with the opposite profile. A successful probe
+  // alone would not detect a regression that accidentally accepts both modes.
+  const vjs = Bun.which("vjs");
+  if (!vjs) throw new Error("vjs is not on PATH");
+  const opposite = compat
+    ? ["--no-node-compat", "--no-node-globals"]
+    : ["--node-globals"];
+  const negative = Bun.spawnSync([vjs, "--no-config", "--no-allow-remote", "--no-npm", ...opposite, probe], {
+    cwd: root,
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  const output = negative.stdout.toString() + negative.stderr.toString();
+  const expected = compat ? /node:fs|compat/i : /native profile unexpectedly has process global/;
+  if (negative.exitCode === 0 || !expected.test(output)) {
+    throw new Error(`${profile} negative profile probe did not reject the opposite mode: exit=${negative.exitCode}, output=${output}`);
+  }
+  console.log(`${profile} negative profile probe rejected opposite mode`);
 }
 
 function ffiFlags(): string[] {
@@ -736,7 +754,7 @@ const config :Workerd.Config = (
   services = [(name = "main", worker = .worker)],
   sockets = [(
     name = "http",
-    address = process.env.WORKERD_TEST_ADDRESS ?? "127.0.0.1:8791",
+    address = ${JSON.stringify(process.env.WORKERD_TEST_ADDRESS ?? "127.0.0.1:8791")},
     http = (),
     service = "main"
   )],
