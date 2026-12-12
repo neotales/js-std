@@ -4,7 +4,7 @@
 
 One or two sentences. What the module does, and what it does not do.
 
-![logo](https://raw.githubusercontent.com/neotales/js-lib/refs/heads/dev/eng/assets/logo.png)
+![logo](https://raw.githubusercontent.com/neotales/js-std/refs/heads/dev/eng/assets/logo.png)
 
 [![JSR](https://jsr.io/badges/@neotales/<module>)](https://jsr.io/@neotales/<module>)
 [![npm version](https://badge.fury.io/js/@neotales%2F<module>.svg?icon=si%3Anpm)](https://badge.fury.io/js/@neotales%2F<module>)
@@ -55,7 +55,7 @@ The table is the support claim. Fill every mark from intended support, not lane 
 | browsers | ✅ | one ESM bundle, no syntax rewrite |
 | JerryScript | ✅ | IIFE, then an ES2020 pass that rewrites private fields when the module has them, then console mapped to print. Name rewritten fields in the filled README. |
 
-Load instructions: [runtime documentation](../../../docs/README.md).
+Load instructions: [runtime documentation](../../../docs/runtime.md).
 
 ## Usage
 

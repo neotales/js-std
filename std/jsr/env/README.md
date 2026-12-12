@@ -26,7 +26,7 @@ command substitution. Command substitution is disabled by default
 and must be enabled by passing the `commands` option to the
 `expand` method.
 
-![logo](https://raw.githubusercontent.com/neotales/js-lib/refs/heads/dev/eng/assets/logo.png)
+![logo](https://raw.githubusercontent.com/neotales/js-std/refs/heads/dev/eng/assets/logo.png)
 
 [![JSR](https://jsr.io/badges/@neotales/env)](https://jsr.io/@neotales/env)
 [![npm version](https://badge.fury.io/js/@neotales%2Fenv.svg)](https://badge.fury.io/js/@neotales%2Fenv)
@@ -56,7 +56,7 @@ without synchronous command execution skips those scenarios explicitly.
 
 Documentation is available on [jsr.io](https://jsr.io/@neotales/env/doc)
 
-A list of other modules can be found at [github.com/neotales/js-lib](https://github.com/neotales/js-lib)
+A list of other modules can be found at [github.com/neotales/js-std](https://github.com/neotales/js-std/tree/dev/std/jsr)
 
 ## Installation
 

@@ -7,7 +7,7 @@ executable path, current working directory, directory navigation, and standard I
 Full process support is provided in Deno, Node.js, Bun, and Ende; capability-specific partial
 backends are listed below.
 
-![logo](https://raw.githubusercontent.com/neotales/js-lib/refs/heads/dev/eng/assets/logo.png)
+![logo](https://raw.githubusercontent.com/neotales/js-std/refs/heads/dev/eng/assets/logo.png)
 
 [![JSR](https://jsr.io/badges/@neotales/process)](https://jsr.io/@neotales/process)
 [![npm version](https://badge.fury.io/js/@neotales%2Fprocess.svg)](https://badge.fury.io/js/@neotales%2Fprocess)
@@ -48,7 +48,7 @@ the executable path.
 
 Documentation is available on [jsr.io](https://jsr.io/@neotales/process/doc)
 
-A list of other modules can be found at [github.com/neotales/js-lib](https://github.com/neotales/js-lib)
+A list of other modules can be found at [github.com/neotales/js-std](https://github.com/neotales/js-std/tree/dev/std/jsr)
 
 ## Installation
 

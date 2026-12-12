@@ -7,17 +7,16 @@
  *
  * Deno's @std/path is based upon [Browserify's implementation of path](https://github.com/browserify/path-browserify/tree/master).
  *
- * ![logo](https://raw.githubusercontent.com/neotales/js-libraries/refs/heads/dev/eng/assets/logo.png)
+ * ![logo](https://raw.githubusercontent.com/neotales/js-std/refs/heads/dev/eng/assets/logo.png)
  *
  * [![JSR](https://jsr.io/badges/@neotales/path)](https://jsr.io/@neotales/path)
  * [![npm version](https://badge.fury.io/js/@neotales%2Fpath.svg)](https://badge.fury.io/js/@neotales%2Fpath)
- * [![GitHub version](https://badge.fury.io/gh/neotales%2Fjs-std.svg)](https://badge.fury.io/gh/neotales%2Fjs-std)
  *
  * ## Documentation
  *
  * Documentation is available on [jsr.io](https://jsr.io/@neotales/path/doc)
  *
- * A list of other modules can be found at [github.com/neotales/js-libraries](https://github.com/neotales/js-libraries)
+ * A list of other modules can be found at [js-std repository](https://github.com/neotales/js-std/tree/dev/std/jsr)
  *
  * ## Installation
  *

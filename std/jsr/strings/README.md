@@ -6,7 +6,7 @@ String utilities with case-insensitive comparisons, case transformations,
 inflections, validation helpers, trims, splitting, and a `StringBuilder`. The
 `Fold` variants compare without allocating a lowercase copy.
 
-![logo](https://raw.githubusercontent.com/neotales/js-lib/refs/heads/dev/eng/assets/logo.png)
+![logo](https://raw.githubusercontent.com/neotales/js-std/refs/heads/dev/eng/assets/logo.png)
 
 [![JSR](https://jsr.io/badges/@neotales/strings)](https://jsr.io/@neotales/strings)
 [![npm version](https://badge.fury.io/js/@neotales%2Fstrings.svg?icon=si%3Anpm)](https://badge.fury.io/js/@neotales%2Fstrings)
@@ -15,7 +15,7 @@ inflections, validation helpers, trims, splitting, and a `StringBuilder`. The
 
 Documentation is available on [jsr.io](https://jsr.io/@neotales/strings/doc).
 
-[Module list](https://github.com/neotales/js-lib).
+[Module list](https://github.com/neotales/js-std/tree/dev/std/jsr).
 
 ## Installation
 
@@ -52,7 +52,7 @@ The module README table is the support claim.
 and JerryScript do not provide `TextDecoder`, so that one case is skipped and
 the rest of the suite runs.
 
-Load instructions: [runtime documentation](../../../docs/README.md).
+Load instructions: [runtime documentation](../../../docs/runtime.md).
 
 ## Usage
 

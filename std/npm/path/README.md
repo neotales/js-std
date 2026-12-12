@@ -8,7 +8,7 @@ changes to enable it to work in node and bun.
 
 Deno's @std/path is based upon [Browserify's implementation of path](https://github.com/browserify/path-browserify/tree/master).
 
-![logo](https://raw.githubusercontent.com/neotales/js-lib/refs/heads/dev/eng/assets/logo.png)
+![logo](https://raw.githubusercontent.com/neotales/js-std/refs/heads/dev/eng/assets/logo.png)
 
 [![JSR](https://jsr.io/badges/@neotales/path)](https://jsr.io/@neotales/path)
 [![npm version](https://badge.fury.io/js/@neotales%2Fpath.svg)](https://badge.fury.io/js/@neotales%2Fpath)
@@ -36,7 +36,7 @@ JavaScript. `fromFileUrl`, `toFileUrl`, and the URL forms of `basename`,
 
 Documentation is available on [jsr.io](https://jsr.io/@neotales/path/doc)
 
-A list of other modules can be found at [github.com/neotales/js-lib](https://github.com/neotales/js-lib)
+A list of other modules can be found at [github.com/neotales/js-std](https://github.com/neotales/js-std/tree/dev/std/jsr)
 
 ## Installation
 

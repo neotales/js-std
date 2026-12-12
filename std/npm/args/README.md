@@ -6,7 +6,7 @@ Cross-runtime command-line argument helpers: split shell-like strings, join
 argument arrays, splat an object into arguments, and parse options into a
 JSON-like object.
 
-![logo](https://raw.githubusercontent.com/neotales/js-lib/refs/heads/dev/eng/assets/logo.png)
+![logo](https://raw.githubusercontent.com/neotales/js-std/refs/heads/dev/eng/assets/logo.png)
 
 [![JSR](https://jsr.io/badges/@neotales/args)](https://jsr.io/@neotales/args)
 [![npm version](https://badge.fury.io/js/@neotales%2Fargs.svg)](https://badge.fury.io/js/@neotales%2Fargs)
@@ -15,7 +15,7 @@ JSON-like object.
 
 Documentation is available on [jsr.io](https://jsr.io/@neotales/args/doc).
 
-[Module list](https://github.com/neotales/js-lib).
+[Module list](https://github.com/neotales/js-std/tree/dev/std/jsr).
 
 ## Installation
 
@@ -47,7 +47,7 @@ The module README table is the support claim.
 | browsers | ✅ | one ESM bundle, no syntax rewrite |
 | JerryScript | ✅ | IIFE, ES2020 pass, then console mapped to print |
 
-Load instructions: [runtime documentation](../../../docs/README.md).
+Load instructions: [runtime documentation](../../../docs/runtime.md).
 
 ## Usage
 

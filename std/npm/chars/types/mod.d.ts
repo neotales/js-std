@@ -10,17 +10,16 @@
  * unicode module. The Unicode tables are generated from Go 1.24.0, which uses
  * Unicode 15.0.0.
  *
- * ![logo](https://raw.githubusercontent.com/neotales/js-lib/refs/heads/dev/eng/assets/logo.png)
+ * ![logo](https://raw.githubusercontent.com/neotales/js-std/refs/heads/dev/eng/assets/logo.png)
  *
  * [![JSR](https://jsr.io/badges/@neotales/chars)](https://jsr.io/@neotales/chars)
  * [![npm version](https://badge.fury.io/js/@neotales%2Fchars.svg)](https://badge.fury.io/js/@neotales%2Fchars)
- * [![GitHub version](https://badge.fury.io/gh/neotales%2Fjs-lib.svg)](https://badge.fury.io/gh/neotales%2Fjs-lib)
  *
  * ## Documentation
  *
  * Documentation is available on [jsr.io](https://jsr.io/@neotales/chars/doc)
  *
- * A list of other modules can be found at [github.com/neotales/js-lib](https://github.com/neotales/js-lib)
+ * A list of other modules can be found at [js-std repository](https://github.com/neotales/js-std/tree/dev/std/jsr)
  *
  * ## Installation
  *

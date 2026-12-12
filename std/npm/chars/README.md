@@ -10,7 +10,7 @@ Cyrillic or Greek characters. The chars library is heavily based on golang's
 unicode module. The Unicode tables are generated from Go 1.24.0, which uses
 Unicode 15.0.0.
 
-![logo](https://raw.githubusercontent.com/neotales/js-lib/refs/heads/dev/eng/assets/logo.png)
+![logo](https://raw.githubusercontent.com/neotales/js-std/refs/heads/dev/eng/assets/logo.png)
 
 [![JSR](https://jsr.io/badges/@neotales/chars)](https://jsr.io/@neotales/chars)
 [![npm version](https://badge.fury.io/js/@neotales%2Fchars.svg?icon=si%3Anpm)](https://badge.fury.io/js/@neotales%2Fchars)
@@ -19,7 +19,7 @@ Unicode 15.0.0.
 
 Documentation is available on [jsr.io](https://jsr.io/@neotales/chars/doc)
 
-[Module list](https://github.com/neotales/js-lib).
+[Module list](https://github.com/neotales/js-std/tree/dev/std/jsr).
 
 ## Installation
 
@@ -51,7 +51,7 @@ The module README table is the support claim.
 | browsers | ✅ | one ESM bundle, no syntax rewrite |
 | JerryScript | ✅ | IIFE, ES2020 pass, then console mapped to print; no private fields, so syntax is unchanged. Four full Unicode sweeps are a printed skip: classify every generated range, sample the whole code space, case conversion over every CaseRange, and simpleFold over every mapping. Range gaps, Latin-1, equalFold orbits, safe APIs, and reported examples run |
 
-Load instructions: [runtime documentation](../../../docs/README.md).
+Load instructions: [runtime documentation](../../../docs/runtime.md).
 
 ## Usage
 

@@ -15,7 +15,7 @@ The parseDocument and stringifyDocument methods exists enable
 control over modifying and managing dotenv content, including
 preseving comments and newlines when writing a .env to string
 
-![logo](https://raw.githubusercontent.com/neotales/js-lib/refs/heads/dev/eng/assets/logo.png)
+![logo](https://raw.githubusercontent.com/neotales/js-std/refs/heads/dev/eng/assets/logo.png)
 
 [![JSR](https://jsr.io/badges/@neotales/dotenv)](https://jsr.io/@neotales/dotenv)
 [![npm version](https://badge.fury.io/js/@neotales%2Fdotenv.svg)](https://badge.fury.io/js/@neotales%2Fdotenv)
@@ -42,7 +42,7 @@ expansion are pure JavaScript and run on every lane.
 
 Documentation is available on [jsr.io](https://jsr.io/@neotales/dotenv/doc)
 
-A list of other modules can be found at [github.com/neotales/js-lib](https://github.com/neotales/js-lib)
+A list of other modules can be found at [github.com/neotales/js-std](https://github.com/neotales/js-std/tree/dev/std/jsr)
 
 ## Installation
 

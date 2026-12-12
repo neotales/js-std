@@ -30,7 +30,7 @@ example: `equalFold`, `startsWithFold`, `endsWithFold`, `indexOfFold`
 perform case insensitive comparisons over strings or CharSliceLike
 objects such as CharSlice or Uint32Arrays.
 
-![logo](https://raw.githubusercontent.com/neotales/js-lib/refs/heads/dev/eng/assets/logo.png)
+![logo](https://raw.githubusercontent.com/neotales/js-std/refs/heads/dev/eng/assets/logo.png)
 
 [![JSR](https://jsr.io/badges/@neotales/slices)](https://jsr.io/@neotales/slices)
 [![npm version](https://badge.fury.io/js/@neotales%2Fslices.svg?icon=si%3Anpm)](https://badge.fury.io/js/@neotales%2Fslices)
@@ -39,7 +39,7 @@ objects such as CharSlice or Uint32Arrays.
 
 Documentation is available on [jsr.io](https://jsr.io/@neotales/slices/doc)
 
-[Module list](https://github.com/neotales/js-lib).
+[Module list](https://github.com/neotales/js-std/tree/dev/std/jsr).
 
 ## Installation
 
@@ -71,7 +71,7 @@ The module README table is the support claim.
 | browsers | ✅ | one ESM bundle, no syntax rewrite |
 | JerryScript | ✅ | IIFE, ES2020 pass, then console mapped to print; rewrites `#set`, `#offset`, `#length`, `#buffer`, `#start`, and `#end` |
 
-Load instructions: [runtime documentation](../../../docs/README.md).
+Load instructions: [runtime documentation](../../../docs/runtime.md).
 
 ## Usage
 

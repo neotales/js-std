@@ -14,17 +14,16 @@
  * control over modifying and managing dotenv content, including
  * preseving comments and newlines when writing a .env to string
  *
- * ![logo](https://raw.githubusercontent.com/neotales/js-libraries/refs/heads/dev/eng/assets/logo.png)
+ * ![logo](https://raw.githubusercontent.com/neotales/js-std/refs/heads/dev/eng/assets/logo.png)
  *
  * [![JSR](https://jsr.io/badges/@neotales/dotenv)](https://jsr.io/@neotales/dotenv)
  * [![npm version](https://badge.fury.io/js/@neotales%2Fdotenv.svg)](https://badge.fury.io/js/@neotales%2Fdotenv)
- * [![GitHub version](https://badge.fury.io/gh/neotales%2Fjs-std.svg)](https://badge.fury.io/gh/neotales%2Fjs-std)
  *
  * ## Documentation
  *
  * Documentation is available on [jsr.io](https://jsr.io/@neotales/dotenv/doc)
  *
- * A list of other modules can be found at [github.com/neotales/js-libraries](https://github.com/neotales/js-libraries)
+ * A list of other modules can be found at [js-std repository](https://github.com/neotales/js-std/tree/dev/std/jsr)
  *
  * ## Installation
  *
