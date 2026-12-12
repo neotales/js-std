@@ -160,7 +160,7 @@ function runCommand(command, options) {
     }
     const spawnSync = loadChildProcess()?.spawnSync;
     if (!spawnSync) {
-        throw new Error("synchronous command execution is unavailable in this runtime");
+        return "";
     }
     const child = spawnSync(exe, commandArgs, {
         maxBuffer: options.maxSize,
