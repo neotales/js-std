@@ -1,7 +1,10 @@
 import "./_dnt.polyfills.js";
 import { globals } from "./_globals.js";
 let a = [];
-if (globals.Deno) {
+if (globals.Vael) {
+    a = [];
+}
+else if (globals.Deno) {
     a = globals.Deno.args;
 }
 else if (globals.process) {

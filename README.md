@@ -45,13 +45,14 @@ outcomes, not individual tests):
 
 The Ende process-pipe probe runs with `--no-config --no-lock`, preventing
 unrelated workspace config and lockfile warnings from entering its exact
-stderr assertion; the `ERR\n` byte check remains unchanged. VaelJS
-compatibility's `std/process` fails loading streams because
-`bind` is read from `undefined`. WebKit was classified unavailable because
-the browser launch reports missing `libicu74` and `libxml2`; the matrix exits
-nonzero for unavailable cells. The optional native-runtime skips (for example
-URL/TextDecoder, command execution, and async-runner-only tests) remain
-reported in the per-run JSON output.
+stderr assertion; the `ERR\n` byte check remains unchanged. VaelJS process
+streams now use `vael:stdio` and filesystem cwd uses `vael:fs`; env operations
+use `vael:env`. VaelJS compatibility's opt-in command substitution still
+requires a synchronous Node-compatible child-process API. WebKit was
+classified unavailable because the browser launch reports missing `libicu74`
+and `libxml2`; the matrix exits nonzero for unavailable cells. The optional
+native-runtime skips (for example URL/TextDecoder, command execution, and
+async-runner-only tests) remain reported in the per-run JSON output.
 
 The matrix is the locally installed host's observed result, not a universal
 support promise. On the Linux verification host (Bun 1.4.5, Node 26.15.0,
@@ -65,11 +66,8 @@ compatibility mode fails during stream initialization; CI's compat lane
 therefore runs the other seven packages while native mode runs all eight.
 The actual per-package counts and skips are recorded only in the generated
 JSON, not asserted as a package support guarantee.
-CI runs all eight tested modules in native mode. In Node compatibility mode it
-runs seven, excluding `std/process`: its stream initialization currently fails
-with `Cannot read properties of undefined (reading 'bind')` in VaelJS Node
-compatibility mode. The profile probes also run with the opposite settings
-and require the expected rejection.
+CI runs all eight tested modules in both VaelJS profiles. The profile probes
+also run with the opposite settings and require the expected rejection.
 
 Install VaelJS from the [official installation guide](https://vaeljs.com/getting-started/installation/) on Linux/macOS with:
 

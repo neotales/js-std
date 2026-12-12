@@ -62,6 +62,10 @@ test("module exports all documented public APIs", () => {
 });
 
 test("cwd reports host directory or explicit unsupported error", () => {
+  if (globals.Vael) {
+    ok(typeof cwd() === "string");
+    return;
+  }
   if (globals.window && !globals.Deno && !globals.process) {
     ok(typeof cwd() === "string");
     return;

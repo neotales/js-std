@@ -49,7 +49,6 @@ jobs:
       - name: VaelJS native portability lane
         run: bun run test:vaeljs-native
       - name: VaelJS Node compatibility lane
-        # std/process currently fails with an undefined value's missing bind.
-        run: bun run test:vaeljs -- std/args std/chars std/dotenv std/env std/path std/slices std/strings
+        run: bun run test:vaeljs
       - name: Deno portability lane
         run: bun run test:deno

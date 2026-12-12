@@ -1,5 +1,5 @@
 import { expand as substitute } from "./expand.js";
-import { BROWSER, globals, WINDOWS } from "./globals.js";
+import { BROWSER, globals, WINDOWS, vaelEnvironment } from "./globals.js";
 const WIN_DESKTOP = WINDOWS && !BROWSER;
 const SEP = WIN_DESKTOP ? ";" : ":";
 const PATH_NAME = WIN_DESKTOP ? "Path" : "PATH";
@@ -8,12 +8,16 @@ function equalFold(left, right) {
     return left.localeCompare(right, undefined, { sensitivity: "accent" }) === 0;
 }
 function getEnv(name) {
-    return globals.Deno?.env.get(name) ?? globals.process?.env[name] ??
-        globals.std?.getenv(name) ?? browserEnv[name];
+    if (vaelEnvironment)
+        return vaelEnvironment.get(name);
+    return globals.Deno?.env.get(name) ?? globals.process?.env[name] ?? globals.std?.getenv(name) ??
+        browserEnv[name];
 }
 function setEnv(name, value) {
     const stringValue = String(value);
-    if (globals.Deno)
+    if (vaelEnvironment)
+        vaelEnvironment.set(name, stringValue);
+    else if (globals.Deno)
         globals.Deno.env.set(name, stringValue);
     else if (globals.process)
         globals.process.env[name] = stringValue;
@@ -23,7 +27,9 @@ function setEnv(name, value) {
         browserEnv[name] = stringValue;
 }
 function deleteEnv(name) {
-    if (globals.Deno)
+    if (vaelEnvironment)
+        vaelEnvironment.remove(name);
+    else if (globals.Deno)
         globals.Deno.env.delete(name);
     else if (globals.process)
         delete globals.process.env[name];
@@ -47,7 +53,7 @@ export const proxy = new Proxy({}, {
         return true;
     },
     has: (_target, property) => typeof property === "string" && !!property && getEnv(property) !== undefined,
-    ownKeys: () => Object.keys(globals.Deno?.env.toObject() ?? globals.process?.env ?? globals.std?.getenviron() ??
+    ownKeys: () => Object.keys(vaelEnvironment?.toObject() ?? globals.Deno?.env.toObject() ?? globals.process?.env ?? globals.std?.getenviron() ??
         browserEnv),
     getOwnPropertyDescriptor: (_target, property) => {
         if (typeof property !== "string" || !property || getEnv(property) === undefined) {

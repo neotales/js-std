@@ -42,6 +42,9 @@ type RuntimeGlobals = typeof globalThis & {
     argv0?: string;
     navigator?: unknown;
     process?: NodeJS.Process;
+    Vael?: {
+        getBuiltInModule?(specifier: string): unknown;
+    };
     /** QuickJS-ng's optional `--std` standard library globals. */
     std?: QuickJSStd;
     os?: QuickJSOs;
@@ -92,6 +95,8 @@ type TxikiRuntime = {
     stderr: TxikiStream;
 };
 export declare const globals: RuntimeGlobals;
+/** Returns Vael's native module object when running under VaelJS. */
+export declare function vaelModule<T>(specifier: string): T | undefined;
 export declare const isBrowser: boolean;
 /**
  * Resolves a Node builtin module synchronously.

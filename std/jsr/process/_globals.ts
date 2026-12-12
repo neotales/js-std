@@ -42,6 +42,7 @@ type RuntimeGlobals = typeof globalThis & {
   argv0?: string;
   navigator?: unknown;
   process?: NodeJS.Process;
+  Vael?: { getBuiltInModule?(specifier: string): unknown };
   /** QuickJS-ng's optional `--std` standard library globals. */
   std?: QuickJSStd;
   os?: QuickJSOs;
@@ -87,6 +88,13 @@ type TxikiRuntime = {
 };
 
 export const globals: RuntimeGlobals = globalThis;
+/** Returns Vael's native module object when running under VaelJS. */
+export function vaelModule<T>(specifier: string): T | undefined {
+  const vael = globals.Vael;
+  const getBuiltInModule = vael?.getBuiltInModule;
+  if (typeof getBuiltInModule !== "function") return undefined;
+  return getBuiltInModule.call(vael, specifier) as T | undefined;
+}
 export const isBrowser = globals.window !== undefined &&
   globals.Deno === undefined &&
   globals.Bun === undefined &&
@@ -105,6 +113,7 @@ export const isBrowser = globals.window !== undefined &&
  * @returns The builtin module, or `undefined` when the host cannot provide it.
  */
 export function getBuiltinModule<T>(name: string): T | undefined {
+  if (globals.Vael) return vaelModule<T>(name);
   const accessor = (globals.process as { getBuiltinModule?: (id: string) => unknown } | undefined)
     ?.getBuiltinModule;
   if (typeof accessor !== "function") return undefined;

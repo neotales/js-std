@@ -1,4 +1,12 @@
 export const globals = globalThis;
+/** Returns Vael's native module object when running under VaelJS. */
+export function vaelModule(specifier) {
+    const vael = globals.Vael;
+    const getBuiltInModule = vael?.getBuiltInModule;
+    if (typeof getBuiltInModule !== "function")
+        return undefined;
+    return getBuiltInModule.call(vael, specifier);
+}
 export const isBrowser = globals.window !== undefined &&
     globals.Deno === undefined &&
     globals.Bun === undefined &&
@@ -16,6 +24,8 @@ export const isBrowser = globals.window !== undefined &&
  * @returns The builtin module, or `undefined` when the host cannot provide it.
  */
 export function getBuiltinModule(name) {
+    if (globals.Vael)
+        return vaelModule(name);
     const accessor = globals.process
         ?.getBuiltinModule;
     if (typeof accessor !== "function")

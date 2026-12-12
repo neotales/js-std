@@ -44,6 +44,9 @@ type BunRuntime = {
     };
 };
 type RuntimeGlobals = {
+    Vael?: {
+        getBuiltInModule?(specifier: string): unknown;
+    };
     Bun?: BunRuntime;
     Deno?: DenoRuntime;
     navigator?: {
@@ -53,6 +56,13 @@ type RuntimeGlobals = {
     std?: QuickJsStd;
 };
 export declare const globals: typeof globalThis & RuntimeGlobals;
+type VaelEnvironment = {
+    get(name: string): string | undefined;
+    set(name: string, value: string): void;
+    remove(name: string): void;
+    toObject(): Record<string, string>;
+};
+export declare const vaelEnvironment: VaelEnvironment | undefined;
 export declare const QUICKJS: boolean;
 export declare const BROWSER: boolean;
 export declare const WINDOWS: boolean;

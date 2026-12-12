@@ -1,5 +1,5 @@
 import "./_dnt.polyfills.js";
-import { globals } from "./_globals.js";
+import { globals, vaelModule } from "./_globals.js";
 /**
  * Gets the current working directory of the process.
  * In the browser environment, this function returns the
@@ -18,6 +18,9 @@ import { globals } from "./_globals.js";
  * ```
  */
 export function cwd() {
+    const vaelFs = vaelModule("vael:fs");
+    if (typeof vaelFs?.cwd === "function")
+        return vaelFs.cwd();
     if (globals.Deno) {
         return globals.Deno.cwd();
     }

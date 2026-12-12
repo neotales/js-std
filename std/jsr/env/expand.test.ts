@@ -31,12 +31,19 @@ function canRunCommands(): boolean {
     Deno?: { Command?: unknown };
     Bun?: { spawnSync?: unknown };
     process?: { getBuiltinModule?: unknown };
+    Vael?: { getBuiltInModule?(specifier: string): unknown };
     WebSocketPair?: unknown;
   };
   // workerd exposes a node:child_process shim whose spawnSync throws.
   if (typeof globals.WebSocketPair === "function") return false;
   if (globals.Deno) return typeof globals.Deno.Command === "function";
   if (globals.Bun) return typeof globals.Bun.spawnSync === "function";
+  if (globals.Vael) {
+    const childProcess = globals.Vael.getBuiltInModule?.("node:child_process") as
+      | { spawnSync?: unknown }
+      | undefined;
+    return typeof childProcess?.spawnSync === "function";
+  }
   return typeof globals.process?.getBuiltinModule === "function";
 }
 

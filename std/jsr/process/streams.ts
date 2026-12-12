@@ -1,4 +1,4 @@
-import { getBuiltinModule, globals } from "./_globals.ts";
+import { getBuiltinModule, globals, vaelModule } from "./_globals.ts";
 import { createNodeStdinReader } from "./internal/node_stdin.ts";
 
 function logFallback(message: string, error = false): void {
@@ -293,7 +293,23 @@ let stderrValue: StdWriter = {
 };
 
 const deno = globals.Deno;
-if (deno) {
+const vaelStdio = vaelModule<{
+  stdout?: { writeSync(data: Uint8Array): number };
+  stderr?: { writeSync(data: Uint8Array): number };
+}>("vael:stdio");
+if (vaelStdio) {
+  const writer = (stream: NonNullable<typeof vaelStdio.stdout>): StdWriter => ({
+    write: async (data) => stream.writeSync(data),
+    writeSync: (data) => stream.writeSync(data),
+    isTerm: () => false,
+    close() {},
+  });
+  if (!vaelStdio.stdout || !vaelStdio.stderr) {
+    throw new Error("VaelJS stdio does not provide stdout and stderr writers");
+  }
+  stdoutValue = writer(vaelStdio.stdout);
+  stderrValue = writer(vaelStdio.stderr);
+} else if (deno) {
   stdoutValue = {
     /**
      * Writes the specified chunk of data to the stream.
@@ -547,12 +563,24 @@ if (deno) {
     close(): void {},
   };
 
-  stdinValue = createNodeStdinReader(
-    process.stdin.fd,
-    fs.read.bind(fs),
-    fs.readSync.bind(fs),
-    tty.isatty.bind(tty),
-  );
+  if (typeof fs.read === "function" && typeof fs.readSync === "function") {
+    stdinValue = createNodeStdinReader(
+      process.stdin.fd,
+      fs.read.bind(fs),
+      fs.readSync.bind(fs),
+      tty.isatty.bind(tty),
+    );
+  } else {
+    const unsupported = (): never => {
+      throw new Error("synchronous and asynchronous stdin reads are unavailable in this host");
+    };
+    stdinValue = {
+      read: async () => unsupported(),
+      readSync: () => unsupported(),
+      isTerm: () => false,
+      close() {},
+    };
+  }
 }
 
 /**

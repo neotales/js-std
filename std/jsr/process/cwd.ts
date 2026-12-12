@@ -1,4 +1,4 @@
-import { globals } from "./_globals.ts";
+import { globals, vaelModule } from "./_globals.ts";
 
 /**
  * Gets the current working directory of the process.
@@ -18,6 +18,8 @@ import { globals } from "./_globals.ts";
  * ```
  */
 export function cwd(): string {
+  const vaelFs = vaelModule<{ cwd?: () => string }>("vael:fs");
+  if (typeof vaelFs?.cwd === "function") return vaelFs.cwd();
   if (globals.Deno) {
     return globals.Deno.cwd();
   }

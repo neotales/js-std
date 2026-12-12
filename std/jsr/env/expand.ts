@@ -207,7 +207,7 @@ function runCommand(command: string, options: CommandsOptions) {
 
   const spawnSync = loadChildProcess()?.spawnSync;
   if (!spawnSync) {
-    return "";
+    throw new Error("synchronous command execution is unavailable in this runtime");
   }
 
   const child = spawnSync(exe, commandArgs, {

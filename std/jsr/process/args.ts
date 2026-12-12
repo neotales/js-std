@@ -2,7 +2,9 @@ import { globals } from "./_globals.ts";
 
 let a: Array<string> = [];
 
-if (globals.Deno) {
+if (globals.Vael) {
+  a = [];
+} else if (globals.Deno) {
   a = globals.Deno.args;
 } else if (globals.process) {
   const isEval = globals.process.execArgv.some(
