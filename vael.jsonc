@@ -61,6 +61,14 @@
       "command": "vjs eng/scripts/test-matrix.vts",
       "description": "Run selected or full runtime matrix"
     },
+    "bench": {
+      "command": "vjs eng/bench.vts",
+      "description": "Run multi-runtime std benchmark suite (writes .build/bench.json and docs/benchmarks.md)"
+    },
+    "bench:fast": {
+      "command": "BENCH_TIER=fast vjs eng/bench.vts",
+      "description": "Run the fast benchmark tier (<30s per runtime)"
+    },
     "release:preflight": {
       "command": "vjs eng/release-preflight.vts --preflight",
       "description": "Dry-run JSR/npm packaging, version alignment, and registry checks"
