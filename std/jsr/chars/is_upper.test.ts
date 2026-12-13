@@ -33,3 +33,10 @@ test("chars::isUpperAt", () => {
   ok(!isUpperAt(str, 6));
   ok(isUpperAt(str, 7));
 });
+
+test("chars::isUpper is total for non-number and surrogate inputs", () => {
+  ok(!isUpper("A" as unknown));
+  ok(!isUpper(null as unknown));
+  ok(!isUpper(0xd800));
+  ok(!isUpper(1.5));
+});

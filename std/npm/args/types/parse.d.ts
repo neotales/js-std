@@ -1,6 +1,7 @@
 /**
  * A primaritve value that the parser handles.
  */
+import "./_dnt.polyfills.js";
 export type PrimitiveValue = boolean | number | string;
 /** A scalar or repeated value produced by {@linkcode parse}. */
 export type ParsedArgValue = PrimitiveValue | PrimitiveValue[];

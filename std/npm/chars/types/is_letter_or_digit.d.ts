@@ -16,7 +16,7 @@ import type { Char } from "./types.js";
  * console.log(isLetterOrDigit(97)); //  true
  * ```
  */
-export declare function isLetterOrDigit(char: Char): boolean;
+export declare function isLetterOrDigit(char: unknown): boolean;
 /**
  * Determines whether the given character is a letter or digit.
  *

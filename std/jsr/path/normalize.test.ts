@@ -29,3 +29,9 @@ testUrl("path::windows.normalize() normalizes windows specific paths", () => {
   equal(windows.normalize("//server/share/dir/file.ext"), "\\\\server\\share\\dir\\file.ext");
   equal(windowsUnstableNormalize(new URL("file:///C:/foo/bar/../baz/quux")), "C:\\foo\\baz\\quux");
 });
+
+test("path::windows.normalize extended UNC root cannot be escaped by ..", () => {
+  equal(windows.normalize("\\\\?\\UNC\\server\\share\\..\\..\\evil\\share"), "\\\\?\\UNC\\server\\share\\evil\\share");
+  equal(windows.normalize("\\\\?\\UNC\\server\\share\\a\\..\\b"), "\\\\?\\UNC\\server\\share\\b");
+  equal(windows.dirname("\\\\?\\UNC\\server\\share"), "\\\\?\\UNC\\server\\share");
+});

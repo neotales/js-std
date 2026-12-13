@@ -36,6 +36,7 @@
  *
  * @module
  */
+import "./_dnt.polyfills.js";
 /**
  * Options for the {@linkcode splat} function.
  */

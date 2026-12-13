@@ -6,6 +6,7 @@
  *
  * @module
  */
+import "./_dnt.polyfills.js";
 import { DotEnvDocument } from "./document.js";
 /**
  * Parses the given content string as a dotenv document.

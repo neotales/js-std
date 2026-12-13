@@ -9,6 +9,7 @@
 /**
  * Represents a token in a document for environment variables.
  */
+import "./_dnt.polyfills.js";
 export interface Token extends Record<string, string> {
     kind: "comment" | "newline" | "item";
 }

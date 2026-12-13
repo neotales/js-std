@@ -8,12 +8,9 @@ import * as posix from "./posix/mod.ts";
 // not reliable because browsers and QuickJS-ng also expose print-like hosts.
 const JERRY_LANE =
   (globalThis as { __NEOTALES_LANE__?: string }).__NEOTALES_LANE__ === "jerry";
-const HAS_LOOKBEHIND = !JERRY_LANE;
+const HAS_LOOKBEHIND = true; // normalizeGlob no longer uses lookbehind; Jerry-safe.
 function testLookbehind(name: string, fn: () => void): void {
-  test(name, (t) => {
-    if (!HAS_LOOKBEHIND) t.skip("JerryScript rejects the lookbehind used by normalizeGlob");
-    fn();
-  });
+  test(name, fn);
 }
 
 

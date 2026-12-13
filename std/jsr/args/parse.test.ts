@@ -40,3 +40,18 @@ test("args::parse preserves strings and stores the -- tail", () => {
 test("args::parse defaults to current runtime args", () => {
   strictEqual(Array.isArray(parse()._), true);
 });
+
+test("args::parse handles prototype-polluting option names safely", () => {
+  const result = parse(["--__proto__=polluted", "--constructor=x", "--toString=y"]);
+  equal(Object.hasOwn(result, "__proto__"), true);
+  equal((result as Record<string, unknown>)["__proto__"], "polluted");
+  equal((result as Record<string, unknown>)["constructor"], "x");
+  equal((result as Record<string, unknown>)["toString"], "y");
+  equal(({} as Record<string, unknown>)["polluted"], undefined);
+  equal(Object.prototype.hasOwnProperty("polluted"), false);
+});
+
+test("args::parse does not treat inherited keys as present for defaults", () => {
+  const result = parse([], { default: { toString: "dflt" } });
+  equal((result as Record<string, unknown>)["toString"], "dflt");
+});

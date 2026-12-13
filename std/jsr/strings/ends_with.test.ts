@@ -67,3 +67,9 @@ test("strings::endsWithFold handles partial suffix", () => {
 test("strings::endsWithFold handles unicode case folding", () => {
   ok(endsWithFold("Hello Wörld", "WÖRLD"));
 });
+
+test("strings::endsWith accepts multi-byte UTF-8 Uint8Array suffix", () => {
+  const suffix = new Uint8Array([0xc3, 0xa9]);
+  ok(endsWith("caf\u00e9", suffix));
+  ok(endsWithFold("caf\u00c9", suffix));
+});

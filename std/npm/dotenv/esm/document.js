@@ -19,6 +19,10 @@ var __classPrivateFieldGet = (this && this.__classPrivateFieldGet) || function (
 };
 var _DotEnvDocument_tokens;
 /**
+ * Represents a token in a document for environment variables.
+ */
+import "./_dnt.polyfills.js";
+/**
  * Represents a document for environment variables, providing methods to manipulate and iterate over tokens.
  * Implements the Iterable interface for Token objects.
  */
@@ -107,7 +111,12 @@ export class DotEnvDocument {
         for (const token of this) {
             if (token.kind === "item") {
                 const pair = token;
-                obj[pair.key] = pair.value;
+                if (pair.key === "__proto__") {
+                    Object.defineProperty(obj, pair.key, { value: pair.value, enumerable: true, writable: true, configurable: true });
+                }
+                else {
+                    obj[pair.key] = pair.value;
+                }
             }
         }
         return obj;

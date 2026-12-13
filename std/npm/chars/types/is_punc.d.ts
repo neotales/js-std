@@ -12,7 +12,7 @@ import type { Char } from "./types.js";
  * console.log(isPunc(0x20)); //  false
  * ```
  */
-export declare function isPunc(char: Char): boolean;
+export declare function isPunc(char: unknown): boolean;
 /**
  * Determines whether the given character is a punctuation character.
  *

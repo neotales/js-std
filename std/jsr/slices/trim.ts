@@ -113,7 +113,7 @@ export function trimEndChar(buffer: CharBuffer, suffix: number): Uint32Array {
   }
 
   if (s instanceof Uint32Array) {
-    return s.subarray(0, size);
+    return s.slice(0, size);
   }
 
   const buffer2 = new Uint32Array(size);
@@ -168,7 +168,7 @@ export function trimEndSlice(buffer: CharBuffer, suffix: CharBuffer): Uint32Arra
   }
 
   if (s instanceof Uint32Array) {
-    return s.subarray(0, size);
+    return s.slice(0, size);
   }
 
   const buffer2 = new Uint32Array(size);
@@ -256,7 +256,7 @@ export function trimStartSpace(buffer: CharBuffer): Uint32Array {
   const offset = s.length - size;
 
   if (s instanceof Uint32Array) {
-    return s.subarray(offset);
+    return s.slice(offset);
   }
 
   const buffer2 = new Uint32Array(size);
@@ -309,7 +309,7 @@ export function trimStartChar(buffer: CharBuffer, prefix: number): Uint32Array {
   }
 
   if (s instanceof Uint32Array) {
-    return s.subarray(start);
+    return s.slice(start);
   }
 
   const buffer2 = new Uint32Array(size);
@@ -367,7 +367,7 @@ export function trimStartSlice(buffer: CharBuffer, prefix: CharBuffer): Uint32Ar
   }
 
   if (s instanceof Uint32Array) {
-    return s.subarray(j);
+    return s.slice(j);
   }
 
   const buffer2 = new Uint32Array(size);
@@ -467,7 +467,7 @@ export function trimSpace(buffer: CharBuffer): Uint32Array {
   }
 
   if (s instanceof Uint32Array) {
-    return s.subarray(start, end);
+    return s.slice(start, end);
   }
 
   const buffer2 = new Uint32Array(end - start);
@@ -531,7 +531,7 @@ export function trimChar(buffer: CharBuffer, prefix: number): Uint32Array {
   }
 
   if (s instanceof Uint32Array) {
-    return s.subarray(start, end);
+    return s.slice(start, end);
   }
 
   const buffer2 = new Uint32Array(end - start);
@@ -608,7 +608,7 @@ export function trimSlice(buffer: CharBuffer, chars: CharBuffer): Uint32Array {
   }
 
   if (s instanceof Uint32Array) {
-    return s.subarray(start, end);
+    return s.slice(start, end);
   }
 
   const buffer2 = new Uint32Array(end - start);

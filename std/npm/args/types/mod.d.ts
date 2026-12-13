@@ -64,6 +64,7 @@
  *
  * @module
  */
+import "./_dnt.polyfills.js";
 export * from "./splat.js";
 export * from "./join.js";
 export * from "./split.js";

@@ -25,9 +25,10 @@ import { resolve } from "./resolve.ts";
  * @param path The path to resolve to namespaced path
  * @returns The resolved namespaced path
  */
+import { assertPath } from "../_common/assert_path.ts";
+
 export function toNamespacedPath(path: string): string {
-  // Note: this will *probably* throw somewhere.
-  if (typeof path !== "string") return path;
+  assertPath(path);
   if (path.length === 0) return "";
 
   const resolvedPath = resolve(path);

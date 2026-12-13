@@ -12,9 +12,34 @@ function logFallback(message, error = false) {
         console.log(message);
     }
 }
+let cachedDecoder;
+let cachedEncoder;
+export function encodeChunk(value) {
+    if (typeof TextEncoder !== "undefined") {
+        cachedEncoder ??= new TextEncoder();
+        return cachedEncoder.encode(value);
+    }
+    const bytes = [];
+    for (const ch of value) {
+        const cp = ch.codePointAt(0);
+        if (cp < 0x80)
+            bytes.push(cp);
+        else if (cp < 0x800)
+            bytes.push(0xc0 | (cp >> 6), 0x80 | (cp & 0x3f));
+        else if (cp < 0x10000)
+            bytes.push(0xe0 | (cp >> 12), 0x80 | ((cp >> 6) & 0x3f), 0x80 | (cp & 0x3f));
+        else
+            bytes.push(0xf0 | (cp >> 18), 0x80 | ((cp >> 12) & 0x3f), 0x80 | ((cp >> 6) & 0x3f), 0x80 | (cp & 0x3f));
+    }
+    return new Uint8Array(bytes);
+}
+function toBytes(chunk) {
+    return typeof chunk === "string" ? encodeChunk(chunk) : chunk;
+}
 function decodeChunk(chunk) {
     if (typeof TextDecoder !== "undefined") {
-        return new TextDecoder().decode(chunk);
+        cachedDecoder ??= new TextDecoder();
+        return cachedDecoder.decode(chunk);
     }
     let result = "";
     for (let index = 0; index < chunk.length;) {
@@ -244,9 +269,9 @@ const hasVaelNodeProcess = vaelProcess !== undefined &&
 if (hasVaelStdio) {
     const writer = (stream) => ({
         async write(data) {
-            return stream.writeSync(data);
+            return stream.writeSync(toBytes(data));
         },
-        writeSync: (data) => stream.writeSync(data),
+        writeSync: (data) => stream.writeSync(toBytes(data)),
         isTerm: () => false,
         close() { },
     });
@@ -292,7 +317,7 @@ else if (deno) {
          * Closes the stream, if applicable.
          */
         close() {
-            deno.stdout.close();
+            // Borrowed host stream: retiring this wrapper must never close OS fd 1.
         },
     };
     stderrValue = {
@@ -324,7 +349,7 @@ else if (deno) {
          * Closes the stream, if applicable.
          */
         close() {
-            deno.stderr.close();
+            // Borrowed host stream: retiring this wrapper must never close OS fd 2.
         },
     };
     stdinValue = {
@@ -349,7 +374,7 @@ else if (deno) {
          * Closes the stream, if applicable.
          */
         close() {
-            deno.stdin.close();
+            // Borrowed host stream: retiring this wrapper must never close OS fd 0.
         },
     };
 }
@@ -378,8 +403,8 @@ else if (globals.std && globals.os) {
         close() { },
     });
     const fileWriter = (file) => ({
-        write: (data) => Promise.resolve(writeFile(file, data)),
-        writeSync: (data) => writeFile(file, data),
+        write: (data) => Promise.resolve(writeFile(file, toBytes(data))),
+        writeSync: (data) => writeFile(file, toBytes(data)),
         isTerm: () => os.isatty(file.fileno()),
         close() { },
     });
@@ -395,8 +420,9 @@ else if (globals.tjs) {
         const writer = stream.getWriter();
         return {
             async write(data) {
-                await writer.write(data);
-                return data.length;
+                const bytes = toBytes(data);
+                await writer.write(bytes);
+                return bytes.length;
             },
             writeSync(data) {
                 if (data.length === 0)
@@ -419,7 +445,7 @@ else if (globals.tjs) {
             }
             const count = Math.min(data.length, remainder.length);
             data.set(remainder.subarray(0, count));
-            remainder = remainder.subarray(count);
+            remainder = remainder.slice(count);
             return count;
         },
         readSync(data) {
@@ -621,7 +647,15 @@ export const stdin = stdinValue;
  * file descriptor for the standard output on Unix is 1,
  * and on Windows it is CONOUT$.
  */
-export const stdout = stdoutValue;
+function normalizeWriter(writer) {
+    return {
+        write: (chunk) => writer.write(toBytes(chunk)),
+        writeSync: (chunk) => writer.writeSync(toBytes(chunk)),
+        isTerm: () => writer.isTerm(),
+        close: () => writer.close(),
+    };
+}
+export const stdout = normalizeWriter(stdoutValue);
 /**
  * The standard error stream of the process. The error
  * stream is a writer that can be used to write error
@@ -634,4 +668,4 @@ export const stdout = stdoutValue;
  * other information that is not part of the normal
  * output of the program.
  */
-export const stderr = stderrValue;
+export const stderr = normalizeWriter(stderrValue);

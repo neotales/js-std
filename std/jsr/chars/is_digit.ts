@@ -23,8 +23,9 @@ import type { Char } from "./types.ts";
  * console.log(isDigit(0x00bc)); // false, one quarter is No
  * ```
  */
-export function isDigit(char: number): boolean {
-  if (Number.isInteger(char) === false || char < 0 || char > 0x10ffff) {
+export function isDigit(char: unknown): boolean {
+  if (typeof char !== "number") return false;
+  if (Number.isInteger(char) === false || char < 0 || char > 0x10ffff || (char >= 0xd800 && char <= 0xdfff)) {
     return false;
   }
 

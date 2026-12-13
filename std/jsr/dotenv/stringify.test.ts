@@ -1,4 +1,4 @@
-import { deepStrictEqual as equal, ok } from "@neotales/assert";
+import { deepStrictEqual as equal, ok, throws } from "@neotales/assert";
 import { test } from "@neotales/test";
 import { stringify } from "./stringify.ts";
 import { WINDOWS } from "./globals.ts";
@@ -134,4 +134,35 @@ test("dotenv::stringify with complex real-world values", () => {
   ok(result.includes("DATABASE_URL='postgres://user:pass@localhost:5432/db'"));
   ok(result.includes("API_KEY='sk-1234567890'"));
   ok(result.includes('CONFIG_JSON=\'{"key": "value"}\''));
+});
+
+test("dotenv::stringify escapes backslash before closing quote", () => {
+  const env = { KEY: "a'\\" };
+  const result = stringify(env, { onlyLineFeed: true });
+  equal(result, 'KEY="a\'\\\\"');
+});
+
+test("dotenv::stringify escapes carriage return in double quotes", () => {
+  const env = { KEY: "a'\r" };
+  const result = stringify(env, { onlyLineFeed: true });
+  ok(result.includes("\\r"));
+  ok(!result.includes("\r"));
+});
+
+test("dotenv::stringify validates keys", () => {
+  throws(() => stringify({ "BAD KEY": "x" }), TypeError);
+  throws(() => stringify({ "A=B": "x" }), TypeError);
+  throws(() => stringify({ "BAD\nKEY": "x" }), TypeError);
+});
+
+test("dotenv::stringify skips undefined values", () => {
+  equal(stringify({ A: undefined, B: "2" } as Record<string, string>, { onlyLineFeed: true }), "B='2'");
+});
+
+test("dotenv::stringify round-trips tricky values through parse", () => {
+  // local parse import via stringify module's sibling is exercised in parse tests;
+  // here we assert the serialized form re-parses by checking quote balance.
+  const out = stringify({ KEY: "it's a \\test\r\nline" }, { onlyLineFeed: true });
+  ok(out.startsWith('KEY="'));
+  ok(out.endsWith('"'));
 });

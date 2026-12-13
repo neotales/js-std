@@ -26,3 +26,9 @@ test("strings::lastIndexOfFold with index finds last occurrence case-insensitive
   equal(lastIndexOfFold("Hello WORLD", "O", 6), 4);
   equal(lastIndexOfFold("hello HELLO", "L", 5), 3);
 });
+
+test("strings::lastIndexOf returns UTF-16 code-unit indices", () => {
+  const s = "x\u{1F600}x";
+  equal(lastIndexOf(s, "x"), 3);
+  equal(s.slice(lastIndexOf(s, "x")), "x");
+});

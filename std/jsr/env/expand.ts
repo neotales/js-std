@@ -18,13 +18,69 @@ import {
 } from "@neotales/chars/constants";
 import { split } from "@neotales/args/split";
 
+let cachedEncoder: TextEncoder | undefined;
+let cachedDecoder: TextDecoder | undefined;
+
+function encodeUtf8(value: string): Uint8Array {
+  if (typeof TextEncoder !== "undefined") {
+    cachedEncoder ??= new TextEncoder();
+    return cachedEncoder.encode(value);
+  }
+  const bytes: number[] = [];
+  for (const ch of value) {
+    const cp = ch.codePointAt(0)!;
+    if (cp < 0x80) bytes.push(cp);
+    else if (cp < 0x800) bytes.push(0xc0 | (cp >> 6), 0x80 | (cp & 0x3f));
+    else if (cp < 0x10000) bytes.push(0xe0 | (cp >> 12), 0x80 | ((cp >> 6) & 0x3f), 0x80 | (cp & 0x3f));
+    else bytes.push(0xf0 | (cp >> 18), 0x80 | ((cp >> 12) & 0x3f), 0x80 | ((cp >> 6) & 0x3f), 0x80 | (cp & 0x3f));
+  }
+  return new Uint8Array(bytes);
+}
+
+function decodeUtf8(bytes: Uint8Array): string {
+  if (typeof TextDecoder !== "undefined") {
+    cachedDecoder ??= new TextDecoder();
+    return cachedDecoder.decode(bytes);
+  }
+  let out = "";
+  let i = 0;
+  while (i < bytes.length) {
+    const b0 = bytes[i++]!;
+    if (b0 < 0x80) { out += String.fromCharCode(b0); continue; }
+    let cp = 0, cont = 0, min = 0;
+    if (b0 >= 0xc2 && b0 <= 0xdf) { cp = b0 & 0x1f; cont = 1; min = 0x80; }
+    else if (b0 >= 0xe0 && b0 <= 0xef) { cp = b0 & 0x0f; cont = 2; min = 0x800; }
+    else if (b0 >= 0xf0 && b0 <= 0xf4) { cp = b0 & 0x07; cont = 3; min = 0x10000; }
+    else { out += "\ufffd"; continue; }
+    let ok = true;
+    for (let k = 0; k < cont; k++) {
+      const b = bytes[i];
+      if (b === undefined || (b & 0xc0) !== 0x80) { ok = false; break; }
+      i++; cp = (cp << 6) | (b & 0x3f);
+    }
+    if (!ok || cp < min || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) { out += "\ufffd"; continue; }
+    out += String.fromCodePoint(cp);
+  }
+  return out;
+}
+
+function utf8ByteLength(value: string, limit?: number): number {
+  let len = 0;
+  for (const ch of value) {
+    const cp = ch.codePointAt(0)!;
+    len += cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4;
+    if (limit !== undefined && len > limit) return len;
+  }
+  return len;
+}
+
 /**
  * Options for variable substitution.
  */
 export interface SubstitutionOptions {
   /**
    * Enables or disables Windows-style variable expansion.
-   * @default true
+   * @default false
    */
   windowsExpansion?: boolean;
 
@@ -98,14 +154,19 @@ export interface AsyncSubstitutionOptions extends SubstitutionOptions {
 /** Thrown when a command substitution does not match `allowedCommands`. */
 export class UnpermittedCommandError extends Error {
   /** The command that was rejected. */
-  readonly command: string;
+  readonly command!: string;
 
   constructor(command: string) {
     // The command text can contain a secret, so it is not repeated in the
-    // message. Callers that catch this class must not log `command`.
+    // message and is non-enumerable (JSON.stringify / console dumps must not leak it).
     super("Unpermitted command");
     this.name = "UnpermittedCommandError";
-    this.command = command;
+    Object.defineProperty(this, "command", {
+      value: command,
+      enumerable: false,
+      writable: true,
+      configurable: true,
+    });
   }
 }
 
@@ -208,6 +269,9 @@ function runCommand(command: string, options: CommandsOptions) {
       args: commandArgs,
       stdout: "piped",
       stderr: "piped",
+      ...(options.timeout !== undefined && options.timeout > 0 && typeof AbortSignal !== "undefined" && "timeout" in AbortSignal
+        ? { signal: (AbortSignal as { timeout: (ms: number) => AbortSignal }).timeout(options.timeout) }
+        : {}),
     });
 
     const o1 = cmd.outputSync();
@@ -215,13 +279,15 @@ function runCommand(command: string, options: CommandsOptions) {
     if (o1.stdout.length === 0) {
       return "";
     }
-    return limitOutput(new TextDecoder().decode(o1.stdout), options);
+    return limitOutput(decodeUtf8(o1.stdout), options);
   }
 
   if (globals.Bun?.spawnSync) {
     const child = globals.Bun.spawnSync([exe, ...commandArgs], {
       stderr: "pipe",
       stdout: "pipe",
+      ...(options.timeout !== undefined && options.timeout > 0 ? { timeout: options.timeout } : {}),
+      ...(options.maxSize !== undefined && options.maxSize > 0 ? { maxBuffer: options.maxSize } : {}),
     });
     if (child.error) throw child.error;
     if (child.signalCode) throw commandFailure(null, String(child.signalCode));
@@ -231,7 +297,7 @@ function runCommand(command: string, options: CommandsOptions) {
     return limitOutput(
       typeof child.stdout === "string"
         ? child.stdout
-        : new TextDecoder().decode(child.stdout),
+        : decodeUtf8(child.stdout ?? new Uint8Array(0)),
       options,
     );
   }
@@ -265,7 +331,7 @@ function runCommand(command: string, options: CommandsOptions) {
     if (child.code !== 0) throw commandFailure(child.code);
     if (child.truncated) {
       throw new Error(
-        `Command output exceeds the maximum size of ${options.maxSize} bytes.`,
+        `Command output exceeds the maximum size of ${nativeOptions.maxOutputBytes} bytes.`,
       );
     }
     return limitOutput(child.text(), options);
@@ -296,7 +362,7 @@ function runCommand(command: string, options: CommandsOptions) {
 function limitOutput(output: string, options: CommandsOptions): string {
   if (
     options.maxSize !== undefined &&
-    new TextEncoder().encode(output).length > options.maxSize
+    utf8ByteLength(output, options.maxSize) > options.maxSize
   ) {
     throw new Error(
       `Command output exceeds the maximum size of ${options.maxSize} bytes.`,
@@ -336,7 +402,7 @@ export function expand(
       get: options?.get ?? getOrOptions,
       set: options?.set ?? set,
     }
-    : (getOrOptions ?? {});
+    : { ...(getOrOptions ?? {}) };
   o.variableExpansion ??= true;
   o.customErrorMessage ??= true;
   o.variableAssignment ??= true;
@@ -442,34 +508,25 @@ export function expand(
 
       const substitution = tokenBuilder.toString();
       tokenBuilder.clear();
+      // Parse first operator: :- := :? :+ - = ? + : (colon alone behaves like :-)
       let key = substitution;
-      let defaultValue = "";
-      let message: string | undefined = undefined;
-      if (substitution.includes(":-")) {
-        const parts = substitution.split(":-");
-        key = parts[0];
-        defaultValue = parts[1];
-      } else if (substitution.includes(":=")) {
-        const parts = substitution.split(":=");
-        key = parts[0];
-        defaultValue = parts[1];
-
-        if (o.variableAssignment) {
-          const v = getValue(key);
-          if (v === undefined) {
-            setValue(key, defaultValue);
+      let word = "";
+      let op = "";
+      for (let oi = 0; oi < substitution.length; oi++) {
+        const oc = substitution[oi]!;
+        if (oc === ":") {
+          const nc = substitution[oi + 1];
+          if (nc === "-" || nc === "=" || nc === "?" || nc === "+") {
+            op = ":" + nc; key = substitution.slice(0, oi); word = substitution.slice(oi + 2);
+          } else {
+            op = ":"; key = substitution.slice(0, oi); word = substitution.slice(oi + 1);
           }
+          break;
         }
-      } else if (substitution.includes(":?")) {
-        const parts = substitution.split(":?");
-        key = parts[0];
-        if (o.customErrorMessage) {
-          message = parts[1];
+        if (oc === "-" || oc === "=" || oc === "?" || oc === "+") {
+          op = oc; key = substitution.slice(0, oi); word = substitution.slice(oi + 1);
+          break;
         }
-      } else if (substitution.includes(":")) {
-        const parts = substitution.split(":");
-        key = parts[0];
-        defaultValue = parts[1];
       }
 
       if (key.length === 0) {
@@ -481,14 +538,49 @@ export function expand(
       }
 
       const value = getValue(key);
-      if (value !== undefined) {
-        output.appendString(value);
-      } else if (message !== undefined) {
-        throw new Error(message);
-      } else if (defaultValue.length > 0) {
-        output.appendString(defaultValue);
-      } else {
-        throw new Error(`Bad substitution, variable ${key} is not set.`);
+      const isSet = value !== undefined;
+      const isNonEmpty = isSet && value.length > 0;
+      switch (op) {
+        case "":
+          if (!isSet) throw new Error(`Bad substitution, variable ${key} is not set.`);
+          output.appendString(value);
+          break;
+        case ":-":
+        case ":":
+          output.appendString(isNonEmpty ? value : word);
+          break;
+        case "-":
+          output.appendString(isSet ? value : word);
+          break;
+        case ":=":
+          if (!isNonEmpty) {
+            if (o.variableAssignment) setValue(key, word);
+            output.appendString(word);
+          } else output.appendString(value);
+          break;
+        case "=":
+          if (!isSet) {
+            if (o.variableAssignment) setValue(key, word);
+            output.appendString(word);
+          } else output.appendString(value);
+          break;
+        case ":?":
+          if (!isNonEmpty) throw new Error(o.customErrorMessage && word ? word : `Bad substitution, variable ${key} is not set.`);
+          output.appendString(value);
+          break;
+        case "?":
+          if (!isSet) throw new Error(o.customErrorMessage && word ? word : `Bad substitution, variable ${key} is not set.`);
+          output.appendString(value);
+          break;
+        case ":+":
+          if (isNonEmpty) output.appendString(word);
+          break;
+        case "+":
+          if (isSet) output.appendString(word);
+          break;
+        default:
+          output.appendString(isNonEmpty ? value : word);
+          break;
       }
 
       kind = TokenKind.None;
@@ -521,7 +613,7 @@ export function expand(
         throw new Error("Bad substitution, empty variable name.");
       }
 
-      const index = parseInt(key);
+      const index = /^\d+$/.test(key) ? parseInt(key, 10) : NaN;
       if (o.argsExpansion && !isNaN(index)) {
         const args = getRuntimeArgs();
         if (index >= 0 && index < args.length) {
@@ -583,11 +675,18 @@ export async function expandAsync(
 ): Promise<string> {
   const output = expand(template, options);
   if (!options?.protocolHandler) return output;
-
-  const values = output.match(/[A-Za-z][A-Za-z\d+.-]*:\/\/[^\s]+/g) ?? [];
-  let resolved = output;
-  for (const value of values) {
-    resolved = resolved.replace(value, await options.protocolHandler(value));
+  const handler = options.protocolHandler;
+  const pattern = /[A-Za-z][A-Za-z\d+.-]*:\/\/[^\s]+/g;
+  let result = "";
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(output)) !== null) {
+    result += output.slice(lastIndex, match.index);
+    // Function-replacer semantics: handler result is inserted literally,
+    // so $&, $$, $1 etc. in secrets are never interpreted as patterns.
+    result += await handler(match[0]);
+    lastIndex = match.index + match[0].length;
   }
-  return resolved;
+  result += output.slice(lastIndex);
+  return result;
 }

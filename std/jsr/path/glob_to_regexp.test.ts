@@ -379,3 +379,20 @@ test("path::globToRegExp() handles separators in groups", () => {
   ok(match("**/+(foo/*.json|*.txt)", "/c/Users/me/foo/bar.json"));
   ok(match("**/+(foo/*.json|*.txt)", "/c/Users/me/file.txt"));
 });
+
+test("path::globToRegExp nested extended quantifiers are not catastrophic", () => {
+  const re = posixGlobToRegExp("/+(+(a))", { extended: true });
+  const input = "/" + "a".repeat(24) + "b";
+  const start = Date.now();
+  const result = re.test(input);
+  const elapsed = Date.now() - start;
+  ok(!result);
+  ok(elapsed < 100, `glob ReDoS took ${elapsed}ms`);
+  ok(re.test("/" + "a".repeat(24)));
+});
+
+test("path::windows globToRegExp handles backslash in character class", () => {
+  const re = windowsGlobToRegExp("[\\]");
+  ok(re.test("\\"));
+  ok(!re.test("x"));
+});

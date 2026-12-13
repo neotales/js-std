@@ -4,6 +4,7 @@
  *
  * @module
  */
+import "./_dnt.polyfills.js";
 import { expand as substitute, get } from "@neotales/env";
 /**
  * Expands environment variable references within a source object's values.
@@ -38,19 +39,27 @@ import { expand as substitute, get } from "@neotales/env";
  */
 export function expand(source, options) {
     const map = {};
+    const setOwn = (record, key, value) => {
+        if (key === "__proto__") {
+            Object.defineProperty(record, key, { value, enumerable: true, writable: true, configurable: true });
+        }
+        else {
+            record[key] = value;
+        }
+    };
     const o = { ...options };
     o.get ??= (key) => {
-        if (key in map) {
+        if (Object.hasOwn(map, key)) {
             return map[key];
         }
         return get(key);
     };
     o.set ??= (key, value) => {
-        map[key] = value;
+        setOwn(map, key, value);
     };
-    for (const key in source) {
+    for (const key of Object.keys(source)) {
         const value = source[key];
-        map[key] = substitute(value, o);
+        setOwn(map, key, substitute(value, o));
     }
     return map;
 }

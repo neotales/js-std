@@ -160,11 +160,11 @@ export declare class ReadonlyCharSlice implements CharSequence, Iterable<number>
      * import { ReadOnlyCharSlice } from '@neotales/slices/char-slice';
      *
      * const slice = ReadOnlyCharSlice.fromString("hello world");
-     * const capitalized = slice.captialize();
+     * const capitalized = slice.capitalize();
      * console.log(capitalized.toString()); // Output: "Hello world"
      * ```
      */
-    captialize(): ReadonlyCharSlice;
+    capitalize(): ReadonlyCharSlice;
     /**
      * Determines if the `ReadOnlyCharSlice` includes the given value.
      *
@@ -881,11 +881,11 @@ export declare class CharSlice implements CharSequence, Iterable<number> {
      * import { CharSlice } from '@neotales/slices/char-slice';
      *
      * const slice = CharSlice.fromString("hELLO WORLD");
-     * slice.captialize();
+     * slice.capitalize();
      * console.log(slice.toString()); // Output: "Hello world"
      * ```
      */
-    captialize(): this;
+    capitalize(): this;
     /**
      * Returns the index of the first element in the slice that satisfies the
      * provided predicate function.
@@ -1492,3 +1492,4 @@ export declare function charSlice(buffer: Uint32Array | number[] | string, start
  * ```
  */
 export declare function readonlyCharSlice(buffer: Uint32Array | number[] | string, start?: number, end?: number): ReadonlyCharSlice;
+export { ReadonlyCharSlice as ReadOnlyCharSlice };

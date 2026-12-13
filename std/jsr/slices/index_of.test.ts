@@ -1,7 +1,7 @@
 import { deepStrictEqual as equal, throws } from "@neotales/assert";
 import { test } from "@neotales/test";
 import { indexOf, indexOfFold } from "./index_of.ts";
-import { toCharArray } from "./utils.ts";
+import { toCharArray, toString as toStringUtil } from "./utils.ts";
 
 // =============================================================================
 // indexOf - Case-Sensitive Tests
@@ -218,4 +218,18 @@ test("slices::indexOfFold with Uint32Array input", () => {
   const value = toCharArray("Hello World");
   const search = toCharArray("WORLD");
   equal(indexOfFold(value, search), 6);
+});
+
+test("slices::indexOf overlapping pattern aab/ab", () => {
+  equal(indexOf("aab", "ab"), 1);
+  equal(indexOfFold("aAB", "ab"), 1);
+  equal(indexOf("aaab", "aab"), 1);
+});
+
+test("slices::utils toString respects Uint16/Uint8 view byteOffset", () => {
+  const backing = new Uint16Array([88, 72, 105, 89]);
+  const view = backing.subarray(1, 3);
+  equal(toStringUtil(view), "Hi");
+  const bytes = new Uint8Array([88, 72, 105, 89]);
+  equal(toStringUtil(bytes.subarray(1, 3)), "Hi");
 });

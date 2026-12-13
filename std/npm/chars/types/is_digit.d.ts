@@ -20,7 +20,7 @@ import type { Char } from "./types.js";
  * console.log(isDigit(0x00bc)); // false, one quarter is No
  * ```
  */
-export declare function isDigit(char: number): boolean;
+export declare function isDigit(char: unknown): boolean;
 /**
  * Determines whether the given character is a decimal digit (`Nd`).
  *

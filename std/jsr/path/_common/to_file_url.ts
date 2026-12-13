@@ -15,3 +15,19 @@ export function encodeWhitespace(string: string): string {
     return WHITESPACE_ENCODINGS[c] ?? c;
   });
 }
+
+/** Build a minimal URL-like object when the global URL constructor is absent. */
+export function makeFileUrl(href: string, pathname: string, hostname = ""): URL {
+  const obj = {
+    href,
+    pathname,
+    hostname,
+    protocol: "file:",
+    search: "",
+    hash: "",
+    origin: "null",
+    toString(): string { return this.href; },
+    toJSON(): string { return this.href; },
+  };
+  return obj as unknown as URL;
+}

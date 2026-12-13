@@ -105,6 +105,26 @@ export function normalize(path) {
         // work
         return "\\";
     }
+    // Extended-length UNC: \\?\UNC\server\share and \\.\UNC\server\share —
+    // the immovable root is server+share, not ?/UNC (prevents .. escaping share).
+    if (device !== undefined && /^\\\\[?.]\\UNC$/i.test(device)) {
+        let k = rootEnd;
+        while (k < len && isPathSeparator(path.charCodeAt(k)))
+            k++;
+        let consumed = 0;
+        while (k < len && consumed < 2) {
+            const compStart = k;
+            while (k < len && !isPathSeparator(path.charCodeAt(k)))
+                k++;
+            if (k === compStart)
+                break;
+            device += `\\${path.slice(compStart, k)}`;
+            rootEnd = k;
+            consumed++;
+            while (k < len && isPathSeparator(path.charCodeAt(k)))
+                k++;
+        }
+    }
     let tail;
     if (rootEnd < len) {
         tail = normalizeString(path.slice(rootEnd), !isAbsolute, "\\", isPathSeparator);

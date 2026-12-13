@@ -12,11 +12,13 @@
  * // result: true
  * ```
  */
-export function isAscii(value) {
-    if (!Number.isInteger(value) || value < 0) {
+export function isAscii(char) {
+    if (typeof char !== "number")
+        return false;
+    if (!Number.isInteger(char) || char < 0) {
         return false;
     }
-    return value < 128;
+    return char < 128;
 }
 /**
  * Checks if the character at the specified index in the given string is an ASCII character.

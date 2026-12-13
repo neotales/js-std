@@ -1,5 +1,5 @@
 import "./_dnt.polyfills.js";
-import { globals } from "./_globals.js";
+import { globals, vaelProcCurrent } from "./_globals.js";
 let ep = undefined;
 /**
  * Returns the host runtime executable path when exposed, or an empty string
@@ -20,6 +20,11 @@ let ep = undefined;
 export function execPath() {
     if (typeof ep === "string") {
         return (ep ??= "");
+    }
+    const vaelExe = vaelProcCurrent()?.exe;
+    if (typeof vaelExe === "string" && vaelExe.length > 0) {
+        ep = vaelExe;
+        return ep;
     }
     if (globals.Deno) {
         try {

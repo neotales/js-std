@@ -3,6 +3,7 @@
  *
  * @module
  */
+import { codePointsToString } from "@neotales/slices/utils";
 import { pascalize as og } from "@neotales/slices/pascalize";
 /**
  * Converts the string to pascal case. This is primarily for converting
@@ -22,5 +23,5 @@ import { pascalize as og } from "@neotales/slices/pascalize";
  */
 export function pascalize(value) {
     const r = og(value);
-    return String.fromCodePoint(...r);
+    return codePointsToString(r);
 }

@@ -43,22 +43,29 @@ export function expand(
   options?: SubstitutionOptions,
 ): Record<string, string> {
   const map: Record<string, string> = {};
+  const setOwn = (record: Record<string, string>, key: string, value: string) => {
+    if (key === "__proto__") {
+      Object.defineProperty(record, key, { value, enumerable: true, writable: true, configurable: true });
+    } else {
+      record[key] = value;
+    }
+  };
 
   const o = { ...options };
   o.get ??= (key: string) => {
-    if (key in map) {
+    if (Object.hasOwn(map, key)) {
       return map[key];
     }
 
     return get(key);
   };
   o.set ??= (key: string, value: string) => {
-    map[key] = value;
+    setOwn(map, key, value);
   };
 
-  for (const key in source) {
-    const value = source[key];
-    map[key] = substitute(value, o);
+  for (const key of Object.keys(source)) {
+    const value = source[key]!;
+    setOwn(map, key, substitute(value, o));
   }
 
   return map;

@@ -17,8 +17,9 @@ import { Ll } from "./tables/ll.ts";
  * console.log(isLower(0.32)); //  false
  * ```
  */
-export function isLower(char: Char): boolean {
-  if (Number.isInteger(char) === false || char < 0 || char > 0x10ffff) {
+export function isLower(char: unknown): boolean {
+  if (typeof char !== "number") return false;
+  if (Number.isInteger(char) === false || char < 0 || char > 0x10ffff || (char >= 0xd800 && char <= 0xdfff)) {
     return false;
   }
 

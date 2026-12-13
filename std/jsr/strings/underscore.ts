@@ -4,6 +4,7 @@
  * @module
  */
 
+import { codePointsToString } from "@neotales/slices/utils";
 import { underscore as og, type UnderScoreOptions } from "@neotales/slices/underscore";
 
 /**
@@ -27,5 +28,5 @@ import { underscore as og, type UnderScoreOptions } from "@neotales/slices/under
  */
 export function underscore(value: string, options?: UnderScoreOptions): string {
   const r = og(value, options);
-  return String.fromCodePoint(...r);
+  return codePointsToString(r);
 }

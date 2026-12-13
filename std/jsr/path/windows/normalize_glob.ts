@@ -3,36 +3,25 @@
 
 import type { GlobOptions } from "../_common/glob_to_reg_exp.ts";
 import { normalize } from "./normalize.ts";
-import { SEPARATOR_PATTERN } from "./constants.ts";
 
 export type { GlobOptions };
 
-/**
- * Like normalize(), but doesn't collapse "**\/.." when `globstar` is true.
- *
- * @example Usage
- * ```ts
- * import { normalizeGlob } from "@neotales/path/windows/normalize-glob";
- * import { equal } from "node:assert/strict";
- *
- * const normalized = normalizeGlob("**\\foo\\..\\bar", { globstar: true });
- * equal(normalized, "**\\bar");
- * ```
- *
- * @param glob The glob pattern to normalize.
- * @param options The options for glob pattern.
- * @throws Error if the glob contains invalid characters.
- * @returns The normalized glob pattern.
- */
 export function normalizeGlob(glob: string, options: Pick<GlobOptions, "globstar"> = {}): string {
   const { globstar = false }: GlobOptions = options;
-  if (glob.match(/\0/g)) {
+  if (glob.includes("\0") || glob.includes("\uE000NEOTALESDOTDOT\uE001")) {
     throw new Error(`Glob contains invalid characters: "${glob}"`);
   }
   if (!globstar) {
     return normalize(glob);
   }
-  const s = SEPARATOR_PATTERN.source;
-  const badParentPattern = new RegExp(`(?<=(${s}|^)\\*\\*${s})\\.\\.(?=${s}|$)`, "g");
-  return normalize(glob.replace(badParentPattern, "\0")).replace(/\0/g, "..");
+  const parts: string[] = [];
+  let cur = "";
+  for (const ch of glob) {
+    if (ch === "/" || ch === "\\") { parts.push(cur); cur = ""; } else cur += ch;
+  }
+  parts.push(cur);
+  for (let i = 1; i < parts.length; i++) {
+    if (parts[i] === ".." && parts[i - 1] === "**") parts[i] = "\uE000NEOTALESDOTDOT\uE001";
+  }
+  return normalize(parts.join("\\")).replace(/\uE000NEOTALESDOTDOT\uE001/g, "..");
 }

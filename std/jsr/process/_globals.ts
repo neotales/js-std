@@ -97,6 +97,23 @@ export function vaelModule<T>(specifier: string): T | undefined {
 }
 
 /** Resolves process metadata through Vael's loader before consulting globals. */
+export interface VaelProcInfo {
+  pid?: number;
+  ppid?: number | null;
+  exe?: string | null;
+  cmdline?: unknown;
+}
+
+/** Current process info from vael:os/proc, when running under VaelJS (guarded, no static import). */
+export function vaelProcCurrent(): VaelProcInfo | undefined {
+  try {
+    const proc = vaelModule<{ current?: () => VaelProcInfo }>("vael:os/proc");
+    return typeof proc?.current === "function" ? proc.current() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function processModule(): NodeJS.Process | undefined {
   if (globals.Vael) {
     const nativeProcess = getBuiltinModule<Partial<NodeJS.Process>>(

@@ -246,7 +246,6 @@ export function splat(object: SplatObject, options?: SplatOptions): string[] {
       ...options,
     };
 
-    delete object.splat;
   }
 
   options = {
@@ -344,6 +343,7 @@ export function splat(object: SplatObject, options?: SplatOptions): string[] {
   }
 
   for (let [key, value] of Object.entries(object)) {
+    if (key === "splat") continue;
     let pushArguments = makeArguments;
 
     if (typeof key === "symbol") {
@@ -386,7 +386,7 @@ export function splat(object: SplatObject, options?: SplatOptions): string[] {
       continue;
     }
 
-    if (typeof options.aliases === "object" && options.aliases[key]) {
+    if (typeof options.aliases === "object" && options.aliases !== null && Object.hasOwn(options.aliases, key) && options.aliases[key]) {
       key = options.aliases[key];
       pushArguments = makeAliasArg;
     }

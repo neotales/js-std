@@ -34,7 +34,8 @@
 
 import { CharArrayBuilder } from "./char_array_builder.ts";
 import { CHAR_HYPHEN_MINUS, CHAR_UNDERSCORE } from "@neotales/chars/constants";
-import { isDigit, isLetter, isLower, isSpace, isUpper, toLower, toUpper } from "@neotales/chars";
+import { isDigit, isLetter, isLower, isSpace, isUpper } from "@neotales/chars";
+import { toLowerSafe as toLower, toUpperSafe as toUpper } from "./utils.ts";
 import { type CharBuffer, toCharSliceLike } from "./utils.ts";
 
 /**

@@ -154,4 +154,6 @@
  *
  * @module
  */
+import "./_dnt.polyfills.js";
 export * from "./core.js";
+export { expandAsync, UnpermittedCommandError } from "./expand.js";

@@ -16,9 +16,33 @@ function logFallback(message: string, error = false): void {
   }
 }
 
+let cachedDecoder: TextDecoder | undefined;
+let cachedEncoder: TextEncoder | undefined;
+
+export function encodeChunk(value: string): Uint8Array {
+  if (typeof TextEncoder !== "undefined") {
+    cachedEncoder ??= new TextEncoder();
+    return cachedEncoder.encode(value);
+  }
+  const bytes: number[] = [];
+  for (const ch of value) {
+    const cp = ch.codePointAt(0)!;
+    if (cp < 0x80) bytes.push(cp);
+    else if (cp < 0x800) bytes.push(0xc0 | (cp >> 6), 0x80 | (cp & 0x3f));
+    else if (cp < 0x10000) bytes.push(0xe0 | (cp >> 12), 0x80 | ((cp >> 6) & 0x3f), 0x80 | (cp & 0x3f));
+    else bytes.push(0xf0 | (cp >> 18), 0x80 | ((cp >> 12) & 0x3f), 0x80 | ((cp >> 6) & 0x3f), 0x80 | (cp & 0x3f));
+  }
+  return new Uint8Array(bytes);
+}
+
+function toBytes(chunk: Uint8Array | string): Uint8Array {
+  return typeof chunk === "string" ? encodeChunk(chunk) : chunk;
+}
+
 function decodeChunk(chunk: Uint8Array): string {
   if (typeof TextDecoder !== "undefined") {
-    return new TextDecoder().decode(chunk);
+    cachedDecoder ??= new TextDecoder();
+    return cachedDecoder.decode(chunk);
   }
 
   let result = "";
@@ -84,13 +108,13 @@ export interface StdWriter extends Record<string, unknown> {
    * non-blocking I/O or cancellation. In QuickJS-ng, this calls synchronous FILE I/O
    * before returning the promise.
    */
-  write(chunk: Uint8Array): Promise<number>;
+  write(chunk: Uint8Array | string): Promise<number>;
   /**
    * Writes the specified chunk of data to the stream synchronously.
    * @param chunk The data to write.
    * @returns The number of bytes written.
    */
-  writeSync(chunk: Uint8Array): number;
+  writeSync(chunk: Uint8Array | string): number;
   /**
    * Checks if stream is TTY (terminal).
    *
@@ -334,9 +358,9 @@ const hasVaelNodeProcess = vaelProcess !== undefined &&
 if (hasVaelStdio) {
   const writer = (stream: NonNullable<typeof vaelStdio.stdout>): StdWriter => ({
     async write(data) {
-      return stream.writeSync(data);
+      return stream.writeSync(toBytes(data));
     },
-    writeSync: (data) => stream.writeSync(data),
+    writeSync: (data) => stream.writeSync(toBytes(data)),
     isTerm: () => false,
     close() {},
   });
@@ -382,7 +406,7 @@ if (hasVaelStdio) {
      * Closes the stream, if applicable.
      */
     close(): void {
-      deno.stdout.close();
+      // Borrowed host stream: retiring this wrapper must never close OS fd 1.
     },
   };
 
@@ -415,7 +439,7 @@ if (hasVaelStdio) {
      * Closes the stream, if applicable.
      */
     close(): void {
-      deno.stderr.close();
+      // Borrowed host stream: retiring this wrapper must never close OS fd 2.
     },
   };
 
@@ -442,7 +466,7 @@ if (hasVaelStdio) {
      * Closes the stream, if applicable.
      */
     close(): void {
-      deno.stdin.close();
+      // Borrowed host stream: retiring this wrapper must never close OS fd 0.
     },
   };
 } else if (globals.std && globals.os) {
@@ -467,8 +491,8 @@ if (hasVaelStdio) {
     close() {},
   });
   const fileWriter = (file: typeof std.out): StdWriter => ({
-    write: (data) => Promise.resolve(writeFile(file, data)),
-    writeSync: (data) => writeFile(file, data),
+    write: (data) => Promise.resolve(writeFile(file, toBytes(data))),
+    writeSync: (data) => writeFile(file, toBytes(data)),
     isTerm: () => os.isatty(file.fileno()),
     close() {},
   });
@@ -483,8 +507,9 @@ if (hasVaelStdio) {
     const writer = stream.getWriter();
     return {
       async write(data) {
-        await writer.write(data);
-        return data.length;
+        const bytes = toBytes(data);
+        await writer.write(bytes);
+        return bytes.length;
       },
       writeSync(data) {
         if (data.length === 0) return 0;
@@ -506,7 +531,7 @@ if (hasVaelStdio) {
       }
       const count = Math.min(data.length, remainder.length);
       data.set(remainder.subarray(0, count));
-      remainder = remainder.subarray(count);
+      remainder = remainder.slice(count);
       return count;
     },
     readSync(data) {
@@ -723,7 +748,16 @@ export const stdin: StdReader = stdinValue;
  * file descriptor for the standard output on Unix is 1,
  * and on Windows it is CONOUT$.
  */
-export const stdout: StdWriter = stdoutValue;
+function normalizeWriter(writer: StdWriter): StdWriter {
+  return {
+    write: (chunk: Uint8Array | string) => writer.write(toBytes(chunk)),
+    writeSync: (chunk: Uint8Array | string) => writer.writeSync(toBytes(chunk)),
+    isTerm: () => writer.isTerm(),
+    close: () => writer.close(),
+  };
+}
+
+export const stdout: StdWriter = normalizeWriter(stdoutValue);
 /**
  * The standard error stream of the process. The error
  * stream is a writer that can be used to write error
@@ -736,4 +770,4 @@ export const stdout: StdWriter = stdoutValue;
  * other information that is not part of the normal
  * output of the program.
  */
-export const stderr: StdWriter = stderrValue;
+export const stderr: StdWriter = normalizeWriter(stderrValue);

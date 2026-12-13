@@ -4,6 +4,7 @@
  * @module
  */
 
+import { codePointsToString } from "@neotales/slices/utils";
 import { pascalize as og } from "@neotales/slices/pascalize";
 
 /**
@@ -24,5 +25,5 @@ import { pascalize as og } from "@neotales/slices/pascalize";
  */
 export function pascalize(value: string): string {
   const r = og(value);
-  return String.fromCodePoint(...r);
+  return codePointsToString(r);
 }

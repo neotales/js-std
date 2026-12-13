@@ -31,6 +31,7 @@
  *
  * @module
  */
+import "./_dnt.polyfills.js";
 /**
  * Splits a command line string into an array of arguments.
  *

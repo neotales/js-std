@@ -3,6 +3,7 @@
  *
  * @module
  */
+import { codePointsToString } from "@neotales/slices/utils";
 import { titleize as og } from "@neotales/slices/titleize";
 /**
  * Converts the string to title case.
@@ -20,5 +21,5 @@ import { titleize as og } from "@neotales/slices/titleize";
  */
 export function titleize(s) {
     const r = og(s);
-    return String.fromCodePoint(...r);
+    return codePointsToString(r);
 }

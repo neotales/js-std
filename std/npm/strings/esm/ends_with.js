@@ -23,9 +23,6 @@ import { endsWith as og, endsWithFold as ogFold } from "@neotales/slices/ends-wi
  * ```
  */
 export function endsWithFold(value, suffix) {
-    if (suffix.length > value.length) {
-        return false;
-    }
     return ogFold(value, suffix);
 }
 /**
@@ -44,8 +41,5 @@ export function endsWithFold(value, suffix) {
  * ```
  */
 export function endsWith(value, suffix) {
-    if (suffix.length > value.length) {
-        return false;
-    }
     return og(value, suffix);
 }

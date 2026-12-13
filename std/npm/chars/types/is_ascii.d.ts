@@ -12,7 +12,7 @@
  * // result: true
  * ```
  */
-export declare function isAscii(value: number): boolean;
+export declare function isAscii(char: unknown): boolean;
 /**
  * Checks if the character at the specified index in the given string is an ASCII character.
  *

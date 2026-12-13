@@ -4,6 +4,7 @@
  * @module
  */
 
+import { codePointsToString } from "@neotales/slices/utils";
 import { capitalize as og, type CapitalizeOptions } from "@neotales/slices/capitalize";
 
 /**
@@ -23,5 +24,5 @@ import { capitalize as og, type CapitalizeOptions } from "@neotales/slices/capit
  */
 export function capitalize(value: string, options?: CapitalizeOptions): string {
   const r = og(value, options);
-  return String.fromCodePoint(...r);
+  return codePointsToString(r);
 }

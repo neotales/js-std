@@ -14,6 +14,8 @@ import { latin1, pC } from "./tables/latin1.js";
  * ```
  */
 export function isControl(char) {
+    if (typeof char !== "number")
+        return false;
     if (!Number.isInteger(char) || char < 0 || char > 255) {
         return false;
     }
@@ -59,6 +61,8 @@ export function isControlUnsafe(char) {
  * ```
  */
 export function isControlAt(str, index) {
-    const code = str.codePointAt(index) ?? 0;
+    const code = str.codePointAt(index);
+    if (code === undefined || code < 0 || code > 255)
+        return false;
     return (latin1[code] & pC) !== 0;
 }

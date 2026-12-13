@@ -31,8 +31,8 @@ import { isLetter } from "@neotales/chars/is-letter";
 import { isLower } from "@neotales/chars/is-lower";
 import { isSpace } from "@neotales/chars/is-space";
 import { isUpper } from "@neotales/chars/is-upper";
-import { toLower } from "@neotales/chars/to-lower";
-import { toUpper } from "@neotales/chars/to-upper";
+import { toLowerSafe as toLower } from "./utils.ts";
+import { toUpperSafe as toUpper } from "./utils.ts";
 import { type CharBuffer, toCharSliceLike } from "./utils.ts";
 
 /**
@@ -98,7 +98,7 @@ export function dasherize(value: CharBuffer, options?: DasherizeOptions): Uint32
   const sb = new CharArrayBuilder();
   let last = 0;
 
-  for (let i = 0; i < value.length; i++) {
+  for (let i = 0; i < v.length; i++) {
     const c = v.at(i) ?? -1;
     if (c === -1) {
       continue;

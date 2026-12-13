@@ -49,6 +49,8 @@ export function simpleFold(char) {
     // No folding specified. This is a one- or two-element
     // equivalence class containing rune and ToLower(rune)
     // and ToUpper(rune) if they are different from rune.
+    if (char >= 0xd800 && char <= 0xdfff)
+        return char;
     const l = toLower(char);
     if (l != char) {
         return l;

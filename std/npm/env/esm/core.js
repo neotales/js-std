@@ -1,11 +1,58 @@
 import { expand as substitute } from "./expand.js";
+import { simpleFold } from "@neotales/chars/simple-fold";
 import { BROWSER, globals, vaelEnvironment, vaelProcess, WINDOWS, } from "./globals.js";
 const WIN_DESKTOP = WINDOWS && !BROWSER;
 const SEP = WIN_DESKTOP ? ";" : ":";
 const PATH_NAME = WIN_DESKTOP ? "Path" : "PATH";
-const browserEnv = {};
+const browserEnv = Object.create(null);
+function setOwnRecord(record, key, value) {
+    if (key === "__proto__") {
+        Object.defineProperty(record, key, { value, enumerable: true, writable: true, configurable: true });
+    }
+    else {
+        record[key] = value;
+    }
+}
 function equalFold(left, right) {
-    return left.localeCompare(right, undefined, { sensitivity: "accent" }) === 0;
+    // Unicode simple case folding (no localeCompare: locale-independent, Turkish-i safe).
+    const a = [...left];
+    const b = [...right];
+    if (a.length !== b.length)
+        return false;
+    for (let i = 0; i < a.length; i++) {
+        const ca = a[i].codePointAt(0);
+        const cb = b[i].codePointAt(0);
+        if (ca === cb)
+            continue;
+        // simpleFold orbit walk via chars tables
+        let folded = ca;
+        let matched = false;
+        for (let guard = 0; guard < 8; guard++) {
+            folded = simpleFold(folded);
+            if (folded === cb) {
+                matched = true;
+                break;
+            }
+            if (folded === ca)
+                break;
+        }
+        if (!matched) {
+            // symmetric orbit starting from cb
+            let f2 = cb;
+            for (let guard = 0; guard < 8; guard++) {
+                f2 = simpleFold(f2);
+                if (f2 === ca) {
+                    matched = true;
+                    break;
+                }
+                if (f2 === cb)
+                    break;
+            }
+        }
+        if (!matched)
+            return false;
+    }
+    return true;
 }
 function processEnvironment() {
     return globals.Vael ? (vaelProcess ?? globals.process)?.env : globals.process?.env;
@@ -13,8 +60,16 @@ function processEnvironment() {
 function getEnv(name) {
     if (vaelEnvironment)
         return vaelEnvironment.get(name);
-    return globals.Deno?.env.get(name) ?? processEnvironment()?.[name] ??
-        globals.std?.getenv(name) ?? browserEnv[name];
+    const denoValue = globals.Deno?.env.get(name);
+    if (denoValue !== undefined)
+        return denoValue;
+    const procEnv = processEnvironment();
+    if (procEnv && Object.hasOwn(procEnv, name))
+        return procEnv[name];
+    const stdValue = globals.std?.getenv(name);
+    if (stdValue !== undefined)
+        return stdValue;
+    return Object.hasOwn(browserEnv, name) ? browserEnv[name] : undefined;
 }
 function setEnv(name, value) {
     const stringValue = String(value);
@@ -27,7 +82,7 @@ function setEnv(name, value) {
     else if (globals.std)
         globals.std.setenv(name, stringValue);
     else
-        browserEnv[name] = stringValue;
+        setOwnRecord(browserEnv, name, stringValue);
 }
 function deleteEnv(name) {
     if (vaelEnvironment)
@@ -194,7 +249,17 @@ export function has(name) {
  * ```
  */
 export function toObject() {
-    return { ...proxy };
+    const out = {};
+    for (const key of Object.keys(proxy)) {
+        const value = proxy[key];
+        if (key === "__proto__") {
+            Object.defineProperty(out, key, { value, enumerable: true, writable: true, configurable: true });
+        }
+        else {
+            out[key] = value;
+        }
+    }
+    return out;
 }
 /**
  * Merges the provided environment variables into the current environment.

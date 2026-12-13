@@ -167,7 +167,8 @@ test("slices::Slice.indexOf finds first occurrence", () => {
 test("slices::Slice.slice creates sub-slice", () => {
   const slice = new Slice([1, 2, 3, 4], 1);
   const subSlice = slice.slice(1);
-  equal(1, subSlice.length);
+  equal(2, subSlice.length);
+  equal(4, subSlice.at(1));
   equal(3, subSlice.at(0));
 });
 
@@ -407,4 +408,39 @@ test("slices::ReadOnlySlice iterator works with spread operator", () => {
   equal(2, arr.length);
   equal(2, arr[0]);
   equal(3, arr[1]);
+});
+
+test("slices::Slice.slice on offset slice keeps remaining length", () => {
+  const slice = new Slice([1, 2, 3, 4, 5], 2);
+  const sub = slice.slice(1);
+  equal(2, sub.length);
+  equal(4, sub.at(0));
+  equal(5, sub.at(1));
+});
+
+test("slices::ReadOnlySlice.slice on offset slice keeps remaining length", () => {
+  const slice = new ReadOnlySlice([1, 2, 3, 4, 5], 2);
+  const sub = slice.slice(1);
+  equal(2, sub.length);
+  equal(4, sub.at(0));
+});
+
+test("slices::ReadOnlySlice allows empty array at offset 0", () => {
+  const slice = new ReadOnlySlice([], 0);
+  ok(slice.isEmpty);
+  equal(0, slice.length);
+});
+
+test("slices::Slice.update writes starting at index", () => {
+  const arr = [1, 2, 3, 4, 5];
+  const slice = new Slice(arr, 1, 3);
+  slice.update(1, [20, 30]);
+  equal(20, arr[2]);
+  equal(30, arr[3]);
+  equal(2, arr[1]);
+});
+
+test("slices::Slice.includes finds NaN (SameValueZero)", () => {
+  const slice = new Slice([1, Number.NaN, 3], 0);
+  ok(slice.includes(Number.NaN));
 });

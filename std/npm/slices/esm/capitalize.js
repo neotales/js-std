@@ -18,8 +18,8 @@
  * @module
  */
 import { toCharSliceLike } from "./utils.js";
-import { toLower } from "@neotales/chars/to-lower";
-import { toUpper } from "@neotales/chars/to-upper";
+import { toLowerSafe as toLower } from "./utils.js";
+import { toUpperSafe as toUpper } from "./utils.js";
 /**
  * Capitalizes the first character of a string. By default, converts all other
  * characters to lowercase. Use `preserveCase` option to keep original casing.
@@ -54,10 +54,11 @@ export function capitalize(value, options) {
     const buffer = new Uint32Array(v.length);
     if (v instanceof Uint32Array) {
         buffer.set(v);
-        buffer[0] = toUpper(buffer[0]);
+        if (buffer.length > 0)
+            buffer[0] = toUpper(buffer[0]);
         return buffer;
     }
-    for (let i = 0; i < value.length; i++) {
+    for (let i = 0; i < v.length; i++) {
         const r = v.at(i);
         if (r === undefined) {
             buffer[i] = 0;

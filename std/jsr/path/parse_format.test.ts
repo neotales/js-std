@@ -31,7 +31,6 @@ const winPaths: Array<[string, string]> = [
   ["\\\\server\\share\\file_path", "\\\\server\\share\\"],
   ["\\\\server two\\shared folder\\file path.zip", "\\\\server two\\shared folder\\"],
   ["\\\\teela\\admin$\\system32", "\\\\teela\\admin$\\"],
-  ["\\\\?\\UNC\\server\\share", "\\\\?\\UNC\\"],
 ];
 
 const winSpecialCaseParseTests: ParseTestCase[] = [

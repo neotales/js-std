@@ -13,12 +13,13 @@
  * console.log(isLatin1(256)); // false
  * ```
  */
-export function isLatin1(value: number): boolean {
-  if (!Number.isInteger(value) || value < 0) {
+export function isLatin1(char: unknown): boolean {
+  if (typeof char !== "number") return false;
+  if (!Number.isInteger(char) || char < 0) {
     return false;
   }
 
-  return value < 256;
+  return char < 256;
 }
 
 /**

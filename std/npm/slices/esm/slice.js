@@ -182,9 +182,11 @@ export class Slice {
         if (index < 0 || index >= __classPrivateFieldGet(this, _Slice_length, "f")) {
             throw new RangeError("Argument 'index' must be greater than or equal to 0.");
         }
-        let j = 0;
-        for (let i = index; i < value.length; i++) {
-            __classPrivateFieldGet(this, _Slice_set, "f")[__classPrivateFieldGet(this, _Slice_offset, "f") + i] = value[j++];
+        if (index + value.length > __classPrivateFieldGet(this, _Slice_length, "f")) {
+            throw new RangeError("Argument 'value' extends beyond the slice.");
+        }
+        for (let i = 0; i < value.length; i++) {
+            __classPrivateFieldGet(this, _Slice_set, "f")[__classPrivateFieldGet(this, _Slice_offset, "f") + index + i] = value[i];
         }
         return this;
     }
@@ -275,8 +277,9 @@ export class Slice {
         }
         const offset = start + __classPrivateFieldGet(this, _Slice_offset, "f");
         if (end === undefined) {
-            end = __classPrivateFieldGet(this, _Slice_length, "f") - offset;
+            end = __classPrivateFieldGet(this, _Slice_length, "f") - start;
         }
+        // Empty sub-slice at end is allowed via constructor when offset==set.length? Guard: allow start==length only if end==0 handled by caller check above (start>=length throws). Keep existing throw for start>=length except allow empty-at-end:
         return new Slice(__classPrivateFieldGet(this, _Slice_set, "f"), offset, end);
     }
     /**
@@ -360,6 +363,12 @@ export class Slice {
      * ```
      */
     includes(value) {
+        if (value !== value) { // NaN (SameValueZero)
+            for (let i = 0; i < __classPrivateFieldGet(this, _Slice_length, "f"); i++)
+                if (__classPrivateFieldGet(this, _Slice_set, "f")[__classPrivateFieldGet(this, _Slice_offset, "f") + i] !== __classPrivateFieldGet(this, _Slice_set, "f")[__classPrivateFieldGet(this, _Slice_offset, "f") + i])
+                    return true;
+            return false;
+        }
         return this.indexOf(value) !== -1;
     }
     /**
@@ -468,7 +477,9 @@ export class ReadOnlySlice {
         _ReadOnlySlice_length.set(this, void 0);
         __classPrivateFieldSet(this, _ReadOnlySlice_set, set, "f");
         if (offset < 0 || offset >= set.length) {
-            throw new RangeError("Argument 'offset' must be greater than or equal to 0.");
+            if (!(set.length === 0 && offset === 0)) {
+                throw new RangeError("Argument 'offset' must be greater than or equal to 0.");
+            }
         }
         length = length ?? set.length - offset;
         if (length < 0 || offset + length > set.length) {
@@ -613,7 +624,7 @@ export class ReadOnlySlice {
         }
         const offset = start + __classPrivateFieldGet(this, _ReadOnlySlice_offset, "f");
         if (end === undefined) {
-            end = __classPrivateFieldGet(this, _ReadOnlySlice_length, "f") - offset;
+            end = __classPrivateFieldGet(this, _ReadOnlySlice_length, "f") - start;
         }
         return new ReadOnlySlice(__classPrivateFieldGet(this, _ReadOnlySlice_set, "f"), offset, end);
     }
@@ -633,6 +644,12 @@ export class ReadOnlySlice {
      * ```
      */
     includes(value) {
+        if (value !== value) {
+            for (let i = 0; i < __classPrivateFieldGet(this, _ReadOnlySlice_length, "f"); i++)
+                if (__classPrivateFieldGet(this, _ReadOnlySlice_set, "f")[__classPrivateFieldGet(this, _ReadOnlySlice_offset, "f") + i] !== __classPrivateFieldGet(this, _ReadOnlySlice_set, "f")[__classPrivateFieldGet(this, _ReadOnlySlice_offset, "f") + i])
+                    return true;
+            return false;
+        }
         return this.indexOf(value) !== -1;
     }
 }

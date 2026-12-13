@@ -3,6 +3,105 @@
  *
  * @module
  */
+import { toLower as charToLower, toUpper as charToUpper } from "@neotales/chars";
+/**
+ * A contract for a type that can be used as a slice of characters.
+ */
+/** Chunk size for String.fromCodePoint spreads (4096 avoids stack overflow). */
+export const CODE_POINT_CHUNK = 4096;
+/** Convert code points (array-like / iterable) to string in chunks. */
+export function codePointsToString(codePoints, start = 0, end) {
+    const len = end ?? codePoints.length;
+    let out = "";
+    for (let i = start; i < len; i += CODE_POINT_CHUNK) {
+        const chunk = [];
+        const stop = Math.min(i + CODE_POINT_CHUNK, len);
+        for (let j = i; j < stop; j++)
+            chunk.push(codePoints[j]);
+        if (chunk.length)
+            out += String.fromCodePoint(...chunk);
+    }
+    return out;
+}
+/** Decode UTF-8 bytes, using TextDecoder when available, else pure JS. */
+export function decodeUtf8(bytes) {
+    if (typeof TextDecoder !== "undefined") {
+        return new TextDecoder().decode(bytes);
+    }
+    let out = "";
+    let i = 0;
+    while (i < bytes.length) {
+        const b0 = bytes[i++];
+        if (b0 < 0x80) {
+            out += String.fromCharCode(b0);
+            continue;
+        }
+        let cp = 0, cont = 0, min = 0;
+        if (b0 >= 0xc2 && b0 <= 0xdf) {
+            cp = b0 & 0x1f;
+            cont = 1;
+            min = 0x80;
+        }
+        else if (b0 >= 0xe0 && b0 <= 0xef) {
+            cp = b0 & 0x0f;
+            cont = 2;
+            min = 0x800;
+        }
+        else if (b0 >= 0xf0 && b0 <= 0xf4) {
+            cp = b0 & 0x07;
+            cont = 3;
+            min = 0x10000;
+        }
+        else {
+            out += "\ufffd";
+            continue;
+        }
+        let ok = true;
+        for (let k = 0; k < cont; k++) {
+            const b = bytes[i];
+            if (b === undefined || (b & 0xc0) !== 0x80) {
+                ok = false;
+                break;
+            }
+            i++;
+            cp = (cp << 6) | (b & 0x3f);
+        }
+        if (!ok || cp < min || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) {
+            out += "\ufffd";
+            continue;
+        }
+        out += String.fromCodePoint(cp);
+    }
+    return out;
+}
+/** Encode to UTF-8, using TextEncoder when available, else pure JS. */
+export function encodeUtf8(value) {
+    if (typeof TextEncoder !== "undefined")
+        return new TextEncoder().encode(value);
+    const bytes = [];
+    for (const ch of value) {
+        const cp = ch.codePointAt(0);
+        if (cp < 0x80)
+            bytes.push(cp);
+        else if (cp < 0x800)
+            bytes.push(0xc0 | (cp >> 6), 0x80 | (cp & 0x3f));
+        else if (cp < 0x10000)
+            bytes.push(0xe0 | (cp >> 12), 0x80 | ((cp >> 6) & 0x3f), 0x80 | (cp & 0x3f));
+        else
+            bytes.push(0xf0 | (cp >> 18), 0x80 | ((cp >> 12) & 0x3f), 0x80 | ((cp >> 6) & 0x3f), 0x80 | (cp & 0x3f));
+    }
+    return new Uint8Array(bytes);
+}
+function isScalar(cp) {
+    return Number.isInteger(cp) && cp >= 0 && cp <= 0x10ffff && !(cp >= 0xd800 && cp <= 0xdfff);
+}
+/** Safe case conversion for internal buffers that may hold lone surrogates. */
+export function toLowerSafe(cp) {
+    return isScalar(cp) ? charToLower(cp) : cp;
+}
+export function toUpperSafe(cp) {
+    return isScalar(cp) ? charToUpper(cp) : cp;
+}
 /**
  * Converts a string to a Uint32Array of characters.
  * Each element represents a Unicode code point, properly handling
@@ -32,7 +131,7 @@ export function toCharArray(s) {
         result[j++] = code;
     }
     // Return exact-sized array if we had surrogate pairs, otherwise return as-is
-    return j < len ? result.subarray(0, j) : result;
+    return j < len ? result.slice(0, j) : result;
 }
 /**
  * Converts a CharBuffer to a string.
@@ -40,25 +139,27 @@ export function toCharArray(s) {
  * @returns The string.
  */
 export function toString(buffer) {
-    if (typeof buffer === "string") {
+    if (typeof buffer === "string")
         return buffer;
-    }
-    if (buffer instanceof Uint32Array) {
-        return String.fromCodePoint(...buffer);
-    }
+    if (buffer instanceof Uint32Array)
+        return codePointsToString(buffer);
     if (buffer instanceof Uint16Array) {
-        const codePoints = new Uint32Array(buffer.buffer);
-        return String.fromCodePoint(...codePoints);
+        let out = "";
+        for (let i = 0; i < buffer.length; i += CODE_POINT_CHUNK) {
+            const chunk = [];
+            const stop = Math.min(i + CODE_POINT_CHUNK, buffer.length);
+            for (let j = i; j < stop; j++)
+                chunk.push(buffer[j]);
+            out += String.fromCharCode(...chunk);
+        }
+        return out;
     }
-    if (buffer instanceof Uint8Array) {
-        const codePoints = new Uint32Array(buffer.buffer);
-        return String.fromCodePoint(...codePoints);
-    }
+    if (buffer instanceof Uint8Array)
+        return decodeUtf8(buffer);
     const codePoints = new Uint32Array(buffer.length);
-    for (let i = 0; i < buffer.length; i++) {
+    for (let i = 0; i < buffer.length; i++)
         codePoints[i] = buffer.at(i) ?? 0;
-    }
-    return String.fromCodePoint(...codePoints);
+    return codePointsToString(codePoints);
 }
 /**
  * Converts a CharBuffer to a CharSliceLike interface.
@@ -79,12 +180,19 @@ export function toCharSliceLike(buffer) {
         return buffer;
     }
     if (buffer instanceof Uint16Array) {
-        const buf = new Uint32Array(buffer.buffer);
-        return buf;
+        // Respect byteOffset/byteLength by iterating the view, not its buffer.
+        let s = "";
+        for (let i = 0; i < buffer.length; i += CODE_POINT_CHUNK) {
+            const chunk = [];
+            const stop = Math.min(i + CODE_POINT_CHUNK, buffer.length);
+            for (let j = i; j < stop; j++)
+                chunk.push(buffer[j]);
+            s += String.fromCharCode(...chunk);
+        }
+        return toCharArray(s);
     }
     if (buffer instanceof Uint8Array) {
-        const buf = new Uint32Array(buffer.buffer);
-        return buf;
+        return toCharArray(decodeUtf8(buffer));
     }
     return buffer;
 }

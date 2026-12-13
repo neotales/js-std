@@ -6,6 +6,7 @@
  *
  * @module
  */
+import { codePointsToString } from "@neotales/slices/utils";
 import { trimChar as ogChar, trimEndChar as ogEndChar, trimEndSlice as ogEndSlice, trimSlice as ogSlice, trimStartChar as ogStartChar, trimStartSlice as ogStartSlice, } from "@neotales/slices/trim";
 import { toCharSliceLike } from "@neotales/slices/utils";
 /**
@@ -16,7 +17,7 @@ import { toCharSliceLike } from "@neotales/slices/utils";
  */
 export function trimEndChar(value, suffix) {
     const r = ogEndChar(value, suffix);
-    return String.fromCodePoint(...r);
+    return codePointsToString(r);
 }
 /**
  * Trims the trailing characters from the string.
@@ -26,7 +27,7 @@ export function trimEndChar(value, suffix) {
  */
 export function trimEndSlice(value, suffix) {
     const r = ogEndSlice(value, suffix);
-    return String.fromCodePoint(...r);
+    return codePointsToString(r);
 }
 /**
  * Trims the trailing characters from the string.
@@ -54,7 +55,7 @@ export function trimEnd(value, suffix) {
  */
 export function trimStartChar(value, prefix) {
     const r = ogStartChar(value, prefix);
-    return String.fromCodePoint(...r);
+    return codePointsToString(r);
 }
 /**
  * Trims the leading characters from the string.
@@ -64,7 +65,7 @@ export function trimStartChar(value, prefix) {
  */
 export function trimStartSlice(value, prefix) {
     const r = ogStartSlice(value, prefix);
-    return String.fromCodePoint(...r);
+    return codePointsToString(r);
 }
 /**
  * Trims the leading character from the string.
@@ -92,7 +93,7 @@ export function trimStart(value, prefix) {
  */
 export function trimChar(value, char) {
     const r = ogChar(value, char);
-    return String.fromCodePoint(...r);
+    return codePointsToString(r);
 }
 /**
  * Trims the leading and trailing characters from the string.
@@ -102,7 +103,7 @@ export function trimChar(value, char) {
  */
 export function trimSlice(value, chars) {
     const r = ogSlice(value, chars);
-    return String.fromCodePoint(...r);
+    return codePointsToString(r);
 }
 /**
  * Trims the leading and trailing characters from the string.

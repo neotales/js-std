@@ -1,4 +1,5 @@
 import { expand as substitute, type SubstitutionOptions } from "./expand.ts";
+import { simpleFold } from "@neotales/chars/simple-fold";
 import {
   BROWSER,
   globals,
@@ -11,11 +12,46 @@ const WIN_DESKTOP = WINDOWS && !BROWSER;
 const SEP = WIN_DESKTOP ? ";" : ":";
 const PATH_NAME = WIN_DESKTOP ? "Path" : "PATH";
 
-const browserEnv: Record<string, string> = {};
+const browserEnv: Record<string, string> = Object.create(null) as Record<string, string>;
+
+function setOwnRecord(record: Record<string, string>, key: string, value: string): void {
+  if (key === "__proto__") {
+    Object.defineProperty(record, key, { value, enumerable: true, writable: true, configurable: true });
+  } else {
+    record[key] = value;
+  }
+}
 export type EnvProxy = Record<string, string | undefined>;
 
 function equalFold(left: string, right: string): boolean {
-  return left.localeCompare(right, undefined, { sensitivity: "accent" }) === 0;
+  // Unicode simple case folding (no localeCompare: locale-independent, Turkish-i safe).
+  const a = [...left];
+  const b = [...right];
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    const ca = a[i]!.codePointAt(0)!;
+    const cb = b[i]!.codePointAt(0)!;
+    if (ca === cb) continue;
+    // simpleFold orbit walk via chars tables
+    let folded = ca;
+    let matched = false;
+    for (let guard = 0; guard < 8; guard++) {
+      folded = simpleFold(folded);
+      if (folded === cb) { matched = true; break; }
+      if (folded === ca) break;
+    }
+    if (!matched) {
+      // symmetric orbit starting from cb
+      let f2 = cb;
+      for (let guard = 0; guard < 8; guard++) {
+        f2 = simpleFold(f2);
+        if (f2 === ca) { matched = true; break; }
+        if (f2 === cb) break;
+      }
+    }
+    if (!matched) return false;
+  }
+  return true;
 }
 
 function processEnvironment(): NodeJS.Process["env"] | undefined {
@@ -24,8 +60,13 @@ function processEnvironment(): NodeJS.Process["env"] | undefined {
 
 function getEnv(name: string): string | undefined {
   if (vaelEnvironment) return vaelEnvironment.get(name);
-  return globals.Deno?.env.get(name) ?? processEnvironment()?.[name] ??
-    globals.std?.getenv(name) ?? browserEnv[name];
+  const denoValue = globals.Deno?.env.get(name);
+  if (denoValue !== undefined) return denoValue;
+  const procEnv = processEnvironment();
+  if (procEnv && Object.hasOwn(procEnv, name)) return procEnv[name];
+  const stdValue = globals.std?.getenv(name);
+  if (stdValue !== undefined) return stdValue;
+  return Object.hasOwn(browserEnv, name) ? browserEnv[name] : undefined;
 }
 
 function setEnv(name: string, value: unknown): void {
@@ -34,7 +75,7 @@ function setEnv(name: string, value: unknown): void {
   else if (globals.Deno) globals.Deno.env.set(name, stringValue);
   else if (processEnvironment()) processEnvironment()![name] = stringValue;
   else if (globals.std) globals.std.setenv(name, stringValue);
-  else browserEnv[name] = stringValue;
+  else setOwnRecord(browserEnv, name, stringValue);
 }
 
 function deleteEnv(name: string): void {
@@ -215,7 +256,16 @@ export function has(name: string): boolean {
  * ```
  */
 export function toObject(): Record<string, string | undefined> {
-  return { ...proxy };
+  const out: Record<string, string | undefined> = {};
+  for (const key of Object.keys(proxy)) {
+    const value = proxy[key];
+    if (key === "__proto__") {
+      Object.defineProperty(out, key, { value, enumerable: true, writable: true, configurable: true });
+    } else {
+      out[key] = value;
+    }
+  }
+  return out;
 }
 
 /**

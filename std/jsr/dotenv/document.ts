@@ -136,7 +136,11 @@ export class DotEnvDocument implements Iterable<Token> {
     for (const token of this) {
       if (token.kind === "item") {
         const pair = token as ItemToken;
-        obj[pair.key] = pair.value;
+        if (pair.key === "__proto__") {
+          Object.defineProperty(obj, pair.key, { value: pair.value, enumerable: true, writable: true, configurable: true });
+        } else {
+          obj[pair.key] = pair.value;
+        }
       }
     }
     return obj;

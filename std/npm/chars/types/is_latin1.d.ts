@@ -13,7 +13,7 @@
  * console.log(isLatin1(256)); // false
  * ```
  */
-export declare function isLatin1(value: number): boolean;
+export declare function isLatin1(char: unknown): boolean;
 /**
  * Checks if the character at the specified index in the given string is a Latin-1 character.
  * Latin-1 characters have code points less than the `latinMax` constant.

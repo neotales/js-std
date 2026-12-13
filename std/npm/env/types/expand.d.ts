@@ -1,10 +1,16 @@
 /**
+ * The `expand` module provides functionality for expanding variables in strings
+ *
+ * @module
+ */
+import "./_dnt.polyfills.js";
+/**
  * Options for variable substitution.
  */
 export interface SubstitutionOptions {
     /**
      * Enables or disables Windows-style variable expansion.
-     * @default true
+     * @default false
      */
     windowsExpansion?: boolean;
     /**

@@ -34,12 +34,21 @@ test("dotenv::load with skipExpansion", () => {
   env.remove("LOAD_TEST_PATH2");
 });
 
-test("dotenv::load with skipExisting overwrites by default", () => {
+test("dotenv::load preserves existing by default (override: false)", () => {
   env.set("LOAD_TEST_EXISTING", "original");
   const source = { LOAD_TEST_EXISTING: "new" };
-  load(source);
-  equal(env.get("LOAD_TEST_EXISTING"), "new");
+  const applied = load(source);
+  equal(env.get("LOAD_TEST_EXISTING"), "original");
+  equal(applied, {});
   // Cleanup
+  env.remove("LOAD_TEST_EXISTING");
+});
+
+test("dotenv::load with override=true overwrites existing", () => {
+  env.set("LOAD_TEST_EXISTING", "original");
+  const applied = load({ LOAD_TEST_EXISTING: "new" }, { override: true });
+  equal(env.get("LOAD_TEST_EXISTING"), "new");
+  equal(applied, { LOAD_TEST_EXISTING: "new" });
   env.remove("LOAD_TEST_EXISTING");
 });
 
@@ -202,4 +211,21 @@ test("dotenv::load with URL value", () => {
   equal(env.get("LOAD_TEST_URL"), "https://example.com:8080/path?query=1");
   // Cleanup
   env.remove("LOAD_TEST_URL");
+});
+
+test("dotenv::load expand:false skips expansion and returns applied", () => {
+  env.set("LOAD_TEST_BASE3", "/home");
+  const applied = load({ LOAD_TEST_PATH3: "${LOAD_TEST_BASE3}/user" }, { expand: false });
+  equal(applied, { LOAD_TEST_PATH3: "${LOAD_TEST_BASE3}/user" });
+  equal(env.get("LOAD_TEST_PATH3"), "${LOAD_TEST_BASE3}/user");
+  env.remove("LOAD_TEST_BASE3");
+  env.remove("LOAD_TEST_PATH3");
+});
+
+test("dotenv::load accepts a dotenv string source", () => {
+  const applied = load("LOAD_TEST_STR=hello\nLOAD_TEST_STR2=world", { override: true });
+  equal(applied.LOAD_TEST_STR, "hello");
+  equal(env.get("LOAD_TEST_STR2"), "world");
+  env.remove("LOAD_TEST_STR");
+  env.remove("LOAD_TEST_STR2");
 });

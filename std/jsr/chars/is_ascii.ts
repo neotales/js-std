@@ -12,12 +12,13 @@
  * // result: true
  * ```
  */
-export function isAscii(value: number): boolean {
-  if (!Number.isInteger(value) || value < 0) {
+export function isAscii(char: unknown): boolean {
+  if (typeof char !== "number") return false;
+  if (!Number.isInteger(char) || char < 0) {
     return false;
   }
 
-  return value < 128;
+  return char < 128;
 }
 
 /**

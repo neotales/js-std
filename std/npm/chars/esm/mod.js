@@ -185,6 +185,7 @@ export default {
     isPunc,
     isSpace,
     isSymbol,
+    isUpper,
     simpleFold,
     toLower,
     toUpper,

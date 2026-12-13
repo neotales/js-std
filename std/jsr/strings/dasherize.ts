@@ -5,6 +5,7 @@
  * code to kebab case.
  * @module
  */
+import { codePointsToString } from "@neotales/slices/utils";
 import { dasherize as og, type DasherizeOptions } from "@neotales/slices/dasherize";
 
 /**
@@ -27,5 +28,5 @@ import { dasherize as og, type DasherizeOptions } from "@neotales/slices/dasheri
  */
 export function dasherize(value: string, options?: DasherizeOptions): string {
   const r = og(value, options);
-  return String.fromCodePoint(...r);
+  return codePointsToString(r);
 }

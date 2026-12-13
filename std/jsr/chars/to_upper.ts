@@ -4,10 +4,9 @@ import { MAX_RUNE } from "./constants.ts";
 
 /**
  * Converts a lowercase letter to uppercase.
- * If the input value is a lowercase letter, it converts it to uppercase using the specified locales;
+ * If the input value is a lowercase letter, it converts it to uppercase;
  * otherwise, returns the character as-is.
  * @param char - The Unicode value of the character to convert.
- * @param locales - Optional. A string or an array of strings that specify the locales to use for the conversion.
  * @returns The Unicode value of the uppercase character.
  *
  * @example
@@ -20,8 +19,9 @@ import { MAX_RUNE } from "./constants.ts";
  * ```
  */
 export function toUpper(char: Char): Char {
-  if (!Number.isInteger(char) || char < 1 || char > 0x10ffff) {
-    return char;
+  if (typeof char !== "number") throw new TypeError("toUpper expects a number code point");
+  if (!Number.isInteger(char) || char < 0 || char > 0x10ffff || (char >= 0xd800 && char <= 0xdfff)) {
+    throw new RangeError(`toUpper code point out of range: ${char}`);
   }
 
   if (char < 128) {

@@ -180,9 +180,11 @@ export class Slice<T> implements Iterable<T> {
       throw new RangeError("Argument 'index' must be greater than or equal to 0.");
     }
 
-    let j = 0;
-    for (let i = index; i < value.length; i++) {
-      this.#set[this.#offset + i] = value[j++];
+    if (index + value.length > this.#length) {
+      throw new RangeError("Argument 'value' extends beyond the slice.");
+    }
+    for (let i = 0; i < value.length; i++) {
+      this.#set[this.#offset + index + i] = value[i];
     }
 
     return this;
@@ -278,8 +280,9 @@ export class Slice<T> implements Iterable<T> {
 
     const offset = start + this.#offset;
     if (end === undefined) {
-      end = this.#length - offset;
+      end = this.#length - start;
     }
+    // Empty sub-slice at end is allowed via constructor when offset==set.length? Guard: allow start==length only if end==0 handled by caller check above (start>=length throws). Keep existing throw for start>=length except allow empty-at-end:
     return new Slice(this.#set, offset, end);
   }
 
@@ -368,6 +371,10 @@ export class Slice<T> implements Iterable<T> {
    * ```
    */
   includes(value: T): boolean {
+    if (value !== value) { // NaN (SameValueZero)
+      for (let i = 0; i < this.#length; i++) if (this.#set[this.#offset + i] !== this.#set[this.#offset + i]) return true;
+      return false;
+    }
     return this.indexOf(value) !== -1;
   }
 
@@ -480,7 +487,9 @@ export class ReadOnlySlice<T> implements Iterable<T> {
   constructor(set: Array<T>, offset = 0, length?: number) {
     this.#set = set;
     if (offset < 0 || offset >= set.length) {
-      throw new RangeError("Argument 'offset' must be greater than or equal to 0.");
+      if (!(set.length === 0 && offset === 0)) {
+        throw new RangeError("Argument 'offset' must be greater than or equal to 0.");
+      }
     }
 
     length = length ?? set.length - offset;
@@ -634,7 +643,7 @@ export class ReadOnlySlice<T> implements Iterable<T> {
 
     const offset = start + this.#offset;
     if (end === undefined) {
-      end = this.#length - offset;
+      end = this.#length - start;
     }
 
     return new ReadOnlySlice(this.#set, offset, end);
@@ -656,6 +665,10 @@ export class ReadOnlySlice<T> implements Iterable<T> {
    * ```
    */
   includes(value: T): boolean {
+    if (value !== value) {
+      for (let i = 0; i < this.#length; i++) if (this.#set[this.#offset + i] !== this.#set[this.#offset + i]) return true;
+      return false;
+    }
     return this.indexOf(value) !== -1;
   }
 }

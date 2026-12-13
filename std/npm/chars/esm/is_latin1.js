@@ -13,11 +13,13 @@
  * console.log(isLatin1(256)); // false
  * ```
  */
-export function isLatin1(value) {
-    if (!Number.isInteger(value) || value < 0) {
+export function isLatin1(char) {
+    if (typeof char !== "number")
+        return false;
+    if (!Number.isInteger(char) || char < 0) {
         return false;
     }
-    return value < 256;
+    return char < 256;
 }
 /**
  * Checks if the character at the specified index in the given string is a Latin-1 character.

@@ -7,7 +7,16 @@ export function vaelModule(specifier) {
         return undefined;
     return getBuiltInModule.call(vael, specifier);
 }
-/** Resolves process metadata through Vael's loader before consulting globals. */
+/** Current process info from vael:os/proc, when running under VaelJS (guarded, no static import). */
+export function vaelProcCurrent() {
+    try {
+        const proc = vaelModule("vael:os/proc");
+        return typeof proc?.current === "function" ? proc.current() : undefined;
+    }
+    catch {
+        return undefined;
+    }
+}
 export function processModule() {
     if (globals.Vael) {
         const nativeProcess = getBuiltinModule("node:process");

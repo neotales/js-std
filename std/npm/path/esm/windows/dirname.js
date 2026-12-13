@@ -92,6 +92,30 @@ export function dirname(path) {
         // unnecessary work
         return path;
     }
+    // Extended-length UNC root: \\?\UNC\server\share
+    if (rootEnd > 0 && /^\\\\[?.]\\UNC[\\/]?$/i.test(path.slice(0, rootEnd))) {
+        let k = rootEnd;
+        while (k < len && isPathSeparator(path.charCodeAt(k)))
+            k++;
+        let consumed = 0;
+        let lastEnd = rootEnd;
+        while (k < len && consumed < 2) {
+            const compStart = k;
+            while (k < len && !isPathSeparator(path.charCodeAt(k)))
+                k++;
+            if (k === compStart)
+                break;
+            lastEnd = k;
+            consumed++;
+            while (k < len && isPathSeparator(path.charCodeAt(k)))
+                k++;
+        }
+        if (consumed > 0) {
+            if (k >= len)
+                return path;
+            rootEnd = offset = lastEnd + 1;
+        }
+    }
     for (let i = len - 1; i >= offset; --i) {
         if (isPathSeparator(path.charCodeAt(i))) {
             if (!matchedSlash) {

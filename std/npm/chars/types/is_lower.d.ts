@@ -14,7 +14,7 @@ import type { Char } from "./types.js";
  * console.log(isLower(0.32)); //  false
  * ```
  */
-export declare function isLower(char: Char): boolean;
+export declare function isLower(char: unknown): boolean;
 /**
  * Checks if the given value represents a lowercase letter.
  *

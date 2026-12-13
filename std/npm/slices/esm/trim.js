@@ -104,7 +104,7 @@ export function trimEndChar(buffer, suffix) {
         return s;
     }
     if (s instanceof Uint32Array) {
-        return s.subarray(0, size);
+        return s.slice(0, size);
     }
     const buffer2 = new Uint32Array(size);
     for (let i = 0; i < size; i++) {
@@ -152,7 +152,7 @@ export function trimEndSlice(buffer, suffix) {
         return s;
     }
     if (s instanceof Uint32Array) {
-        return s.subarray(0, size);
+        return s.slice(0, size);
     }
     const buffer2 = new Uint32Array(size);
     for (let i = 0; i < size; i++) {
@@ -231,7 +231,7 @@ export function trimStartSpace(buffer) {
     }
     const offset = s.length - size;
     if (s instanceof Uint32Array) {
-        return s.subarray(offset);
+        return s.slice(offset);
     }
     const buffer2 = new Uint32Array(size);
     for (let i = 0; i < size; i++) {
@@ -278,7 +278,7 @@ export function trimStartChar(buffer, prefix) {
         return s;
     }
     if (s instanceof Uint32Array) {
-        return s.subarray(start);
+        return s.slice(start);
     }
     const buffer2 = new Uint32Array(size);
     for (let j = start, i = 0; j < s.length; j++, i++) {
@@ -328,7 +328,7 @@ export function trimStartSlice(buffer, prefix) {
         return s;
     }
     if (s instanceof Uint32Array) {
-        return s.subarray(j);
+        return s.slice(j);
     }
     const buffer2 = new Uint32Array(size);
     for (let i = 0; i < size; i++) {
@@ -418,7 +418,7 @@ export function trimSpace(buffer) {
         return s;
     }
     if (s instanceof Uint32Array) {
-        return s.subarray(start, end);
+        return s.slice(start, end);
     }
     const buffer2 = new Uint32Array(end - start);
     for (let i = start; i < end; i++) {
@@ -475,7 +475,7 @@ export function trimChar(buffer, prefix) {
         return s;
     }
     if (s instanceof Uint32Array) {
-        return s.subarray(start, end);
+        return s.slice(start, end);
     }
     const buffer2 = new Uint32Array(end - start);
     for (let i = start; i < end; i++) {
@@ -541,7 +541,7 @@ export function trimSlice(buffer, chars) {
         return s;
     }
     if (s instanceof Uint32Array) {
-        return s.subarray(start, end);
+        return s.slice(start, end);
     }
     const buffer2 = new Uint32Array(end - start);
     for (let i = start; i < end; i++) {

@@ -98,6 +98,14 @@ export declare const globals: RuntimeGlobals;
 /** Returns Vael's native module object when running under VaelJS. */
 export declare function vaelModule<T>(specifier: string): T | undefined;
 /** Resolves process metadata through Vael's loader before consulting globals. */
+export interface VaelProcInfo {
+    pid?: number;
+    ppid?: number | null;
+    exe?: string | null;
+    cmdline?: unknown;
+}
+/** Current process info from vael:os/proc, when running under VaelJS (guarded, no static import). */
+export declare function vaelProcCurrent(): VaelProcInfo | undefined;
 export declare function processModule(): NodeJS.Process | undefined;
 /** Gets runtime arguments without dropping arguments in Node-compatible Vael profiles. */
 export declare function runtimeArgs(): string[];

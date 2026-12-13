@@ -15,7 +15,7 @@ import type { Char } from "./types.js";
  * console.log(isSymbol(0x2B)); //  true
  * ```
  */
-export declare function isSymbol(char: Char): boolean;
+export declare function isSymbol(char: unknown): boolean;
 /**
  * Determines whether the given character is a symbol.
  *

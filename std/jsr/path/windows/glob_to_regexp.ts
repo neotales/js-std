@@ -11,7 +11,7 @@ const constants: GlobConstants = {
   sep: "(?:\\\\|/)+",
   sepMaybe: "(?:\\\\|/)*",
   seps: ["\\", "/"],
-  globstar: "(?:[^\\\\/]*(?:\\\\|/|$)+)*",
+  globstar: "(?:[^\\\\/]*(?:\\\\|/|$))*",
   wildcard: "[^\\\\/]*",
   escapePrefix: "`",
 };

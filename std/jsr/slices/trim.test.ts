@@ -438,3 +438,9 @@ test("trim::trim preserves interior spaces", () => {
 test("trim::trimSlice with overlapping chars in input", () => {
   equal("hello", str(trimSlice("ababhelloabab", "ab")));
 });
+
+test("slices::trim returns unpinned copy (exact buffer length)", () => {
+  const r = trim("  hello  ");
+  equal(r.length, 5);
+  equal(r.buffer.byteLength, 20);
+});

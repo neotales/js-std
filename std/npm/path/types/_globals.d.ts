@@ -12,6 +12,15 @@ type RuntimeGlobals = typeof globalThis & {
         cwd?: () => string;
         platform?: string;
     };
+    Vael?: {
+        getBuiltInModule?(specifier: string): unknown;
+    };
+    tjs?: {
+        cwd?: string;
+    };
+    os?: {
+        getcwd?: () => [string, number];
+    };
 };
 export declare const globals: RuntimeGlobals;
 export declare const isWindows: boolean;

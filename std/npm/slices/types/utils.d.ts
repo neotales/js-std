@@ -6,6 +6,17 @@
 /**
  * A contract for a type that can be used as a slice of characters.
  */
+/** Chunk size for String.fromCodePoint spreads (4096 avoids stack overflow). */
+export declare const CODE_POINT_CHUNK = 4096;
+/** Convert code points (array-like / iterable) to string in chunks. */
+export declare function codePointsToString(codePoints: ArrayLike<number>, start?: number, end?: number): string;
+/** Decode UTF-8 bytes, using TextDecoder when available, else pure JS. */
+export declare function decodeUtf8(bytes: Uint8Array): string;
+/** Encode to UTF-8, using TextEncoder when available, else pure JS. */
+export declare function encodeUtf8(value: string): Uint8Array;
+/** Safe case conversion for internal buffers that may hold lone surrogates. */
+export declare function toLowerSafe(cp: number): number;
+export declare function toUpperSafe(cp: number): number;
 export interface CharSliceLike {
     at(index: number): number | undefined;
     length: number;

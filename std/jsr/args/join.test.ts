@@ -1,4 +1,4 @@
-import { deepStrictEqual as equal } from "@neotales/assert";
+import { deepStrictEqual as equal, ok, throws } from "@neotales/assert";
 import { test } from "@neotales/test";
 import { join, unixJoin, windowsJoin } from "./join.ts";
 
@@ -203,4 +203,28 @@ test("args::join with path containing spaces", () => {
 
 test("args::join with multiple quoted args", () => {
   equal(join(["echo", "hello world", "foo bar"]), 'echo "hello world" "foo bar"');
+});
+
+test("args::unixJoin quotes shell metacharacters", () => {
+  for (const meta of [";", "&", "|", ">", "<", "(", ")", "{", "}", "*", "?", "[", "]", "~", "#", "!", "$", "`"]) {
+    const out = unixJoin(["echo", `a${meta}b`]);
+    ok(out.startsWith('echo "'), `expected quoting for ${meta}: ${out}`);
+  }
+  equal(unixJoin(["echo", ""]), 'echo ""');
+  ok(unixJoin(["echo", "a\tb"]).includes('"'));
+  ok(unixJoin(["echo", "a\rb"]).includes('"'));
+  ok(unixJoin(["echo", "a\nb"]).includes('"'));
+});
+
+test("args::windowsJoin quotes cmd metacharacters and empty", () => {
+  equal(windowsJoin(["echo", ""]), 'echo ""');
+  for (const meta of ["&", "|", "<", ">", "^", "%", "!", "(", ")", "\t", "\n", "\r"]) {
+    const out = windowsJoin(["echo", `a${meta}b`]);
+    ok(out.startsWith('echo "'), `expected quoting for ${JSON.stringify(meta)}: ${out}`);
+  }
+});
+
+test("args::join rejects NUL bytes", () => {
+  throws(() => unixJoin(["echo", "a\0b"]));
+  throws(() => windowsJoin(["echo", "a\0b"]));
 });

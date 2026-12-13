@@ -1,7 +1,11 @@
 import "./_dnt.polyfills.js";
-import { globals } from "./_globals.js";
+import { globals, vaelProcCurrent } from "./_globals.js";
 let id = 0;
-if (globals.Deno) {
+const vaelPid = vaelProcCurrent()?.pid;
+if (typeof vaelPid === "number" && vaelPid > 0) {
+    id = vaelPid;
+}
+else if (globals.Deno) {
     id = globals.Deno.pid;
 }
 else if (globals.process) {

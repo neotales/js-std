@@ -1,3 +1,4 @@
+import "./_dnt.polyfills.js";
 import { parseDocument } from "./parse_document.js";
 /**
  * Parses a dotenv-formatted string and returns a record of key-value pairs.

@@ -3,6 +3,7 @@
  *
  * @module
  */
+import { codePointsToString } from "@neotales/slices/utils";
 import { underscore as og } from "@neotales/slices/underscore";
 /**
  * Converts the string to underscore case, generally from camel or pascal
@@ -25,5 +26,5 @@ import { underscore as og } from "@neotales/slices/underscore";
  */
 export function underscore(value, options) {
     const r = og(value, options);
-    return String.fromCodePoint(...r);
+    return codePointsToString(r);
 }

@@ -15,7 +15,7 @@ import type { Char } from "./types.js";
  * console.log(isUpper(0x03B1)); // false 'α'
  * ```
  */
-export declare function isUpper(char: Char): boolean;
+export declare function isUpper(char: unknown): boolean;
 /**
  * Determines if the given character is an uppercase letter. Unsafe version
  * assumes valid input.

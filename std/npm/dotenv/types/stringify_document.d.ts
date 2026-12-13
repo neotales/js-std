@@ -4,6 +4,7 @@
  *
  * @module
  */
+import "./_dnt.polyfills.js";
 import type { DotEnvDocument } from "./document.js";
 /**
  * Options for stringifying a DotEnvDocument.

@@ -1,5 +1,13 @@
+/**
+ * The `stringify-document` module provides functionality to convert a `DotEnvDocument`
+ * back into a dotenv-formatted string, preserving comments and formatting.
+ *
+ * @module
+ */
+import "./_dnt.polyfills.js";
 import { StringBuilder } from "@neotales/strings";
 import { EOL } from "./globals.js";
+import { quoteValue } from "./quote_value.js";
 /**
  * Converts a DotEnvDocument into a dotenv-formatted string.
  *
@@ -47,13 +55,7 @@ export function stringifyDocument(document, options) {
                         sb.append(nl);
                     }
                     sb.append(token.key).append("=");
-                    let quote = "'";
-                    let value = token.value;
-                    if (value.includes(quote) || value.includes("\n")) {
-                        quote = '"';
-                        value = value.replace(/"/g, '\\"');
-                    }
-                    sb.append(quote).append(value).append(quote);
+                    sb.append(quoteValue(token.value));
                 }
                 break;
         }

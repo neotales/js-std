@@ -5,6 +5,7 @@
  * code to kebab case.
  * @module
  */
+import { codePointsToString } from "@neotales/slices/utils";
 import { dasherize as og } from "@neotales/slices/dasherize";
 /**
  * Dasherizes the string by replacing ' ', '-' and '_' with '-' and converting
@@ -26,5 +27,5 @@ import { dasherize as og } from "@neotales/slices/dasherize";
  */
 export function dasherize(value, options) {
     const r = og(value, options);
-    return String.fromCodePoint(...r);
+    return codePointsToString(r);
 }

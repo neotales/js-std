@@ -33,7 +33,8 @@
  */
 import { CharArrayBuilder } from "./char_array_builder.js";
 import { CHAR_HYPHEN_MINUS, CHAR_UNDERSCORE } from "@neotales/chars/constants";
-import { isDigit, isLetter, isLower, isSpace, isUpper, toLower, toUpper } from "@neotales/chars";
+import { isDigit, isLetter, isLower, isSpace, isUpper } from "@neotales/chars";
+import { toLowerSafe as toLower, toUpperSafe as toUpper } from "./utils.js";
 import { toCharSliceLike } from "./utils.js";
 /**
  * Converts a string or character buffer to underscore_case (snake_case).

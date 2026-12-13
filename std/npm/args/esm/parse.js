@@ -1,3 +1,7 @@
+/**
+ * A primaritve value that the parser handles.
+ */
+import "./_dnt.polyfills.js";
 const globals = globalThis;
 function runtimeArgs() {
     if (globals.Deno)
@@ -42,15 +46,25 @@ function coerceValue(name, value, options) {
         return false;
     return /^-?(?:\d+|\d*\.\d+)$/.test(value) ? Number(value) : value;
 }
+function setOwn(result, key, value) {
+    if (key === "__proto__") {
+        Object.defineProperty(result, key, { value, enumerable: true, writable: true, configurable: true });
+    }
+    else {
+        result[key] = value;
+    }
+}
 function setValue(result, name, value, aliases) {
     for (const key of optionNames(name, aliases)) {
-        const current = result[key];
-        if (current === undefined)
-            result[key] = value;
-        else if (Array.isArray(current))
-            current.push(value);
-        else
-            result[key] = [current, value];
+        if (!Object.hasOwn(result, key))
+            setOwn(result, key, value);
+        else {
+            const current = result[key];
+            if (Array.isArray(current))
+                current.push(value);
+            else
+                setOwn(result, key, [current, value]);
+        }
     }
 }
 /**
@@ -135,7 +149,7 @@ export function parse(argsOrOptions, maybeOptions = {}) {
         }
     }
     for (const [key, value] of Object.entries(options.default ?? {})) {
-        if (result[key] !== undefined)
+        if (Object.hasOwn(result, key))
             continue;
         if (Array.isArray(value)) {
             for (const item of value)

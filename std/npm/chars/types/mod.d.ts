@@ -185,6 +185,7 @@ declare const _default: {
     isPunc: typeof isPunc;
     isSpace: typeof isSpace;
     isSymbol: typeof isSymbol;
+    isUpper: typeof isUpper;
     simpleFold: typeof simpleFold;
     toLower: typeof toLower;
     toUpper: typeof toUpper;

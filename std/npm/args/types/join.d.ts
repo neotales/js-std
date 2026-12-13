@@ -21,6 +21,7 @@
  *
  * @module
  */
+import "./_dnt.polyfills.js";
 /**
  * Joins command arguments into a Windows-compatible command string.
  *

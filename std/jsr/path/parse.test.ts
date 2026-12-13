@@ -14,3 +14,13 @@ test("path::windows.parse() parses UNC root only path", () => {
     root: "\\\\server\\share",
   });
 });
+
+test("path::windows.parse() extended UNC root includes server and share", () => {
+  const parsed = windows.parse("\\\\?\\UNC\\server\\share");
+  equal(parsed.root, "\\\\?\\UNC\\server\\share");
+  equal(parsed.dir, "\\\\?\\UNC\\server\\share");
+  const nested = windows.parse("\\\\?\\UNC\\server\\share\\a\\b.txt");
+  equal(nested.root, "\\\\?\\UNC\\server\\share\\");
+  equal(nested.dir, "\\\\?\\UNC\\server\\share\\a");
+  equal(nested.base, "b.txt");
+});

@@ -1,11 +1,14 @@
-import { isSpace, toLower, toUpper } from "@neotales/chars";
+import { isSpace } from "@neotales/chars";
 import { equal, equalFold } from "./equal.ts";
 import {
   type CharBuffer,
   type CharSequence,
   type CharSliceLike,
+  codePointsToString,
   toCharArray,
   toCharSliceLike,
+  toLowerSafe,
+  toUpperSafe,
 } from "./utils.ts";
 import { endsWith, endsWithFold } from "./ends_with.ts";
 import { startsWith, startsWithFold } from "./starts_with.ts";
@@ -47,7 +50,7 @@ export class ReadonlyCharSlice implements CharSequence, Iterable<number> {
   constructor(buffer: Uint32Array, start = 0, end?: number) {
     this.#buffer = buffer;
     this.#start = start;
-    this.#end = end ?? buffer.length - start;
+    this.#end = end ?? buffer.length;
   }
 
   /**
@@ -62,7 +65,7 @@ export class ReadonlyCharSlice implements CharSequence, Iterable<number> {
    * ```
    */
   get length(): number {
-    return this.#end;
+    return this.#end - this.#start;
   }
 
   /**
@@ -122,7 +125,7 @@ export class ReadonlyCharSlice implements CharSequence, Iterable<number> {
     let index = 0;
     const set = this.#buffer;
     const offset = this.#start;
-    const length = this.#end;
+    const length = this.#end - this.#start;
     return {
       next(): IteratorResult<number> {
         if (index < length) {
@@ -149,7 +152,7 @@ export class ReadonlyCharSlice implements CharSequence, Iterable<number> {
    * ```
    */
   at(index: number): number {
-    if (index < 0 || index >= this.#end) {
+    if (index < 0 || index >= this.length) {
       throw new RangeError("Argument 'index' must be greater than or equal to 0.");
     }
     return this.#buffer[this.#start + index];
@@ -226,14 +229,17 @@ export class ReadonlyCharSlice implements CharSequence, Iterable<number> {
    * import { ReadOnlyCharSlice } from '@neotales/slices/char-slice';
    *
    * const slice = ReadOnlyCharSlice.fromString("hello world");
-   * const capitalized = slice.captialize();
+   * const capitalized = slice.capitalize();
    * console.log(capitalized.toString()); // Output: "Hello world"
    * ```
    */
-  captialize(): ReadonlyCharSlice {
+  capitalize(): ReadonlyCharSlice {
     const buffer = new Uint32Array(this.length);
-    buffer.set(this.#buffer, this.#start);
-    buffer[0] = toUpper(buffer[0]);
+    for (let i = 0; i < this.length; i++) buffer[i] = this.#buffer[this.#start + i]!;
+    if (buffer.length > 0) {
+      buffer[0] = toUpperSafe(buffer[0]!);
+      for (let i = 1; i < buffer.length; i++) buffer[i] = toLowerSafe(buffer[i]!);
+    }
     return new ReadonlyCharSlice(buffer);
   }
 
@@ -445,7 +451,7 @@ export class ReadonlyCharSlice implements CharSequence, Iterable<number> {
    * ```
    */
   slice(start = 0, end = this.length): ReadonlyCharSlice {
-    if (start < 0 || start >= this.length) {
+    if (start < 0 || start > this.length) {
       throw new RangeError("Argument 'start' must be greater than or equal to 0.");
     }
 
@@ -453,7 +459,7 @@ export class ReadonlyCharSlice implements CharSequence, Iterable<number> {
       throw new RangeError("Argument 'end' must be greater than or equal to 0.");
     }
 
-    return new ReadonlyCharSlice(this.#buffer, this.#start + start, this.#start + end);
+    return new ReadonlyCharSlice(this.#buffer, this.#start + start, this.#start + Math.max(end, start));
   }
 
   /**
@@ -517,7 +523,7 @@ export class ReadonlyCharSlice implements CharSequence, Iterable<number> {
 
     let i = 0;
     for (let j = this.#start; j < this.#end; j++) {
-      buffer[i++] = toLower(this.#buffer[j]);
+      buffer[i++] = toLowerSafe(this.#buffer[j]!);
     }
 
     return new ReadonlyCharSlice(buffer);
@@ -545,7 +551,7 @@ export class ReadonlyCharSlice implements CharSequence, Iterable<number> {
 
     let i = 0;
     for (let j = this.#start; j < this.#end; j++) {
-      buffer[i++] = toUpper(this.#buffer[j]);
+      buffer[i++] = toUpperSafe(this.#buffer[j]!);
     }
 
     return new ReadonlyCharSlice(buffer);
@@ -980,7 +986,7 @@ export class ReadonlyCharSlice implements CharSequence, Iterable<number> {
    * ```
    */
   toString(): string {
-    return String.fromCodePoint(...this.#buffer.slice(this.#start, this.#end));
+    return codePointsToString(this.#buffer, this.#start, this.#end);
   }
 }
 
@@ -1028,7 +1034,7 @@ export class CharSlice implements CharSequence, Iterable<number> {
   constructor(buffer: Uint32Array, start = 0, end?: number) {
     this.#buffer = buffer;
     this.#start = start;
-    this.#end = end ?? buffer.length - start;
+    this.#end = end ?? buffer.length;
   }
 
   /**
@@ -1043,7 +1049,7 @@ export class CharSlice implements CharSequence, Iterable<number> {
    * ```
    */
   get length(): number {
-    return this.#end;
+    return this.#end - this.#start;
   }
 
   /**
@@ -1086,7 +1092,7 @@ export class CharSlice implements CharSequence, Iterable<number> {
     let index = 0;
     const set = this.#buffer;
     const offset = this.#start;
-    const length = this.#end;
+    const length = this.#end - this.#start;
     return {
       next(): IteratorResult<number> {
         if (index < length) {
@@ -1135,7 +1141,7 @@ export class CharSlice implements CharSequence, Iterable<number> {
    * ```
    */
   at(index: number): number {
-    if (index < 0 || index >= this.#end) {
+    if (index < 0 || index >= this.length) {
       throw new RangeError("Argument 'index' must be greater than or equal to 0.");
     }
     return this.#buffer[this.#start + index];
@@ -1158,7 +1164,7 @@ export class CharSlice implements CharSequence, Iterable<number> {
    * ```
    */
   set(index: number, value: number): this {
-    if (index < 0 || index >= this.#end) {
+    if (index < 0 || index >= this.length) {
       throw new RangeError("Argument 'index' must be greater than or equal to 0.");
     }
     this.#buffer[this.#start + index] = value;
@@ -1185,10 +1191,10 @@ export class CharSlice implements CharSequence, Iterable<number> {
    * ```
    */
   update(index: number, values: ArrayLike<number>): this {
-    if (index < 0 || index >= this.#end) {
+    if (index < 0 || index >= this.length) {
       throw new RangeError("Argument 'index' must be greater than or equal to 0.");
     }
-    if (index + values.length > this.#end) {
+    if (index + values.length > this.length) {
       throw new RangeError("Values array extends beyond the end of the slice.");
     }
     for (let i = 0; i < values.length; i++) {
@@ -1249,7 +1255,7 @@ export class CharSlice implements CharSequence, Iterable<number> {
    */
   map(callback: (value: number, index: number) => number): this {
     for (let i = 0; i < this.length; i++) {
-      this.#buffer[i] = callback(this.#buffer[this.#start + i], i);
+      this.#buffer[this.#start + i] = callback(this.#buffer[this.#start + i], i);
     }
 
     return this;
@@ -1275,7 +1281,7 @@ export class CharSlice implements CharSequence, Iterable<number> {
    * ```
    */
   replace(index: number, value: string | CharSliceLike): this {
-    if (index < 0 || index >= this.#end) {
+    if (index < 0 || index >= this.length) {
       throw new RangeError("Argument 'index' must be greater than or equal to 0.");
     }
 
@@ -1283,7 +1289,7 @@ export class CharSlice implements CharSequence, Iterable<number> {
       value = toCharSliceLike(value);
     }
 
-    if (index + value.length > this.#end) {
+    if (index + value.length > this.length) {
       throw new RangeError("Argument 'value' must be greater than or equal to 0.");
     }
 
@@ -1305,17 +1311,16 @@ export class CharSlice implements CharSequence, Iterable<number> {
    * import { CharSlice } from '@neotales/slices/char-slice';
    *
    * const slice = CharSlice.fromString("hELLO WORLD");
-   * slice.captialize();
+   * slice.capitalize();
    * console.log(slice.toString()); // Output: "Hello world"
    * ```
    */
-  captialize(): this {
-    this.#buffer[this.#start] = toUpper(this.#buffer[this.#start]);
-
+  capitalize(): this {
+    if (this.length === 0) return this;
+    this.#buffer[this.#start] = toUpperSafe(this.#buffer[this.#start]!);
     for (let i = this.#start + 1; i < this.#end; i++) {
-      this.#buffer[i] = toLower(this.#buffer[i]);
+      this.#buffer[i] = toLowerSafe(this.#buffer[i]!);
     }
-
     return this;
   }
 
@@ -1577,7 +1582,7 @@ export class CharSlice implements CharSequence, Iterable<number> {
    * ```
    */
   slice(start = 0, end = this.length): CharSlice {
-    if (start < 0 || start >= this.length) {
+    if (start < 0 || start > this.length) {
       throw new RangeError("Argument 'start' must be greater than or equal to 0.");
     }
 
@@ -1585,7 +1590,7 @@ export class CharSlice implements CharSequence, Iterable<number> {
       throw new RangeError("Argument 'end' must be greater than or equal to 0.");
     }
 
-    return new CharSlice(this.#buffer, this.#start + start, this.#start + end);
+    return new CharSlice(this.#buffer, this.#start + start, this.#start + Math.max(end, start));
   }
 
   /**
@@ -1683,7 +1688,7 @@ export class CharSlice implements CharSequence, Iterable<number> {
    */
   toLower(): this {
     for (let j = this.#start; j < this.#end; j++) {
-      this.#buffer[j] = toLower(this.#buffer[j]);
+      this.#buffer[j] = toLowerSafe(this.#buffer[j]!);
     }
 
     return this;
@@ -1706,7 +1711,7 @@ export class CharSlice implements CharSequence, Iterable<number> {
    */
   toUpper(): this {
     for (let j = this.#start; j < this.#end; j++) {
-      this.#buffer[j] = toUpper(this.#buffer[j]);
+      this.#buffer[j] = toUpperSafe(this.#buffer[j]!);
     }
 
     return this;
@@ -1734,7 +1739,7 @@ export class CharSlice implements CharSequence, Iterable<number> {
   reverse(): this {
     const buffer = this.#buffer;
     const start = this.#start;
-    const end = start + this.#end - 1;
+    const end = this.#end - 1;
     const mid = Math.floor((end - start + 1) / 2);
 
     for (let i = 0; i < mid; i++) {
@@ -2176,7 +2181,7 @@ export class CharSlice implements CharSequence, Iterable<number> {
    * ```
    */
   toString(): string {
-    return String.fromCodePoint(...this.#buffer.slice(this.#start, this.#end));
+    return codePointsToString(this.#buffer, this.#start, this.#end);
   }
 }
 
@@ -2241,3 +2246,5 @@ export function readonlyCharSlice(
 
   return new ReadonlyCharSlice(uint32Buffer, s, e);
 }
+
+export { ReadonlyCharSlice as ReadOnlyCharSlice };

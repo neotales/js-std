@@ -4,6 +4,7 @@
  * @module
  */
 
+import { codePointsToString } from "@neotales/slices/utils";
 import { titleize as og } from "@neotales/slices/titleize";
 
 /**
@@ -23,5 +24,5 @@ import { titleize as og } from "@neotales/slices/titleize";
 export function titleize(s: string): string {
   const r = og(s);
 
-  return String.fromCodePoint(...r);
+  return codePointsToString(r);
 }

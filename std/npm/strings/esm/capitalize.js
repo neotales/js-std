@@ -3,6 +3,7 @@
  * It is primarily used for converting code to capitalized case.
  * @module
  */
+import { codePointsToString } from "@neotales/slices/utils";
 import { capitalize as og } from "@neotales/slices/capitalize";
 /**
  * Capitalizes the first letter of the string.
@@ -21,5 +22,5 @@ import { capitalize as og } from "@neotales/slices/capitalize";
  */
 export function capitalize(value, options) {
     const r = og(value, options);
-    return String.fromCodePoint(...r);
+    return codePointsToString(r);
 }

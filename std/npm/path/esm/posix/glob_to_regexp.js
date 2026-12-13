@@ -5,7 +5,7 @@ const constants = {
     sep: "/+",
     sepMaybe: "/*",
     seps: ["/"],
-    globstar: "(?:[^/]*(?:/|$)+)*",
+    globstar: "(?:[^/]*(?:/|$))*",
     wildcard: "[^/]*",
     escapePrefix: "\\",
 };

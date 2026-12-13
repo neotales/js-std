@@ -36,6 +36,7 @@
  *
  * @module
  */
+import "./_dnt.polyfills.js";
 import { dasherize } from "@neotales/strings/dasherize";
 import { split } from "./split.js";
 /**
@@ -140,7 +141,6 @@ export function splat(object, options) {
             ...object.splat,
             ...options,
         };
-        delete object.splat;
     }
     options = {
         shortFlag: true,
@@ -227,6 +227,8 @@ export function splat(object, options) {
         positionalArgs.length = argumentNames.length;
     }
     for (let [key, value] of Object.entries(object)) {
+        if (key === "splat")
+            continue;
         let pushArguments = makeArguments;
         if (typeof key === "symbol") {
             continue;
@@ -260,7 +262,7 @@ export function splat(object, options) {
         if (Array.isArray(options.includes) && !match(options.includes, key)) {
             continue;
         }
-        if (typeof options.aliases === "object" && options.aliases[key]) {
+        if (typeof options.aliases === "object" && options.aliases !== null && Object.hasOwn(options.aliases, key) && options.aliases[key]) {
             key = options.aliases[key];
             pushArguments = makeAliasArg;
         }

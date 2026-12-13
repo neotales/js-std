@@ -65,3 +65,11 @@ test("strings::indexOfFold returns -1 when not found", () => {
 test("strings::indexOfFold handles unicode case folding", () => {
   equal(indexOfFold("Hello Wörld", "WÖRLD"), 6);
 });
+
+test("strings::indexOf returns UTF-16 code-unit indices", () => {
+  const s = "\u{1F600}x";
+  equal(indexOf(s, "x"), 2);
+  equal(s.slice(indexOf(s, "x")), "x");
+  equal(indexOfFold("\u{1F600}X", "x"), 2);
+  equal(indexOf("aab", "ab"), 1);
+});

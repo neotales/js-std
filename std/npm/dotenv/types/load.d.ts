@@ -1,48 +1,35 @@
 /**
- * The `load` module provides functionality to load environment variables from a source object
- * into the runtime environment, with options for variable expansion and existing variable handling.
- *
+ * Load dotenv values into the runtime environment.
  * @module
  */
+import "./_dnt.polyfills.js";
+import type { DotEnvDocument } from "./document.js";
+import type { SubstitutionOptions } from "@neotales/env/expand";
 /**
  * Options for loading environment variables.
  */
 export interface LoadOptions {
     /**
-     * If `true`, existing environment variables will not be overwritten.
+     * If `true`, existing variables are overwritten. Defaults to `false`:
+     * loading never clobbers a variable that is already set unless asked.
      * @default false
      */
-    skipExisting?: boolean;
+    override?: boolean;
     /**
-     * If `true`, variable expansion (e.g., `${VAR}`) will be skipped.
-     * @default false
+     * Expand variable references before setting. `true` (default), `false` to
+     * skip, or an options object forwarded to expansion.
+     * @default true
      */
+    expand?: boolean | SubstitutionOptions;
+    /** @deprecated Use `override: false` (the new default) or `override: true`. */
+    skipExisting?: boolean;
+    /** @deprecated Use `expand: false`. */
     skipExpansion?: boolean;
 }
+export type LoadSource = string | Record<string, string> | DotEnvDocument;
 /**
- * Loads environment variables from a source object into the runtime environment.
- *
- * By default, variables are expanded before being set (e.g., `${HOME}` is replaced
- * with the actual home directory value). Use the `skipExpansion` option to disable this.
- *
- * @param source - A record containing key-value pairs of environment variables.
- * @param options - Optional settings for loading.
- *
- * @example Load environment variables
- * ```ts
- * import { parse, load } from "@neotales/dotenv";
- *
- * const env = parse('API_KEY="secret"');
- * load(env);
- * // API_KEY is now set in the environment
- * ```
- *
- * @example Load without overwriting existing variables
- * ```ts
- * import { load } from "@neotales/dotenv";
- *
- * load({ NODE_ENV: "production" }, { skipExisting: true });
- * // Only sets NODE_ENV if it wasn't already set
- * ```
+ * Loads variables into the environment and returns the record actually applied.
+ * Existing variables are preserved unless `override: true` (or legacy
+ * `skipExisting: false` is passed explicitly).
  */
-export declare function load(source: Record<string, string>, options?: LoadOptions): void;
+export declare function load(source: LoadSource, options?: LoadOptions): Record<string, string>;

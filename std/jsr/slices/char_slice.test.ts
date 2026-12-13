@@ -326,21 +326,21 @@ test("slices::CharSlice.replace returns this for chaining", () => {
   equal(result, s);
 });
 
-test("slices::CharSlice.captialize capitalizes first letter", () => {
+test("slices::CharSlice.capitalize capitalizes first letter", () => {
   const s = CharSlice.fromString("hello");
-  s.captialize();
+  s.capitalize();
   equal("Hello", s.toString());
 });
 
-test("slices::CharSlice.captialize on subslice", () => {
+test("slices::CharSlice.capitalize on subslice", () => {
   const s = CharSlice.fromString("hello");
-  s.slice(1).captialize();
+  s.slice(1).capitalize();
   equal("hEllo", s.toString());
 });
 
-test("slices::CharSlice.captialize on empty slice", () => {
+test("slices::CharSlice.capitalize on empty slice", () => {
   const s = CharSlice.fromString("");
-  s.captialize(); // Should not throw
+  s.capitalize(); // Should not throw
   equal("", s.toString());
 });
 
@@ -687,4 +687,46 @@ test("slices::CharSlice emoji at boundary conditions", () => {
 test("slices::ReadOnlyCharSlice.trim preserves emoji", () => {
   const s = new ReadonlyCharSlice(toUint32Array("  🎉Hello🎉  "));
   equal("🎉Hello🎉", s.trim().toString());
+});
+
+test("slices::CharSlice length and slice with nonzero start", () => {
+  const buf = toUint32Array("xxhello");
+  const s = new CharSlice(buf, 2, 7);
+  equal(5, s.length);
+  equal("hello", s.toString());
+  equal("ell", s.slice(1, 4).toString());
+  equal(0, s.slice(5, 5).length);
+  ok(s.slice(5, 5).isEmpty);
+  equal([...s].length, 5);
+});
+
+test("slices::ReadonlyCharSlice length and capitalize on subslice", () => {
+  const buf = toUint32Array("xxhello");
+  const s = new ReadonlyCharSlice(buf, 2, 7);
+  equal(5, s.length);
+  equal("Hello", s.capitalize().toString());
+  equal("hello", s.toString());
+});
+
+test("slices::CharSlice.map writes at buffer offset", () => {
+  const buf = toUint32Array("xxabc");
+  const s = new CharSlice(buf, 2, 5);
+  s.map((c) => c - 32);
+  equal("ABC", s.toString());
+  equal("xxABC", new CharSlice(buf).toString());
+});
+
+test("slices::CharSlice.capitalize on subslice and empty", () => {
+  const s = CharSlice.fromString("xxhello");
+  s.slice(2).capitalize();
+  equal("xxHello", s.toString());
+  const empty = CharSlice.fromString("");
+  empty.capitalize();
+  equal("", empty.toString());
+});
+
+test("slices::CharSlice toString handles 100k code points without stack overflow", () => {
+  const big = "a".repeat(100000);
+  const s = CharSlice.fromString(big);
+  equal(s.toString().length, 100000);
 });

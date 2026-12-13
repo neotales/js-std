@@ -7,6 +7,7 @@
 import type { DotEnvDocument } from "./document.ts";
 import { StringBuilder } from "@neotales/strings";
 import { EOL } from "./globals.ts";
+import { quoteValue } from "./quote_value.ts";
 
 /**
  * Options for stringifying a DotEnvDocument.
@@ -70,13 +71,7 @@ export function stringifyDocument(
             sb.append(nl);
           }
           sb.append(token.key).append("=");
-          let quote = "'";
-          let value = token.value;
-          if (value.includes(quote) || value.includes("\n")) {
-            quote = '"';
-            value = value.replace(/"/g, '\\"');
-          }
-          sb.append(quote).append(value).append(quote);
+          sb.append(quoteValue(token.value));
         }
         break;
     }

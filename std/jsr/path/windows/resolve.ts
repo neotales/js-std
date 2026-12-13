@@ -127,6 +127,22 @@ export function resolve(...pathSegments: string[]): string {
       isAbsolute = true;
     }
 
+
+    if (device.length > 0 && /^\\\\[?.]\\UNC$/i.test(device)) {
+      let k = rootEnd;
+      while (k < len && isPathSeparator(path.charCodeAt(k))) k++;
+      let consumed = 0;
+      while (k < len && consumed < 2) {
+        const compStart = k;
+        while (k < len && !isPathSeparator(path.charCodeAt(k))) k++;
+        if (k === compStart) break;
+        device += `\\${path.slice(compStart, k)}`;
+        rootEnd = k;
+        consumed++;
+        while (k < len && isPathSeparator(path.charCodeAt(k))) k++;
+      }
+    }
+
     if (
       device.length > 0 &&
       resolvedDevice.length > 0 &&

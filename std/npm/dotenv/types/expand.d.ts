@@ -1,3 +1,10 @@
+/**
+ * The `expand` module provides functionality to expand environment variable references
+ * within a source object's values.
+ *
+ * @module
+ */
+import "./_dnt.polyfills.js";
 import type { SubstitutionOptions } from "@neotales/env/expand";
 /**
  * Expands environment variable references within a source object's values.

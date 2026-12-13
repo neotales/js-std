@@ -1,8 +1,11 @@
-import { globals } from "./_globals.ts";
+import { globals, vaelProcCurrent } from "./_globals.ts";
 
 let id: number = 0;
 
-if (globals.Deno) {
+const vaelPid = vaelProcCurrent()?.pid;
+if (typeof vaelPid === "number" && vaelPid > 0) {
+  id = vaelPid;
+} else if (globals.Deno) {
   id = globals.Deno.pid;
 } else if (globals.process) {
   id = globals.process.pid;

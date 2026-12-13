@@ -18,6 +18,8 @@ import { isDigit, isDigitUnsafe } from "./is_digit.js";
  * ```
  */
 export function isLetterOrDigit(char) {
+    if (typeof char !== "number")
+        return false;
     return isLetter(char) || isDigit(char);
 }
 /**

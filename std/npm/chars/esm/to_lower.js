@@ -18,6 +18,11 @@ import { MAX_RUNE } from "./constants.js";
  * ```
  */
 export function toLower(char) {
+    if (typeof char !== "number")
+        throw new TypeError("toLower expects a number code point");
+    if (!Number.isInteger(char) || char < 0 || char > 0x10ffff || (char >= 0xd800 && char <= 0xdfff)) {
+        throw new RangeError(`toLower code point out of range: ${char}`);
+    }
     if (char < 128) {
         if (char >= 65 && char <= 90) {
             return char + 32;

@@ -207,3 +207,19 @@ test("dotenv::expand preserves non-variable content", () => {
   const expanded = expand(source);
   equal(expanded.JSON, '{"key": "value", "number": 123}');
 });
+
+test("dotenv::expand handles __proto__ and toString keys safely", () => {
+  const source = JSON.parse('{"__proto__":"safe-value","toString":"str-val","REF":"plain"}') as Record<string, string>;
+  const expanded = expand(source);
+  equal(Object.hasOwn(expanded, "__proto__"), true);
+  equal((expanded as Record<string, unknown>)["__proto__"], "safe-value");
+  equal(expanded.REF, "plain");
+  equal(Object.getPrototypeOf({}), Object.prototype);
+  equal(typeof ({}).toString, "function");
+});
+
+test("dotenv::expand does not resolve inherited Object.prototype keys", () => {
+  const source = { RESULT: "${toString:-fallback}" };
+  const expanded = expand(source, { get: () => undefined });
+  equal(expanded.RESULT, "fallback");
+});

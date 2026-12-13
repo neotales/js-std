@@ -10,9 +10,9 @@ var __classPrivateFieldGet = (this && this.__classPrivateFieldGet) || function (
     return kind === "m" ? f : kind === "a" ? f.call(receiver) : f ? f.value : state.get(receiver);
 };
 var _ReadonlyCharSlice_buffer, _ReadonlyCharSlice_start, _ReadonlyCharSlice_end, _CharSlice_buffer, _CharSlice_start, _CharSlice_end;
-import { isSpace, toLower, toUpper } from "@neotales/chars";
+import { isSpace } from "@neotales/chars";
 import { equal, equalFold } from "./equal.js";
-import { toCharArray, toCharSliceLike, } from "./utils.js";
+import { codePointsToString, toCharArray, toCharSliceLike, toLowerSafe, toUpperSafe, } from "./utils.js";
 import { endsWith, endsWithFold } from "./ends_with.js";
 import { startsWith, startsWithFold } from "./starts_with.js";
 import { indexOf, indexOfFold } from "./index_of.js";
@@ -51,7 +51,7 @@ export class ReadonlyCharSlice {
         _ReadonlyCharSlice_end.set(this, void 0);
         __classPrivateFieldSet(this, _ReadonlyCharSlice_buffer, buffer, "f");
         __classPrivateFieldSet(this, _ReadonlyCharSlice_start, start, "f");
-        __classPrivateFieldSet(this, _ReadonlyCharSlice_end, end ?? buffer.length - start, "f");
+        __classPrivateFieldSet(this, _ReadonlyCharSlice_end, end ?? buffer.length, "f");
     }
     /**
      * Gets the length of the slice.
@@ -65,7 +65,7 @@ export class ReadonlyCharSlice {
      * ```
      */
     get length() {
-        return __classPrivateFieldGet(this, _ReadonlyCharSlice_end, "f");
+        return __classPrivateFieldGet(this, _ReadonlyCharSlice_end, "f") - __classPrivateFieldGet(this, _ReadonlyCharSlice_start, "f");
     }
     /**
      * Gets a value indicating whether the slice is empty.
@@ -122,7 +122,7 @@ export class ReadonlyCharSlice {
         let index = 0;
         const set = __classPrivateFieldGet(this, _ReadonlyCharSlice_buffer, "f");
         const offset = __classPrivateFieldGet(this, _ReadonlyCharSlice_start, "f");
-        const length = __classPrivateFieldGet(this, _ReadonlyCharSlice_end, "f");
+        const length = __classPrivateFieldGet(this, _ReadonlyCharSlice_end, "f") - __classPrivateFieldGet(this, _ReadonlyCharSlice_start, "f");
         return {
             next() {
                 if (index < length) {
@@ -148,7 +148,7 @@ export class ReadonlyCharSlice {
      * ```
      */
     at(index) {
-        if (index < 0 || index >= __classPrivateFieldGet(this, _ReadonlyCharSlice_end, "f")) {
+        if (index < 0 || index >= this.length) {
             throw new RangeError("Argument 'index' must be greater than or equal to 0.");
         }
         return __classPrivateFieldGet(this, _ReadonlyCharSlice_buffer, "f")[__classPrivateFieldGet(this, _ReadonlyCharSlice_start, "f") + index];
@@ -220,14 +220,19 @@ export class ReadonlyCharSlice {
      * import { ReadOnlyCharSlice } from '@neotales/slices/char-slice';
      *
      * const slice = ReadOnlyCharSlice.fromString("hello world");
-     * const capitalized = slice.captialize();
+     * const capitalized = slice.capitalize();
      * console.log(capitalized.toString()); // Output: "Hello world"
      * ```
      */
-    captialize() {
+    capitalize() {
         const buffer = new Uint32Array(this.length);
-        buffer.set(__classPrivateFieldGet(this, _ReadonlyCharSlice_buffer, "f"), __classPrivateFieldGet(this, _ReadonlyCharSlice_start, "f"));
-        buffer[0] = toUpper(buffer[0]);
+        for (let i = 0; i < this.length; i++)
+            buffer[i] = __classPrivateFieldGet(this, _ReadonlyCharSlice_buffer, "f")[__classPrivateFieldGet(this, _ReadonlyCharSlice_start, "f") + i];
+        if (buffer.length > 0) {
+            buffer[0] = toUpperSafe(buffer[0]);
+            for (let i = 1; i < buffer.length; i++)
+                buffer[i] = toLowerSafe(buffer[i]);
+        }
         return new ReadonlyCharSlice(buffer);
     }
     /**
@@ -426,13 +431,13 @@ export class ReadonlyCharSlice {
      * ```
      */
     slice(start = 0, end = this.length) {
-        if (start < 0 || start >= this.length) {
+        if (start < 0 || start > this.length) {
             throw new RangeError("Argument 'start' must be greater than or equal to 0.");
         }
         if (end < 0 || end > this.length) {
             throw new RangeError("Argument 'end' must be greater than or equal to 0.");
         }
-        return new ReadonlyCharSlice(__classPrivateFieldGet(this, _ReadonlyCharSlice_buffer, "f"), __classPrivateFieldGet(this, _ReadonlyCharSlice_start, "f") + start, __classPrivateFieldGet(this, _ReadonlyCharSlice_start, "f") + end);
+        return new ReadonlyCharSlice(__classPrivateFieldGet(this, _ReadonlyCharSlice_buffer, "f"), __classPrivateFieldGet(this, _ReadonlyCharSlice_start, "f") + start, __classPrivateFieldGet(this, _ReadonlyCharSlice_start, "f") + Math.max(end, start));
     }
     /**
      * Determines if the `ReadOnlyCharSlice` starts with the given prefix.
@@ -492,7 +497,7 @@ export class ReadonlyCharSlice {
         const buffer = new Uint32Array(this.length);
         let i = 0;
         for (let j = __classPrivateFieldGet(this, _ReadonlyCharSlice_start, "f"); j < __classPrivateFieldGet(this, _ReadonlyCharSlice_end, "f"); j++) {
-            buffer[i++] = toLower(__classPrivateFieldGet(this, _ReadonlyCharSlice_buffer, "f")[j]);
+            buffer[i++] = toLowerSafe(__classPrivateFieldGet(this, _ReadonlyCharSlice_buffer, "f")[j]);
         }
         return new ReadonlyCharSlice(buffer);
     }
@@ -517,7 +522,7 @@ export class ReadonlyCharSlice {
         const buffer = new Uint32Array(this.length);
         let i = 0;
         for (let j = __classPrivateFieldGet(this, _ReadonlyCharSlice_start, "f"); j < __classPrivateFieldGet(this, _ReadonlyCharSlice_end, "f"); j++) {
-            buffer[i++] = toUpper(__classPrivateFieldGet(this, _ReadonlyCharSlice_buffer, "f")[j]);
+            buffer[i++] = toUpperSafe(__classPrivateFieldGet(this, _ReadonlyCharSlice_buffer, "f")[j]);
         }
         return new ReadonlyCharSlice(buffer);
     }
@@ -913,7 +918,7 @@ export class ReadonlyCharSlice {
      * ```
      */
     toString() {
-        return String.fromCodePoint(...__classPrivateFieldGet(this, _ReadonlyCharSlice_buffer, "f").slice(__classPrivateFieldGet(this, _ReadonlyCharSlice_start, "f"), __classPrivateFieldGet(this, _ReadonlyCharSlice_end, "f")));
+        return codePointsToString(__classPrivateFieldGet(this, _ReadonlyCharSlice_buffer, "f"), __classPrivateFieldGet(this, _ReadonlyCharSlice_start, "f"), __classPrivateFieldGet(this, _ReadonlyCharSlice_end, "f"));
     }
 }
 /**
@@ -959,7 +964,7 @@ export class CharSlice {
         _CharSlice_end.set(this, void 0);
         __classPrivateFieldSet(this, _CharSlice_buffer, buffer, "f");
         __classPrivateFieldSet(this, _CharSlice_start, start, "f");
-        __classPrivateFieldSet(this, _CharSlice_end, end ?? buffer.length - start, "f");
+        __classPrivateFieldSet(this, _CharSlice_end, end ?? buffer.length, "f");
     }
     /**
      * Gets the length of the slice (number of code points).
@@ -973,7 +978,7 @@ export class CharSlice {
      * ```
      */
     get length() {
-        return __classPrivateFieldGet(this, _CharSlice_end, "f");
+        return __classPrivateFieldGet(this, _CharSlice_end, "f") - __classPrivateFieldGet(this, _CharSlice_start, "f");
     }
     /**
      * Gets a value indicating whether the slice is empty.
@@ -1014,7 +1019,7 @@ export class CharSlice {
         let index = 0;
         const set = __classPrivateFieldGet(this, _CharSlice_buffer, "f");
         const offset = __classPrivateFieldGet(this, _CharSlice_start, "f");
-        const length = __classPrivateFieldGet(this, _CharSlice_end, "f");
+        const length = __classPrivateFieldGet(this, _CharSlice_end, "f") - __classPrivateFieldGet(this, _CharSlice_start, "f");
         return {
             next() {
                 if (index < length) {
@@ -1061,7 +1066,7 @@ export class CharSlice {
      * ```
      */
     at(index) {
-        if (index < 0 || index >= __classPrivateFieldGet(this, _CharSlice_end, "f")) {
+        if (index < 0 || index >= this.length) {
             throw new RangeError("Argument 'index' must be greater than or equal to 0.");
         }
         return __classPrivateFieldGet(this, _CharSlice_buffer, "f")[__classPrivateFieldGet(this, _CharSlice_start, "f") + index];
@@ -1083,7 +1088,7 @@ export class CharSlice {
      * ```
      */
     set(index, value) {
-        if (index < 0 || index >= __classPrivateFieldGet(this, _CharSlice_end, "f")) {
+        if (index < 0 || index >= this.length) {
             throw new RangeError("Argument 'index' must be greater than or equal to 0.");
         }
         __classPrivateFieldGet(this, _CharSlice_buffer, "f")[__classPrivateFieldGet(this, _CharSlice_start, "f") + index] = value;
@@ -1109,10 +1114,10 @@ export class CharSlice {
      * ```
      */
     update(index, values) {
-        if (index < 0 || index >= __classPrivateFieldGet(this, _CharSlice_end, "f")) {
+        if (index < 0 || index >= this.length) {
             throw new RangeError("Argument 'index' must be greater than or equal to 0.");
         }
-        if (index + values.length > __classPrivateFieldGet(this, _CharSlice_end, "f")) {
+        if (index + values.length > this.length) {
             throw new RangeError("Values array extends beyond the end of the slice.");
         }
         for (let i = 0; i < values.length; i++) {
@@ -1170,7 +1175,7 @@ export class CharSlice {
      */
     map(callback) {
         for (let i = 0; i < this.length; i++) {
-            __classPrivateFieldGet(this, _CharSlice_buffer, "f")[i] = callback(__classPrivateFieldGet(this, _CharSlice_buffer, "f")[__classPrivateFieldGet(this, _CharSlice_start, "f") + i], i);
+            __classPrivateFieldGet(this, _CharSlice_buffer, "f")[__classPrivateFieldGet(this, _CharSlice_start, "f") + i] = callback(__classPrivateFieldGet(this, _CharSlice_buffer, "f")[__classPrivateFieldGet(this, _CharSlice_start, "f") + i], i);
         }
         return this;
     }
@@ -1194,13 +1199,13 @@ export class CharSlice {
      * ```
      */
     replace(index, value) {
-        if (index < 0 || index >= __classPrivateFieldGet(this, _CharSlice_end, "f")) {
+        if (index < 0 || index >= this.length) {
             throw new RangeError("Argument 'index' must be greater than or equal to 0.");
         }
         if (typeof value === "string") {
             value = toCharSliceLike(value);
         }
-        if (index + value.length > __classPrivateFieldGet(this, _CharSlice_end, "f")) {
+        if (index + value.length > this.length) {
             throw new RangeError("Argument 'value' must be greater than or equal to 0.");
         }
         for (let i = 0; i < value.length; i++) {
@@ -1219,14 +1224,16 @@ export class CharSlice {
      * import { CharSlice } from '@neotales/slices/char-slice';
      *
      * const slice = CharSlice.fromString("hELLO WORLD");
-     * slice.captialize();
+     * slice.capitalize();
      * console.log(slice.toString()); // Output: "Hello world"
      * ```
      */
-    captialize() {
-        __classPrivateFieldGet(this, _CharSlice_buffer, "f")[__classPrivateFieldGet(this, _CharSlice_start, "f")] = toUpper(__classPrivateFieldGet(this, _CharSlice_buffer, "f")[__classPrivateFieldGet(this, _CharSlice_start, "f")]);
+    capitalize() {
+        if (this.length === 0)
+            return this;
+        __classPrivateFieldGet(this, _CharSlice_buffer, "f")[__classPrivateFieldGet(this, _CharSlice_start, "f")] = toUpperSafe(__classPrivateFieldGet(this, _CharSlice_buffer, "f")[__classPrivateFieldGet(this, _CharSlice_start, "f")]);
         for (let i = __classPrivateFieldGet(this, _CharSlice_start, "f") + 1; i < __classPrivateFieldGet(this, _CharSlice_end, "f"); i++) {
-            __classPrivateFieldGet(this, _CharSlice_buffer, "f")[i] = toLower(__classPrivateFieldGet(this, _CharSlice_buffer, "f")[i]);
+            __classPrivateFieldGet(this, _CharSlice_buffer, "f")[i] = toLowerSafe(__classPrivateFieldGet(this, _CharSlice_buffer, "f")[i]);
         }
         return this;
     }
@@ -1477,13 +1484,13 @@ export class CharSlice {
      * ```
      */
     slice(start = 0, end = this.length) {
-        if (start < 0 || start >= this.length) {
+        if (start < 0 || start > this.length) {
             throw new RangeError("Argument 'start' must be greater than or equal to 0.");
         }
         if (end < 0 || end > this.length) {
             throw new RangeError("Argument 'end' must be greater than or equal to 0.");
         }
-        return new CharSlice(__classPrivateFieldGet(this, _CharSlice_buffer, "f"), __classPrivateFieldGet(this, _CharSlice_start, "f") + start, __classPrivateFieldGet(this, _CharSlice_start, "f") + end);
+        return new CharSlice(__classPrivateFieldGet(this, _CharSlice_buffer, "f"), __classPrivateFieldGet(this, _CharSlice_start, "f") + start, __classPrivateFieldGet(this, _CharSlice_start, "f") + Math.max(end, start));
     }
     /**
      * Creates a new `CharSlice` that is a slice of the current `CharSlice`.
@@ -1576,7 +1583,7 @@ export class CharSlice {
      */
     toLower() {
         for (let j = __classPrivateFieldGet(this, _CharSlice_start, "f"); j < __classPrivateFieldGet(this, _CharSlice_end, "f"); j++) {
-            __classPrivateFieldGet(this, _CharSlice_buffer, "f")[j] = toLower(__classPrivateFieldGet(this, _CharSlice_buffer, "f")[j]);
+            __classPrivateFieldGet(this, _CharSlice_buffer, "f")[j] = toLowerSafe(__classPrivateFieldGet(this, _CharSlice_buffer, "f")[j]);
         }
         return this;
     }
@@ -1597,7 +1604,7 @@ export class CharSlice {
      */
     toUpper() {
         for (let j = __classPrivateFieldGet(this, _CharSlice_start, "f"); j < __classPrivateFieldGet(this, _CharSlice_end, "f"); j++) {
-            __classPrivateFieldGet(this, _CharSlice_buffer, "f")[j] = toUpper(__classPrivateFieldGet(this, _CharSlice_buffer, "f")[j]);
+            __classPrivateFieldGet(this, _CharSlice_buffer, "f")[j] = toUpperSafe(__classPrivateFieldGet(this, _CharSlice_buffer, "f")[j]);
         }
         return this;
     }
@@ -1623,7 +1630,7 @@ export class CharSlice {
     reverse() {
         const buffer = __classPrivateFieldGet(this, _CharSlice_buffer, "f");
         const start = __classPrivateFieldGet(this, _CharSlice_start, "f");
-        const end = start + __classPrivateFieldGet(this, _CharSlice_end, "f") - 1;
+        const end = __classPrivateFieldGet(this, _CharSlice_end, "f") - 1;
         const mid = Math.floor((end - start + 1) / 2);
         for (let i = 0; i < mid; i++) {
             const left = start + i;
@@ -2023,7 +2030,7 @@ export class CharSlice {
      * ```
      */
     toString() {
-        return String.fromCodePoint(...__classPrivateFieldGet(this, _CharSlice_buffer, "f").slice(__classPrivateFieldGet(this, _CharSlice_start, "f"), __classPrivateFieldGet(this, _CharSlice_end, "f")));
+        return codePointsToString(__classPrivateFieldGet(this, _CharSlice_buffer, "f"), __classPrivateFieldGet(this, _CharSlice_start, "f"), __classPrivateFieldGet(this, _CharSlice_end, "f"));
     }
 }
 /**
@@ -2074,3 +2081,4 @@ export function readonlyCharSlice(buffer, start, end) {
     const e = end ?? uint32Buffer.length;
     return new ReadonlyCharSlice(uint32Buffer, s, e);
 }
+export { ReadonlyCharSlice as ReadOnlyCharSlice };

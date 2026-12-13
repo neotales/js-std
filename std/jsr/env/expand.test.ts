@@ -514,3 +514,61 @@ testCommand("expand::command substitution rejects unpermitted commands", () => {
     UnpermittedCommandError,
   );
 });
+
+test("expand::full bash modifiers", () => {
+  const { env, get, set } = createEnv();
+  env["SET"] = "value";
+  env["EMPTY"] = "";
+  equal(expand("${SET:-d}", get, set), "value");
+  equal(expand("${EMPTY:-d}", get, set), "d");
+  equal(expand("${EMPTY-d}", get, set), "");
+  equal(expand("${UNSET-d}", get, set), "d");
+  equal(expand("${UNSET:-}", get, set), "");
+  equal(expand("${UNSET:-a:-b}", get, set), "a:-b");
+  equal(expand("${NEW:-x}", get, set), "x");
+  equal(expand("${SET:+alt}", get, set), "alt");
+  equal(expand("${EMPTY:+alt}", get, set), "");
+  equal(expand("${EMPTY+alt}", get, set), "alt");
+  equal(expand("${UNSET+alt}", get, set), "");
+  equal(expand("${EMPTY?msg}", get, set), "");
+  expectThrows(() => expand("${EMPTY:?need it}", get, set), /need it/);
+  expectThrows(() => expand("${UNSET?gone}", get, set), /gone/);
+});
+
+test("expand::assignment without colon only when unset", () => {
+  const { env, get, set } = createEnv();
+  env["EMPTY"] = "";
+  equal(expand("${EMPTY=assigned}", get, set), "");
+  equal(env["EMPTY"], "");
+  equal(expand("${NEWV=assigned}", get, set), "assigned");
+  equal(env["NEWV"], "assigned");
+});
+
+test("expand::plain positional trailing junk is not an arg index", () => {
+  const { get, set } = createEnv();
+  expectThrows(() => expand("$1abc", get, set));
+});
+
+test("expand::does not mutate caller options object", () => {
+  const { get, set } = createEnv();
+  const options: SubstitutionOptions = { get, set };
+  expand("${NAME:-x}", options);
+  equal(Object.keys(options).sort(), ["get", "set"]);
+});
+
+test("expand::UnpermittedCommandError command is non-enumerable", () => {
+  const err = new UnpermittedCommandError("secret-cmd --token abc");
+  ok(!Object.keys(err).includes("command"));
+  ok(!JSON.stringify(err).includes("secret-cmd"));
+  equal(err.command, "secret-cmd --token abc");
+});
+
+testAsync("expandAsync::handler result dollar patterns are literal", async () => {
+  const { get, set } = createEnv();
+  const out = await expandAsync("see https://example.com/x", {
+    get,
+    set,
+    protocolHandler: () => "$&$$ $1 secret",
+  });
+  equal(out, "see $&$$ $1 secret");
+});

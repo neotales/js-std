@@ -37,3 +37,8 @@ test("strings::isNullOrSpace returns false for non-whitespace string", () => {
   nope(isNullOrSpace("abc"));
   nope(isNullOrSpace(" abc "));
 });
+
+test("strings::isSpace empty string is false", () => {
+  nope(isSpace(""));
+  ok(isNullOrSpace(""));
+});

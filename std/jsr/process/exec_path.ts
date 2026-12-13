@@ -1,4 +1,4 @@
-import { globals } from "./_globals.ts";
+import { globals, vaelProcCurrent } from "./_globals.ts";
 
 let ep: string | undefined = undefined;
 
@@ -21,6 +21,12 @@ let ep: string | undefined = undefined;
 export function execPath(): string {
   if (typeof ep === "string") {
     return (ep ??= "");
+  }
+
+  const vaelExe = vaelProcCurrent()?.exe;
+  if (typeof vaelExe === "string" && vaelExe.length > 0) {
+    ep = vaelExe;
+    return ep;
   }
 
   if (globals.Deno) {

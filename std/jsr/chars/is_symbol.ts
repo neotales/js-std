@@ -18,8 +18,9 @@ import { S } from "./tables/s.ts";
  * console.log(isSymbol(0x2B)); //  true
  * ```
  */
-export function isSymbol(char: Char): boolean {
-  if (Number.isInteger(char) === false || char < 0 || char > 0x10ffff) {
+export function isSymbol(char: unknown): boolean {
+  if (typeof char !== "number") return false;
+  if (Number.isInteger(char) === false || char < 0 || char > 0x10ffff || (char >= 0xd800 && char <= 0xdfff)) {
     return false;
   }
 

@@ -15,7 +15,8 @@ import type { Char } from "./types.ts";
  * console.log(isControl(10)); //  true
  * ```
  */
-export function isControl(char: Char): boolean {
+export function isControl(char: unknown): boolean {
+  if (typeof char !== "number") return false;
   if (!Number.isInteger(char) || char < 0 || char > 255) {
     return false;
   }
@@ -64,6 +65,7 @@ export function isControlUnsafe(char: Char): boolean {
  * ```
  */
 export function isControlAt(str: string, index: number): boolean {
-  const code = str.codePointAt(index) ?? 0;
+  const code = str.codePointAt(index);
+  if (code === undefined || code < 0 || code > 255) return false;
   return (latin1[code] & pC) !== 0;
 }

@@ -1,5 +1,5 @@
 import { WINDOWS } from "./globals.ts";
-import { type CharBuffer, toCharSliceLike } from "./utils.ts";
+import { type CharBuffer, codePointsToString, toCharSliceLike } from "./utils.ts";
 import { toCharArray } from "./utils.ts";
 
 /**
@@ -144,16 +144,16 @@ export class CharArrayBuilder {
    * ```
    */
   appendSlice(value: CharBuffer): this {
-    this.grow(this.#length + value.length);
     const v = toCharSliceLike(value);
+    this.grow(this.#length + v.length);
 
     const l = this.length;
-    for (let i = 0; i < value.length; i++) {
+    for (let i = 0; i < v.length; i++) {
       const rune = v.at(i) ?? 0;
       this.#buffer[l + i] = rune;
     }
 
-    this.#length += value.length;
+    this.#length += v.length;
     return this;
   }
 
@@ -321,7 +321,7 @@ export class CharArrayBuilder {
    * ```
    */
   toString(): string {
-    return String.fromCodePoint(...this.#buffer.slice(0, this.#length));
+    return codePointsToString(this.#buffer, 0, this.#length);
   }
 
   /**

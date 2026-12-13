@@ -15,7 +15,9 @@ import { L } from "./tables/l.js";
  * ```
  */
 export function isLetter(char) {
-    if (!Number.isInteger(char) || char < 1 || char > 0x10ffff) {
+    if (typeof char !== "number")
+        return false;
+    if (!Number.isInteger(char) || char < 0 || char > 0x10ffff || (char >= 0xd800 && char <= 0xdfff)) {
         return false;
     }
     if (char < 256) {

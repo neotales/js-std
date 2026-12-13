@@ -9,7 +9,7 @@
  * process.env.PATH?.split(DELIMITER);
  * ```
  */
-export declare const DELIMITER: ";" | ":";
+export declare const DELIMITER: ":" | ";";
 /**
  * The character used to separate components of a file path.
  * On Windows, this is `\`. On all other platforms, this is `/`.
@@ -21,7 +21,7 @@ export declare const DELIMITER: ";" | ":";
  * ["tmp", "file.txt"].join(SEPARATOR);
  * ```
  */
-export declare const SEPARATOR: "\\" | "/";
+export declare const SEPARATOR: "/" | "\\";
 /**
  * A regular expression that matches one or more path separators.
  *

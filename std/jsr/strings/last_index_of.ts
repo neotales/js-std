@@ -1,36 +1,29 @@
+/**
+ * Last index-of for strings: returns UTF-16 code-unit indices.
+ * @module
+ */
 import { lastIndexOf as og, lastIndexOfFold as ogFold } from "@neotales/slices/last-index-of";
 import type { CharBuffer } from "@neotales/slices/utils";
 
-/**
- * Gets the index of the last occurrence of the specified characters
- * in the string.
- * @param value The string to search.
- * @param chars The characters to search for.
- * @param index The index to start searching from.
- * @returns The index of the last occurrence of the characters in the string.
- * If the string is not found, returns -1.
- */
-export function lastIndexOf(
-  value: string,
-  chars: CharBuffer,
-  index = Number.POSITIVE_INFINITY,
-): number {
-  return og(value, chars, index);
+function cpToUtf16(value: string, cpIndex: number): number {
+  let utf16 = 0; let cp = 0;
+  for (const ch of value) { if (cp >= cpIndex) break; utf16 += ch.length; cp++; }
+  return utf16;
+}
+function utf16ToCp(value: string, utf16Index: number): number {
+  if (!Number.isFinite(utf16Index)) return Number.POSITIVE_INFINITY;
+  let utf16 = 0; let cp = 0;
+  for (const ch of value) { if (utf16 >= utf16Index) break; utf16 += ch.length; cp++; }
+  return cp;
 }
 
-/**
- * Gets the index of the last occurrence of the specified characters
- * in the string using case-insensitive comparison.
- * @param value The string to search.
- * @param chars The characters to search for.
- * @param index The index to start searching from.
- * @returns The index of the last occurrence of the characters in the string.
- * If the string is not found, returns -1.
- */
-export function lastIndexOfFold(
-  value: string,
-  chars: CharBuffer,
-  index = Number.POSITIVE_INFINITY,
-): number {
-  return ogFold(value, chars, index);
+export function lastIndexOf(value: string, chars: CharBuffer, index = Number.POSITIVE_INFINITY): number {
+  const cpIndex = utf16ToCp(value, index);
+  const r = og(value, chars, cpIndex);
+  return r === -1 ? -1 : cpToUtf16(value, r);
+}
+export function lastIndexOfFold(value: string, chars: CharBuffer, index = Number.POSITIVE_INFINITY): number {
+  const cpIndex = utf16ToCp(value, index);
+  const r = ogFold(value, chars, cpIndex);
+  return r === -1 ? -1 : cpToUtf16(value, r);
 }

@@ -6,6 +6,7 @@
  *
  * @module
  */
+import "./_dnt.polyfills.js";
 import { CHAR_0, CHAR_9, CHAR_BACKWARD_SLASH, CHAR_CARRIAGE_RETURN, CHAR_DOLLAR, CHAR_DOUBLE_QUOTE, CHAR_EQUAL, CHAR_GRAVE_ACCENT, CHAR_HASH, CHAR_LINE_FEED, CHAR_LOWERCASE_A, CHAR_LOWERCASE_Z, CHAR_SINGLE_QUOTE, CHAR_SPACE, CHAR_TAB, CHAR_UNDERSCORE, CHAR_UPPERCASE_A, CHAR_UPPERCASE_Z, } from "@neotales/chars/constants";
 import { StringBuilder } from "@neotales/strings";
 import { isSpace } from "@neotales/chars/is-space";
@@ -478,6 +479,17 @@ export function parseDocument(content) {
             continue;
         }
         sb.appendChar(char);
+    }
+    if (quote === Quotes.Single || quote === Quotes.Double || quote === Quotes.BackTick) {
+        const lastNewline = content.lastIndexOf("\n");
+        const column = content.length - lastNewline;
+        const kind = quote === Quotes.Double ? "double" : quote === Quotes.Single ? "single" : "backtick";
+        throw new Error(`Unterminated ${kind}-quoted value at line ${line}, column ${column}`);
+    }
+    if (commandSubDepth > 0) {
+        const lastNewline = content.lastIndexOf("\n");
+        const column = content.length - lastNewline;
+        throw new Error(`Unterminated command substitution at line ${line}, column ${column}`);
     }
     if (inValue) {
         if (key !== "") {

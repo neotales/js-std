@@ -22,11 +22,12 @@ import { isSpaceAt } from "@neotales/chars/is-space";
  *
  * isSpace("   ");      // true
  * isSpace("\t\n");     // true
- * isSpace("");         // true (empty is considered whitespace)
+ * isSpace("");         // false (empty string is not whitespace; use isNullOrSpace)
  * isSpace(" hello ");  // false
  * ```
  */
 export function isSpace(s: string): boolean {
+  if (s.length === 0) return false;
   for (let i = 0; i < s.length; i++) {
     if (!isSpaceAt(s, i)) {
       return false;

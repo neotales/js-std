@@ -19,7 +19,8 @@ import { isDigit, isDigitUnsafe } from "./is_digit.ts";
  * console.log(isLetterOrDigit(97)); //  true
  * ```
  */
-export function isLetterOrDigit(char: Char): boolean {
+export function isLetterOrDigit(char: unknown): boolean {
+  if (typeof char !== "number") return false;
   return isLetter(char) || isDigit(char);
 }
 

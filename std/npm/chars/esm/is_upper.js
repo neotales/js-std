@@ -17,7 +17,9 @@ import { Lu } from "./tables/lu.js";
  * ```
  */
 export function isUpper(char) {
-    if (Number.isInteger(char) === false || char < 0 || char > 0x10ffff) {
+    if (typeof char !== "number")
+        return false;
+    if (Number.isInteger(char) === false || char < 0 || char > 0x10ffff || (char >= 0xd800 && char <= 0xdfff)) {
         return false;
     }
     if (char < 256) {

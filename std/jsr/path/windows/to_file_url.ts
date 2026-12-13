@@ -1,7 +1,7 @@
 // Copyright 2018-2025 the Deno authors. MIT license.
 // This module is browser compatible.
 
-import { encodeWhitespace } from "../_common/to_file_url.ts";
+import { encodeWhitespace, makeFileUrl } from "../_common/to_file_url.ts";
 import { isAbsolute } from "./is_absolute.ts";
 
 /**
@@ -26,8 +26,17 @@ export function toFileUrl(path: string): URL {
     throw new TypeError(`Path must be absolute: received "${path}"`);
   }
   const [, hostname, pathname] = path.match(/^(?:[/\\]{2}([^/\\]+)(?=[/\\](?:[^/\\]|$)))?(.*)/)!;
+  const encoded = encodeWhitespace(pathname!.replace(/%/g, "%25"));
+  if (typeof URL === "undefined") {
+    const host = hostname !== undefined && hostname !== "localhost" ? hostname : "";
+    if (hostname !== undefined && hostname !== "localhost" && !host) {
+      throw new TypeError(`Invalid hostname: "${host}"`);
+    }
+    const winPath = (encoded.replace(/\\/g, "/").startsWith("/") ? encoded.replace(/\\/g, "/") : "/" + encoded.replace(/\\/g, "/"));
+    return makeFileUrl(`file://${host ? host : ""}${winPath}`, winPath, host);
+  }
   const url = new URL("file:///");
-  url.pathname = encodeWhitespace(pathname!.replace(/%/g, "%25"));
+  url.pathname = encoded;
   if (hostname !== undefined && hostname !== "localhost") {
     url.hostname = hostname;
     if (!url.hostname) {

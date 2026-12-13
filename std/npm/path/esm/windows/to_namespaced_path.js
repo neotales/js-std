@@ -18,10 +18,9 @@ import { resolve } from "./resolve.js";
  * @param path The path to resolve to namespaced path
  * @returns The resolved namespaced path
  */
+import { assertPath } from "../_common/assert_path.js";
 export function toNamespacedPath(path) {
-    // Note: this will *probably* throw somewhere.
-    if (typeof path !== "string")
-        return path;
+    assertPath(path);
     if (path.length === 0)
         return "";
     const resolvedPath = resolve(path);

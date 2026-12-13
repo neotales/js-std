@@ -25,8 +25,9 @@ const R16 = [
  * console.log(isSpace(0x3000)); // true
  * ```
  */
-export function isSpace(char: Char): boolean {
-  if (!Number.isInteger(char) || char < 1 || char > 0x10ffff) {
+export function isSpace(char: unknown): boolean {
+  if (typeof char !== "number") return false;
+  if (!Number.isInteger(char) || char < 0 || char > 0x10ffff || (char >= 0xd800 && char <= 0xdfff)) {
     return false;
   }
 

@@ -13,7 +13,7 @@
  * ```
  */
 export function isChar(char) {
-    return Number.isInteger(char) &&
+    return typeof char === "number" && Number.isInteger(char) &&
         char >= 0 &&
-        char <= 0x10ffff;
+        ((char <= 0xd7ff) || (char >= 0xe000 && char <= 0x10ffff));
 }

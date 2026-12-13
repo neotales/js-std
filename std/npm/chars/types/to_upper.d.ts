@@ -1,10 +1,9 @@
 import type { Char } from "./types.js";
 /**
  * Converts a lowercase letter to uppercase.
- * If the input value is a lowercase letter, it converts it to uppercase using the specified locales;
+ * If the input value is a lowercase letter, it converts it to uppercase;
  * otherwise, returns the character as-is.
  * @param char - The Unicode value of the character to convert.
- * @param locales - Optional. A string or an array of strings that specify the locales to use for the conversion.
  * @returns The Unicode value of the uppercase character.
  *
  * @example

@@ -13,7 +13,7 @@ import type { Char } from "./types.js";
  * console.log(isLetter(48)); // char '0'   false
  * ```
  */
-export declare function isLetter(char: Char): boolean;
+export declare function isLetter(char: unknown): boolean;
 /**
  * Checks if the given value represents a letter.
  *

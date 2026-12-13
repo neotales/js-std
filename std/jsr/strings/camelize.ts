@@ -6,6 +6,7 @@
  * @module
  */
 
+import { codePointsToString } from "@neotales/slices/utils";
 import { camelize as og, type CamelizeOptions } from "@neotales/slices/camelize";
 
 /**
@@ -30,5 +31,5 @@ import { camelize as og, type CamelizeOptions } from "@neotales/slices/camelize"
  */
 export function camelize(value: string, options?: CamelizeOptions): string {
   const r = og(value, options);
-  return String.fromCodePoint(...r);
+  return codePointsToString(r);
 }

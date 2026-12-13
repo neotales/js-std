@@ -21,8 +21,8 @@ import { isLetter } from "@neotales/chars/is-letter";
 import { isPunc } from "@neotales/chars/is-punc";
 import { isSpace } from "@neotales/chars/is-space";
 import { isSymbol } from "@neotales/chars/is-symbol";
-import { toLower } from "@neotales/chars/to-lower";
-import { toUpper } from "@neotales/chars/to-upper";
+import { toLowerSafe as toLower } from "./utils.ts";
+import { toUpperSafe as toUpper } from "./utils.ts";
 import { type CharBuffer, toCharSliceLike } from "./utils.ts";
 
 /**
@@ -81,7 +81,7 @@ export function camelize(value: CharBuffer | string, options: CamelizeOptions = 
 
   let last = 0;
   let started = false;
-  for (let i = 0; i < value.length; i++) {
+  for (let i = 0; i < v.length; i++) {
     const c = v.at(i) ?? -1;
     if (c === -1) {
       continue;

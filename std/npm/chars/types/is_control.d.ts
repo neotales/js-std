@@ -13,7 +13,7 @@ import type { Char } from "./types.js";
  * console.log(isControl(10)); //  true
  * ```
  */
-export declare function isControl(char: Char): boolean;
+export declare function isControl(char: unknown): boolean;
 /**
  * Determines whether the given character is a control character.
  *

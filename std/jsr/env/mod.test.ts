@@ -6,8 +6,10 @@ import * as exportModule from "./export.ts";
 
 test("env::mod exports the public API", () => {
   equal(Object.keys(env).sort(), [
+    "UnpermittedCommandError",
     "appendPath",
     "expand",
+    "expandAsync",
     "get",
     "getPath",
     "has",

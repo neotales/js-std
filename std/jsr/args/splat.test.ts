@@ -1,4 +1,4 @@
-import { deepStrictEqual as equal } from "@neotales/assert";
+import { deepStrictEqual as equal, ok } from "@neotales/assert";
 import { test } from "@neotales/test";
 import { splat, type SplatOptions, SplatSymbols } from "./splat.ts";
 const getGlobal = (path: string): unknown => {
@@ -662,4 +662,12 @@ test("args::splat with positional string", () => {
   equal(args[0], "single-arg");
   equal(args[1], "--test");
   equal(args[2], "value");
+});
+
+test("args::splat does not mutate caller object", () => {
+  const obj = { splat: { assign: "=" }, foo: "bar" };
+  const out = splat(obj);
+  equal(out, ["--foo=bar"]);
+  ok("splat" in obj);
+  equal(obj.splat, { assign: "=" });
 });

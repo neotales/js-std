@@ -343,3 +343,15 @@ test("args::split with complex curl command", () => {
   equal(args[6], '{"key": "value"}');
   equal(args[7], "https://api.example.com");
 });
+
+test("args::split backslash-newline continuation", () => {
+  const args = split("docker run \\\n  --name app");
+  equal(args, ["docker", "run", "--name", "app"]);
+});
+
+test("args::split large token without stack overflow", () => {
+  const big = "x".repeat(100000);
+  const args = split(big);
+  equal(args.length, 1);
+  equal(args[0]!.length, 100000);
+});

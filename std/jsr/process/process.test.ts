@@ -10,7 +10,7 @@ import { execPath } from "./exec_path.ts";
 import { popd } from "./popd.ts";
 import { pushd } from "./pushd.ts";
 import { stdin, stdout, stderr } from "./streams.ts";
-import { getBuiltinModule, globals, nodeRuntimeArgs, resolveBuiltinModule } from "./_globals.ts";
+import { getBuiltinModule, globals, nodeRuntimeArgs, resolveBuiltinModule, vaelProcCurrent } from "./_globals.ts";
 import { history } from "./history.ts";
 import { createNodeStdinReader } from "./internal/node_stdin.ts";
 import * as publicApi from "./mod.ts";
@@ -19,9 +19,10 @@ test("runtime metadata has safe values and stable types", () => {
   ok(Array.isArray(args));
   ok(Number.isInteger(pid) && pid >= 0);
   ok(Number.isInteger(ppid) && ppid >= 0);
-  strictEqual(pid, globals.Deno?.pid ?? globals.process?.pid ?? globals.tjs?.pid ?? globals.os?.getpid() ?? 0);
-  strictEqual(ppid, globals.Deno?.ppid ?? globals.process?.ppid ?? globals.tjs?.ppid ?? 0);
-  strictEqual(execPath(), globals.Deno?.execPath() ?? globals.process?.execPath ?? globals.tjs?.exePath ?? (globals.os ? globals.os.exePath() : "") ?? "");
+  const vaelInfo = vaelProcCurrent();
+  strictEqual(pid, vaelInfo?.pid ?? globals.Deno?.pid ?? globals.process?.pid ?? globals.tjs?.pid ?? globals.os?.getpid() ?? 0);
+  strictEqual(ppid, vaelInfo?.ppid ?? globals.Deno?.ppid ?? globals.process?.ppid ?? globals.tjs?.ppid ?? 0);
+  strictEqual(execPath(), vaelInfo?.exe ?? globals.Deno?.execPath() ?? globals.process?.execPath ?? globals.tjs?.exePath ?? (globals.os ? globals.os.exePath() : "") ?? "");
   if (Array.isArray(globals.scriptArgs) && !globals.Deno && !globals.process) {
     deepEqual(args, globals.scriptArgs.slice(1));
   }
@@ -328,4 +329,22 @@ testAsync("portable stream writers resolve with the byte count", async () => {
 test("exit throws instead of pretending to exit unsupported hosts", () => {
   if (globals.Deno || globals.process || globals.tjs || globals.std) return;
   throws(() => exit());
+});
+
+test("process::stdout/stderr close does not close host fd and string writes work", () => {
+  // Closing the borrowed wrapper must be a no-op for the host fd.
+  stdout.close();
+  stderr.close();
+  stdin.close();
+  strictEqual(stdout.writeSync(""), 0);
+  strictEqual(stderr.writeSync(""), 0);
+  // String writes are accepted (encoded as UTF-8) and report byte length.
+  const n = stdout.writeSync("process-string-test\n");
+  ok(n >= "process-string-test\n".length);
+});
+
+test("process::vael proc wiring keeps pid/ppid/execPath consistent", () => {
+  ok(Number.isInteger(pid) && pid >= 0);
+  ok(Number.isInteger(ppid) && ppid >= 0);
+  ok(typeof execPath() === "string");
 });

@@ -31,4 +31,4 @@ export interface GlobConstants {
     wildcard: string;
     escapePrefix: string;
 }
-export declare function globToRegExpInternal(c: GlobConstants, glob: string, { extended, globstar: globstarOption, caseInsensitive, }?: GlobOptions): RegExp;
+export declare function globToRegExpInternal(c: GlobConstants, glob: string, options?: GlobOptions): RegExp;

@@ -14,8 +14,8 @@ import type { Char } from "./types.ts";
  * console.log(isChar(0.32)); //  false
  * ```
  */
-export function isChar(char: number): char is Char {
-  return Number.isInteger(char) &&
+export function isChar(char: unknown): char is Char {
+  return typeof char === "number" && Number.isInteger(char) &&
     char >= 0 &&
-    char <= 0x10ffff;
+    ((char <= 0xd7ff) || (char >= 0xe000 && char <= 0x10ffff));
 }

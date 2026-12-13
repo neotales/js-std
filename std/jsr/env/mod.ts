@@ -155,3 +155,4 @@
  * @module
  */
 export * from "./core.ts";
+export { expandAsync, UnpermittedCommandError } from "./expand.ts";

@@ -1,45 +1,44 @@
 /**
- * The `load` module provides functionality to load environment variables from a source object
- * into the runtime environment, with options for variable expansion and existing variable handling.
- *
+ * Load dotenv values into the runtime environment.
  * @module
  */
+import "./_dnt.polyfills.js";
 import { expand } from "./expand.js";
+import { parse } from "./parse.js";
 import { has, set } from "@neotales/env";
 /**
- * Loads environment variables from a source object into the runtime environment.
- *
- * By default, variables are expanded before being set (e.g., `${HOME}` is replaced
- * with the actual home directory value). Use the `skipExpansion` option to disable this.
- *
- * @param source - A record containing key-value pairs of environment variables.
- * @param options - Optional settings for loading.
- *
- * @example Load environment variables
- * ```ts
- * import { parse, load } from "@neotales/dotenv";
- *
- * const env = parse('API_KEY="secret"');
- * load(env);
- * // API_KEY is now set in the environment
- * ```
- *
- * @example Load without overwriting existing variables
- * ```ts
- * import { load } from "@neotales/dotenv";
- *
- * load({ NODE_ENV: "production" }, { skipExisting: true });
- * // Only sets NODE_ENV if it wasn't already set
- * ```
+ * Loads variables into the environment and returns the record actually applied.
+ * Existing variables are preserved unless `override: true` (or legacy
+ * `skipExisting: false` is passed explicitly).
  */
 export function load(source, options) {
-    if (!options?.skipExpansion) {
-        source = expand(source);
+    let record;
+    if (typeof source === "string") {
+        record = parse(source);
     }
-    for (const key in source) {
-        if (options?.skipExisting && has(key)) {
+    else if (typeof source.toObject === "function") {
+        record = source.toObject();
+    }
+    else {
+        record = source;
+    }
+    const expandOpt = options?.skipExpansion ? false : (options?.expand ?? true);
+    const expanded = expandOpt === false
+        ? { ...record }
+        : expand(record, expandOpt === true ? undefined : expandOpt);
+    const override = options?.override ?? (options?.skipExisting === false ? true : false);
+    const applied = {};
+    for (const key of Object.keys(expanded)) {
+        if (!override && has(key))
             continue;
+        const value = expanded[key];
+        set(key, value);
+        if (key === "__proto__") {
+            Object.defineProperty(applied, key, { value, enumerable: true, writable: true, configurable: true });
         }
-        set(key, source[key]);
+        else {
+            applied[key] = value;
+        }
     }
+    return applied;
 }

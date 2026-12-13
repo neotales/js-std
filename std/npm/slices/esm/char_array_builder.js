@@ -11,7 +11,7 @@ var __classPrivateFieldGet = (this && this.__classPrivateFieldGet) || function (
 };
 var _CharArrayBuilder_buffer, _CharArrayBuilder_length;
 import { WINDOWS } from "./globals.js";
-import { toCharSliceLike } from "./utils.js";
+import { codePointsToString, toCharSliceLike } from "./utils.js";
 import { toCharArray } from "./utils.js";
 /**
  * Represents a mutable string of characters that are stored
@@ -151,14 +151,14 @@ export class CharArrayBuilder {
      * ```
      */
     appendSlice(value) {
-        this.grow(__classPrivateFieldGet(this, _CharArrayBuilder_length, "f") + value.length);
         const v = toCharSliceLike(value);
+        this.grow(__classPrivateFieldGet(this, _CharArrayBuilder_length, "f") + v.length);
         const l = this.length;
-        for (let i = 0; i < value.length; i++) {
+        for (let i = 0; i < v.length; i++) {
             const rune = v.at(i) ?? 0;
             __classPrivateFieldGet(this, _CharArrayBuilder_buffer, "f")[l + i] = rune;
         }
-        __classPrivateFieldSet(this, _CharArrayBuilder_length, __classPrivateFieldGet(this, _CharArrayBuilder_length, "f") + value.length, "f");
+        __classPrivateFieldSet(this, _CharArrayBuilder_length, __classPrivateFieldGet(this, _CharArrayBuilder_length, "f") + v.length, "f");
         return this;
     }
     /**
@@ -315,7 +315,7 @@ export class CharArrayBuilder {
      * ```
      */
     toString() {
-        return String.fromCodePoint(...__classPrivateFieldGet(this, _CharArrayBuilder_buffer, "f").slice(0, __classPrivateFieldGet(this, _CharArrayBuilder_length, "f")));
+        return codePointsToString(__classPrivateFieldGet(this, _CharArrayBuilder_buffer, "f"), 0, __classPrivateFieldGet(this, _CharArrayBuilder_length, "f"));
     }
     /**
      * Increases the capacity of the string builder, if necessary, to accommodate the specified capacity.

@@ -21,16 +21,21 @@
  *
  * @module
  */
+import "./_dnt.polyfills.js";
 const WINDOWS = globalThis.process?.platform === "win32" ||
     globalThis.Deno?.build?.os === "windows";
 import { isSpace } from "@neotales/chars/is-space";
-import { toCharArray } from "@neotales/slices/utils";
+import { codePointsToString, toCharArray } from "@neotales/slices/utils";
 function containsWindowsSpecialChars(value) {
+    if (value.includes("\0"))
+        throw new TypeError("Argument must not contain NUL bytes");
+    if (value.length === 0)
+        return { found: true, codePoints: undefined };
     const chars = toCharArray(value);
     for (let i = 0; i < chars.length; i++) {
         const c = chars[i];
-        // space or double quote
-        if (c === 32 || c === 34) {
+        // space, tab, quote, CR/LF, cmd.exe metacharacters & | < > ^ % ! ( )
+        if (c === 32 || c === 34 || c === 9 || c === 13 || c === 10 || c === 38 || c === 124 || c === 60 || c === 62 || c === 94 || c === 37 || c === 33 || c === 40 || c === 41) {
             // double quote, single quote, backslash
             return { found: true, codePoints: undefined };
         }
@@ -38,11 +43,15 @@ function containsWindowsSpecialChars(value) {
     return { found: false, codePoints: chars };
 }
 function containsSpecialChars(value) {
+    if (value.includes("\0"))
+        throw new TypeError("Argument must not contain NUL bytes");
+    if (value.length === 0)
+        return { found: true, codePoints: undefined };
     const chars = toCharArray(value);
     for (let i = 0; i < chars.length; i++) {
         const c = chars[i];
-        // space, double quote, single quote, backslash
-        if (c === 36 || c === 96 || c === 34 || c === 92 || c === 39 || isSpace(c)) {
+        // Shell metacharacters: ; & | > < ( ) { } * ? [ ] ~ # ! $ ` ' " \ and whitespace (space/tab/CR/LF etc.)
+        if (c === 59 || c === 38 || c === 124 || c === 62 || c === 60 || c === 40 || c === 41 || c === 123 || c === 125 || c === 42 || c === 63 || c === 91 || c === 93 || c === 126 || c === 35 || c === 33 || c === 36 || c === 96 || c === 34 || c === 92 || c === 39 || isSpace(c)) {
             // dollar sign, backtick, double quote, backslash, single quote
             return { found: true, codePoints: undefined };
         }
@@ -127,7 +136,7 @@ export function windowsJoin(args) {
         }
         sb.push(34); // close double quote
     }
-    const ret = String.fromCodePoint(...sb);
+    const ret = codePointsToString(sb);
     sb.length = 0; // clear the buffer
     return ret;
 }
@@ -178,7 +187,7 @@ export function unixJoin(args) {
         }
         sb.push(34); // close double quote
     }
-    const ret = String.fromCodePoint(...sb);
+    const ret = codePointsToString(sb);
     sb.length = 0; // clear the buffer
     return ret;
 }

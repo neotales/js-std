@@ -39,8 +39,8 @@ import { CHAR_HYPHEN_MINUS, CHAR_UNDERSCORE } from "@neotales/chars/constants";
 import { isDigit } from "@neotales/chars/is-digit";
 import { isLetter } from "@neotales/chars/is-letter";
 import { isSpace } from "@neotales/chars/is-space";
-import { toLower } from "@neotales/chars/to-lower";
-import { toUpper } from "@neotales/chars/to-upper";
+import { toLowerSafe as toLower } from "./utils.ts";
+import { toUpperSafe as toUpper } from "./utils.ts";
 import { type CharBuffer, toCharSliceLike } from "./utils.ts";
 
 /**

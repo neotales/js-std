@@ -41,7 +41,7 @@ import {
   CHAR_SINGLE_QUOTE,
   CHAR_SPACE,
 } from "@neotales/chars/constants";
-import { toCharArray } from "@neotales/slices/utils";
+import { codePointsToString, toCharArray } from "@neotales/slices/utils";
 
 /**
  * Splits a command line string into an array of arguments.
@@ -106,9 +106,7 @@ export function split(value: string): string[] {
         (c === CHAR_SINGLE_QUOTE || c === CHAR_DOUBLE_QUOTE) &&
         chars[i - 1] === CHAR_BACKWARD_SLASH
       ) {
-        const copy = sb.slice(0, sb.length - 1);
-        sb.length = 0; // clear the string builder
-        sb.push(...copy);
+        if (sb[sb.length - 1] === CHAR_BACKWARD_SLASH) sb.length--;
         sb.push(c);
         continue;
       }
@@ -116,14 +114,14 @@ export function split(value: string): string[] {
       if (quote === Quote.Single && c === CHAR_SINGLE_QUOTE) {
         quote = Quote.None;
         if (sb.length > 0) {
-          tokens.push(String.fromCodePoint(...sb));
+          tokens.push(codePointsToString(sb));
         }
         sb.length = 0; // clear the string builder
         continue;
       } else if (quote === Quote.Double && c === CHAR_DOUBLE_QUOTE) {
         quote = Quote.None;
         if (sb.length > 0) {
-          tokens.push(String.fromCodePoint(...sb));
+          tokens.push(codePointsToString(sb));
         }
 
         sb.length = 0; // clear the string builder
@@ -145,11 +143,11 @@ export function split(value: string): string[] {
         // ' `\r\n'
         const j = chars[i + 1];
         const k = chars[i + 2];
-        if (j === CHAR_SINGLE_QUOTE || j === CHAR_GRAVE_ACCENT) {
+        if (j === CHAR_BACKWARD_SLASH || j === CHAR_GRAVE_ACCENT) {
           if (k === CHAR_LINE_FEED) {
             i += 2;
             if (sb.length > 0) {
-              tokens.push(String.fromCodePoint(...sb));
+              tokens.push(codePointsToString(sb));
             }
             sb.length = 0; // clear the string builder
             continue;
@@ -160,7 +158,7 @@ export function split(value: string): string[] {
             if (k === CHAR_CARRIAGE_RETURN && l === CHAR_LINE_FEED) {
               i += 3;
               if (sb.length > 0) {
-                tokens.push(String.fromCodePoint(...sb));
+                tokens.push(codePointsToString(sb));
               }
               sb.length = 0; // clear the string builder
               continue;
@@ -170,7 +168,7 @@ export function split(value: string): string[] {
       }
 
       if (sb.length > 0) {
-        tokens.push(String.fromCodePoint(...sb));
+        tokens.push(codePointsToString(sb));
       }
       sb.length = 0; // clear the string builder
       continue;
@@ -205,7 +203,7 @@ export function split(value: string): string[] {
   }
 
   if (sb.length > 0) {
-    tokens.push(String.fromCodePoint(...sb));
+    tokens.push(codePointsToString(sb));
   }
 
   sb.length = 0; // clear the string builder

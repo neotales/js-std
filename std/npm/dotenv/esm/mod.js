@@ -92,6 +92,7 @@
  *
  * @module
  */
+import "./_dnt.polyfills.js";
 export * from "./document.js";
 export * from "./parse.js";
 export * from "./stringify.js";

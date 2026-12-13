@@ -13,7 +13,7 @@ import type { Char } from "./types.js";
  * console.log(isSpace(0x3000)); // true
  * ```
  */
-export declare function isSpace(char: Char): boolean;
+export declare function isSpace(char: unknown): boolean;
 /**
  * Checks if the given character is a whitespace character.
  * @param char The character to check.

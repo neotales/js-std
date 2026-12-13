@@ -19,7 +19,7 @@
  *
  * isSpace("   ");      // true
  * isSpace("\t\n");     // true
- * isSpace("");         // true (empty is considered whitespace)
+ * isSpace("");         // false (empty string is not whitespace; use isNullOrSpace)
  * isSpace(" hello ");  // false
  * ```
  */

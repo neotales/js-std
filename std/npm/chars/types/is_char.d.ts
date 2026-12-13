@@ -13,4 +13,4 @@ import type { Char } from "./types.js";
  * console.log(isChar(0.32)); //  false
  * ```
  */
-export declare function isChar(char: number): char is Char;
+export declare function isChar(char: unknown): char is Char;

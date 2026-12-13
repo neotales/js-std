@@ -1,4 +1,5 @@
 import "./_dnt.polyfills.js";
+export declare function encodeChunk(value: string): Uint8Array;
 /**
  * A standard output writer, which represents the standard
  * output or error stream of the process.
@@ -11,13 +12,13 @@ export interface StdWriter extends Record<string, unknown> {
      * non-blocking I/O or cancellation. In QuickJS-ng, this calls synchronous FILE I/O
      * before returning the promise.
      */
-    write(chunk: Uint8Array): Promise<number>;
+    write(chunk: Uint8Array | string): Promise<number>;
     /**
      * Writes the specified chunk of data to the stream synchronously.
      * @param chunk The data to write.
      * @returns The number of bytes written.
      */
-    writeSync(chunk: Uint8Array): number;
+    writeSync(chunk: Uint8Array | string): number;
     /**
      * Checks if stream is TTY (terminal).
      *
@@ -60,12 +61,6 @@ export interface StdReader extends Record<string, unknown> {
  * on Unix is 0, and on Windows it is CONIN$.
  */
 export declare const stdin: StdReader;
-/**
- * The standard output stream of the process. The output
- * stream is a writer that can be used to write data. The
- * file descriptor for the standard output on Unix is 1,
- * and on Windows it is CONOUT$.
- */
 export declare const stdout: StdWriter;
 /**
  * The standard error stream of the process. The error

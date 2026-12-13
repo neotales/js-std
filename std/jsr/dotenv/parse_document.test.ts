@@ -1,4 +1,4 @@
-import { deepStrictEqual as equal } from "@neotales/assert";
+import { deepStrictEqual as equal, ok, throws } from "@neotales/assert";
 import { test } from "@neotales/test";
 import { parseDocument } from "./parse_document.ts";
 
@@ -493,4 +493,16 @@ Key11="😈"`;
   equal(arr[12].kind, "item");
   equal(arr[12].key, "Key11");
   equal(arr[12].value, "😈");
+});
+
+test("dotenv::parseDocument throws on unclosed double quote", () => {
+  throws(() => parseDocument('KEY="unclosed'), /Unterminated.*line 1/);
+});
+
+test("dotenv::parseDocument throws on unclosed single quote", () => {
+  throws(() => parseDocument("KEY='unclosed"), /Unterminated/);
+});
+
+test("dotenv::parseDocument throws on unclosed interpolation", () => {
+  throws(() => parseDocument('KEY="$(echo hi"'), /Unterminated/);
 });

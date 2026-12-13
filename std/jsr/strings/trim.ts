@@ -7,6 +7,7 @@
  * @module
  */
 
+import { codePointsToString } from "@neotales/slices/utils";
 import {
   trimChar as ogChar,
   trimEndChar as ogEndChar,
@@ -25,7 +26,7 @@ import { type CharBuffer, toCharSliceLike } from "@neotales/slices/utils";
  */
 export function trimEndChar(value: string, suffix: number): string {
   const r = ogEndChar(value, suffix);
-  return String.fromCodePoint(...r);
+  return codePointsToString(r);
 }
 
 /**
@@ -36,7 +37,7 @@ export function trimEndChar(value: string, suffix: number): string {
  */
 export function trimEndSlice(value: string, suffix: CharBuffer): string {
   const r = ogEndSlice(value, suffix);
-  return String.fromCodePoint(...r);
+  return codePointsToString(r);
 }
 
 /**
@@ -68,7 +69,7 @@ export function trimEnd(value: string, suffix?: CharBuffer): string {
  */
 export function trimStartChar(value: string, prefix: number): string {
   const r = ogStartChar(value, prefix);
-  return String.fromCodePoint(...r);
+  return codePointsToString(r);
 }
 
 /**
@@ -79,7 +80,7 @@ export function trimStartChar(value: string, prefix: number): string {
  */
 export function trimStartSlice(value: string, prefix: CharBuffer): string {
   const r = ogStartSlice(value, prefix);
-  return String.fromCodePoint(...r);
+  return codePointsToString(r);
 }
 
 /**
@@ -112,7 +113,7 @@ export function trimStart(value: string, prefix?: CharBuffer): string {
  */
 export function trimChar(value: string, char: number): string {
   const r = ogChar(value, char);
-  return String.fromCodePoint(...r);
+  return codePointsToString(r);
 }
 
 /**
@@ -123,7 +124,7 @@ export function trimChar(value: string, char: number): string {
  */
 export function trimSlice(value: string, chars: CharBuffer): string {
   const r = ogSlice(value, chars);
-  return String.fromCodePoint(...r);
+  return codePointsToString(r);
 }
 
 /**

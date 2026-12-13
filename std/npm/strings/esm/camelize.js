@@ -5,6 +5,7 @@
  *
  * @module
  */
+import { codePointsToString } from "@neotales/slices/utils";
 import { camelize as og } from "@neotales/slices/camelize";
 /**
  * Converts the string to camel case. This is primarily for converting
@@ -28,5 +29,5 @@ import { camelize as og } from "@neotales/slices/camelize";
  */
 export function camelize(value, options) {
     const r = og(value, options);
-    return String.fromCodePoint(...r);
+    return codePointsToString(r);
 }

@@ -567,6 +567,18 @@ export function parseDocument(content: string): DotEnvDocument {
     sb.appendChar(char);
   }
 
+  if (quote === Quotes.Single || quote === Quotes.Double || quote === Quotes.BackTick) {
+    const lastNewline = content.lastIndexOf("\n");
+    const column = content.length - lastNewline;
+    const kind = quote === Quotes.Double ? "double" : quote === Quotes.Single ? "single" : "backtick";
+    throw new Error(`Unterminated ${kind}-quoted value at line ${line}, column ${column}`);
+  }
+  if (commandSubDepth > 0) {
+    const lastNewline = content.lastIndexOf("\n");
+    const column = content.length - lastNewline;
+    throw new Error(`Unterminated command substitution at line ${line}, column ${column}`);
+  }
+
   if (inValue) {
     if (key !== "") {
       doc.item(key, sb.toString().trimEnd());
