@@ -2,6 +2,16 @@ const globals = globalThis;
 function runtimeArgs() {
     if (globals.Deno)
         return globals.Deno.args;
+    if (globals.Vael) {
+        const proc = globals.Vael.getBuiltInModule?.call(globals.Vael, "vael:os/proc");
+        const cmdline = typeof proc?.current === "function" ? proc.current().cmdline : undefined;
+        if (Array.isArray(cmdline) && cmdline.every((item) => typeof item === "string") &&
+            typeof cmdline[1] === "string" && !cmdline[1].startsWith("-")) {
+            return cmdline.slice(2);
+        }
+        if (Array.isArray(cmdline) && typeof cmdline[1] === "string" && cmdline[1].startsWith("-"))
+            return [];
+    }
     return globals.process?.argv.slice(2) ?? [];
 }
 function isOption(value) {

@@ -117,8 +117,17 @@ export function processModule(): NodeJS.Process | undefined {
 /** Gets runtime arguments without dropping arguments in Node-compatible Vael profiles. */
 export function runtimeArgs(): string[] {
   if (globals.Vael) {
+    const proc = vaelModule<{ current?: () => { cmdline?: unknown } }>("vael:os/proc");
+    const cmdline = typeof proc?.current === "function" ? proc.current().cmdline : undefined;
+    // Alpha.15 exposes raw runtime flags; never mistake them for script arguments.
+    if (Array.isArray(cmdline) && cmdline.every((item) => typeof item === "string") &&
+      typeof cmdline[1] === "string" && !cmdline[1].startsWith("-")) {
+      return cmdline.slice(2);
+    }
+    if (Array.isArray(cmdline) && typeof cmdline[1] === "string" && cmdline[1].startsWith("-")) return [];
     const runtime = processModule();
-    return nodeRuntimeArgs(runtime);
+    if (runtime) return nodeRuntimeArgs(runtime);
+    return [];
   }
   if (globals.Deno) return globals.Deno.args;
   if (globals.process) return nodeRuntimeArgs(globals.process);

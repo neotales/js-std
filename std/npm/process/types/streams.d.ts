@@ -38,8 +38,8 @@ export interface StdReader extends Record<string, unknown> {
      * Reads a chunk of data from the stream.
      * @param data The chunk to read data into.
      * @returns A promise for the number of bytes read, or `null` at end of stream. The promise
-     * does not guarantee non-blocking I/O or cancellation. In QuickJS-ng, this calls
-     * synchronous FILE I/O before returning the promise.
+      * does not guarantee non-blocking I/O or cancellation. In QuickJS-ng and VaelJS,
+      * this calls synchronous I/O before returning the promise.
      */
     read(data: Uint8Array): Promise<number | null>;
     /**

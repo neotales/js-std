@@ -1,5 +1,9 @@
 # @neotales/env
 
+On VaelJS, positional argument expansion uses native command-line metadata
+when the script position is distinguishable from runtime flags. When it is
+not, the implicit argument list is empty.
+
 ## Overview
 
 The env provides a uniform way to work with environment variables and

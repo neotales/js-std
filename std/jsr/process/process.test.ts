@@ -243,7 +243,14 @@ test("streams expose the expected stream methods", () => {
   }
   ok(stdout.writeSync(new Uint8Array(0)) >= 0);
   if (globals.Vael) {
-    throws(() => stdin.readSync(new Uint8Array(0)), /unavailable/);
+    const native = globals.Vael.getBuiltInModule?.("vael:stdio") as
+      | { stdin?: { readSync?: unknown } }
+      | undefined;
+    if (typeof native?.stdin?.readSync === "function") {
+      strictEqual(stdin.readSync(new Uint8Array(0)), 0);
+    } else {
+      throws(() => stdin.readSync(new Uint8Array(0)), /unavailable/);
+    }
     return;
   }
   ok(stdin.readSync(new Uint8Array(0)) === null || stdin.readSync(new Uint8Array(0)) === 0);

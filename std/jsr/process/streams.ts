@@ -112,8 +112,8 @@ export interface StdReader extends Record<string, unknown> {
    * Reads a chunk of data from the stream.
    * @param data The chunk to read data into.
    * @returns A promise for the number of bytes read, or `null` at end of stream. The promise
-   * does not guarantee non-blocking I/O or cancellation. In QuickJS-ng, this calls
-   * synchronous FILE I/O before returning the promise.
+    * does not guarantee non-blocking I/O or cancellation. In QuickJS-ng and VaelJS,
+    * this calls synchronous I/O before returning the promise.
    */
   read(data: Uint8Array): Promise<number | null>;
   /**
@@ -301,6 +301,8 @@ let stderrValue: StdWriter = {
 
 const deno = globals.Deno;
 const vaelStdio = vaelModule<{
+  MAX_BYTES?: number;
+  stdin?: { readSync(data: Uint8Array): number };
   stdout?: { writeSync(data: Uint8Array): number };
   stderr?: { writeSync(data: Uint8Array): number };
 }>("vael:stdio");
@@ -681,6 +683,29 @@ if (hasVaelStdio) {
     write: async () => unsupported(),
     writeSync: () => unsupported(),
     isTerm: () => unsupported(),
+    close() {},
+  };
+}
+
+// Native stdin is independent of the output capabilities above. It is borrowed:
+// closing Vael's shared wrapper would affect every importer in this process.
+if (globals.Vael && typeof vaelStdio?.stdin?.readSync === "function") {
+  const input = vaelStdio.stdin;
+  const maxBytes = vaelStdio.MAX_BYTES;
+  const read = (data: Uint8Array): number | null => {
+    if (data.length === 0) return 0;
+    const target = typeof maxBytes === "number" && maxBytes > 0
+      ? data.subarray(0, maxBytes)
+      : data;
+    const count = input.readSync(target);
+    return count === 0 ? null : count;
+  };
+  stdinValue = {
+    async read(data) {
+      return read(data);
+    },
+    readSync: read,
+    isTerm: () => false,
     close() {},
   };
 }

@@ -585,6 +585,29 @@ else if (globals.Vael) {
         close() { },
     };
 }
+// Native stdin is independent of the output capabilities above. It is borrowed:
+// closing Vael's shared wrapper would affect every importer in this process.
+if (globals.Vael && typeof vaelStdio?.stdin?.readSync === "function") {
+    const input = vaelStdio.stdin;
+    const maxBytes = vaelStdio.MAX_BYTES;
+    const read = (data) => {
+        if (data.length === 0)
+            return 0;
+        const target = typeof maxBytes === "number" && maxBytes > 0
+            ? data.subarray(0, maxBytes)
+            : data;
+        const count = input.readSync(target);
+        return count === 0 ? null : count;
+    };
+    stdinValue = {
+        async read(data) {
+            return read(data);
+        },
+        readSync: read,
+        isTerm: () => false,
+        close() { },
+    };
+}
 /**
  * The standard input stream of the process. The input
  * stream is a reader that can be used to read data for

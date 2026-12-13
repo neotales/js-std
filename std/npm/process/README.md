@@ -21,6 +21,7 @@ backends are listed below.
 | Deno | Full | All exported process APIs use Deno's native process/stdio APIs. OS permissions (notably `--allow-sys` and directory permissions) and platform behavior still apply; `close()` closes Deno's standard handles. |
 | Node.js | Full | Native metadata, cwd/chdir, exit and fd-backed sync/async standard streams. `close()` intentionally leaves host-owned Node streams open. |
 | Bun | Full | Node-compatible process APIs and fd-backed standard streams. `close()` intentionally leaves host-owned streams open. |
+| VaelJS alpha.15/alpha.16 | Partial | Alpha.16 provides native blocking stdin, including in no-Node profiles; alpha.15 reports stdin unavailable. Host-owned streams are not closed by this package. Native command-line data is used when its script position is distinguishable from runtime flags; otherwise args are empty. |
 | QuickJS-ng 0.18.0 | Partial | When `std`/`os` are exposed (`--std` or imported from `qjs:std`/`qjs:os`), args, executable path (`os.exePath`, not script path), pid, cwd/chdir, exit and std FILE streams are available. No ppid; stream async methods are Promise wrappers around blocking FILE I/O. |
 | txiki.js 26.11.0 | Partial | Native args, pid/ppid, cwd/chdir, executable path, exit and WHATWG stdin/stdout/stderr. Stream reads/writes are async only; sync reads/writes throw and `isTerm()` reports false because no terminal query is exposed. Stream close is a no-op. |
 | Chromium | Partial | Empty args/zero IDs, URL-path cwd, no-op chdir, console output and null stdin; no executable path or process exit. |
@@ -202,7 +203,7 @@ if (bytesRead !== null && bytesRead > 0) {
 }
 
 // On hosts with genuinely asynchronous stdin this awaits the host read.
-// In QuickJS-ng, the synchronous FILE read occurs before the promise is returned.
+// In QuickJS-ng and VaelJS, the synchronous read occurs before the promise is returned.
 const asyncBytesRead = await stdin.read(buffer);
 ```
 

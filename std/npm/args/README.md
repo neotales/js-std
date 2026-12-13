@@ -48,6 +48,9 @@ The module README table is the support claim.
 | JerryScript | ✅ | IIFE, ES2020 pass, then console mapped to print |
 
 Load instructions: [runtime documentation](../../../docs/runtime.md).
+On VaelJS, implicit `parse()` arguments use native command-line metadata when
+the script position is distinguishable from runtime flags. Otherwise they
+are empty; pass an explicit argument array when the host cannot supply one.
 
 ## Usage
 

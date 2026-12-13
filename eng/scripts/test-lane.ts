@@ -42,6 +42,7 @@ for (const suite of suites) {
       if (suite.label === "std/process" && lane !== "vaeljs-lite-native") {
         await runVaelStreamCapture(lane);
       }
+      if (suite.label === "std/process") await runVaelInputProbe(lane);
     }
     else if (lane === "node") await spawn("node", [await bundle(suite.entry)]);
     else if (lane === "quickjs") {
@@ -167,6 +168,55 @@ async function spawn(bin: string, args: string[]): Promise<void> {
 type VaelLane = "vaeljs" | "vaeljs-native" | "vaeljs-lite" | "vaeljs-lite-native";
 function vaelProfile(profile: string): { binary: string; compat: boolean } {
   return { binary: profile.startsWith("vaeljs-lite") ? "vjs-lite" : "vjs", compat: profile === "vaeljs" || profile === "vaeljs-lite" };
+}
+
+async function runVaelInputProbe(profile: VaelLane): Promise<void> {
+  const probe = join(buildRoot, "vael-input-probe.ts");
+  writeFileSync(probe, `
+import { stdin, args } from "@neotales/process";
+import { parse } from "@neotales/args";
+import { expand } from "@neotales/env/expand";
+const vael = (globalThis as any).Vael;
+const native = vael.getBuiltInModule("vael:stdio");
+const supported = typeof native?.stdin?.readSync === "function";
+if (supported) {
+  if (JSON.stringify(args) !== JSON.stringify(["--", "--flag", "synthetic"])) throw new Error("arguments mismatch");
+  if (expand("$2", { argsExpansion: true }) !== "synthetic") throw new Error("env arguments mismatch");
+  if (JSON.stringify(parse()._) !== JSON.stringify(["--flag", "synthetic"])) throw new Error("parser arguments mismatch");
+  if (stdin.readSync(new Uint8Array(0)) !== 0) throw new Error("empty read");
+  stdin.close();
+  const first = new Uint8Array([0, 0, 99]);
+  if (stdin.readSync(first.subarray(0, 2)) !== 2 || first[0] !== 120 || first[1] !== 121 || first[2] !== 99) throw new Error("partial read");
+  const large = new Uint8Array(native.MAX_BYTES + 1);
+  if (await stdin.read(large) !== 1 || large[0] !== 122) throw new Error("oversized read");
+  if (stdin.readSync(new Uint8Array(1)) !== null) throw new Error("EOF");
+  native.stdin.close();
+  let rejected = false;
+  try { await stdin.read(new Uint8Array(1)); } catch { rejected = true; }
+  if (!rejected) throw new Error("closed host input did not reject");
+} else {
+  if (args.length !== 0) throw new Error("runtime flags leaked");
+  if (expand("$0", { argsExpansion: true }) !== "" || parse()._.length !== 0) throw new Error("runtime flags leaked in args or env");
+  let failed = false;
+  try { stdin.readSync(new Uint8Array(1)); } catch { failed = true; }
+  if (!failed) throw new Error("unsupported stdin succeeded");
+}
+`);
+  const { binary, compat } = vaelProfile(profile);
+  const executable = Bun.which(binary);
+  if (!executable) throw new Error(`${binary} is not on PATH`);
+  const version = Bun.spawnSync([executable, "--version"]).stdout.toString();
+  const supportsArgs = /alpha\.16\b/.test(version);
+  const flags = compat ? ["--node-globals"] : ["--no-node-compat", "--no-node-globals"];
+  const child = Bun.spawn([executable, "--no-config", "--no-allow-remote", "--no-npm",
+    ...flags, transpileModules(probe), ...(supportsArgs ? ["--", "--flag", "synthetic"] : [])],
+    { cwd: root, stdin: "pipe", stdout: "pipe", stderr: "pipe" });
+  child.stdin.write("xyz");
+  child.stdin.end();
+  const [code] = await Promise.all([
+    exited(child, 10_000), new Response(child.stdout).text(), new Response(child.stderr).text(),
+  ]);
+  if (code !== 0) throw new Error(`Vael input probe failed: exit=${code}`);
 }
 
 async function verifyVaelProfile(profile: VaelLane): Promise<void> {

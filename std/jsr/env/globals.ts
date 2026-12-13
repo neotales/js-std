@@ -108,9 +108,18 @@ export const WINDOWS = globals.Vael
 
 export function getRuntimeArgs(): string[] {
   if (globals.Vael) {
+    const proc = globals.Vael.getBuiltInModule?.call(globals.Vael, "vael:os/proc") as
+      | { current?: () => { cmdline?: unknown } }
+      | undefined;
+    const cmdline = typeof proc?.current === "function" ? proc.current().cmdline : undefined;
+    if (Array.isArray(cmdline) && cmdline.every((item) => typeof item === "string") &&
+      typeof cmdline[1] === "string" && !cmdline[1].startsWith("-")) {
+      return cmdline.slice(2);
+    }
+    if (Array.isArray(cmdline) && typeof cmdline[1] === "string" && cmdline[1].startsWith("-")) return [];
     const runtime = vaelProcess ?? globals.process;
-    if (!runtime) return [];
-    return runtime.argv.slice(2);
+    if (runtime) return runtime.argv.slice(2);
+    return [];
   }
   if (globals.Deno) return globals.Deno.args;
   return globals.process?.argv.slice(2) ?? [];

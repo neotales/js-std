@@ -37,12 +37,24 @@ export interface ParseOptions {
 type RuntimeGlobals = {
   Deno?: { args: string[] };
   process?: { argv: string[] };
+  Vael?: { getBuiltInModule?(specifier: string): unknown };
 };
 
 const globals = globalThis as typeof globalThis & RuntimeGlobals;
 
 function runtimeArgs(): string[] {
   if (globals.Deno) return globals.Deno.args;
+  if (globals.Vael) {
+    const proc = globals.Vael.getBuiltInModule?.call(globals.Vael, "vael:os/proc") as
+      | { current?: () => { cmdline?: unknown } }
+      | undefined;
+    const cmdline = typeof proc?.current === "function" ? proc.current().cmdline : undefined;
+    if (Array.isArray(cmdline) && cmdline.every((item) => typeof item === "string") &&
+      typeof cmdline[1] === "string" && !cmdline[1].startsWith("-")) {
+      return cmdline.slice(2);
+    }
+    if (Array.isArray(cmdline) && typeof cmdline[1] === "string" && cmdline[1].startsWith("-")) return [];
+  }
   return globals.process?.argv.slice(2) ?? [];
 }
 
