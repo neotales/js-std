@@ -1,50 +1,151 @@
 // Fast standalone repository consistency gate; performs no network access.
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-import { cwd } from "node:process";
+// Verifies all 8 public std JSR/npm pairs, license, repository url/dir,
+// publish.exclude completeness, and reports (does not fail on) family
+// version drift between pairs.
+import { isNotFoundError, readTextFileSync, readdirSync, statSync } from "vael:fs";
+import { join } from "vael:path";
 
-const root = cwd();
-const packages = join(root, "std/jsr");
-const failures: string[] = [];
-const packageNames = new Set<string>();
-for (const entry of readdirSync(packages, { withFileTypes: true })) {
-  if (!entry.isDirectory()) continue;
-  const manifestPath = join(packages, entry.name, "deno.json");
-  if (!existsSync(manifestPath)) continue;
-  const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
-    name?: string;
-    version?: string;
-    repository?: { url?: string; directory?: string };
-  };
-  if (!manifest.repository) continue; // private, unpublished test harness member
-  packageNames.add(entry.name);
-  if (manifest.name !== `@neotales/${entry.name}`)
-    failures.push(`${entry.name}: unexpected package name ${manifest.name}`);
-  if (!manifest.version) failures.push(`${entry.name}: missing version`);
-  if (manifest.repository?.url !== "git+https://github.com/neotales/js-std.git")
-    failures.push(`${entry.name}: repository URL must target js-std`);
-  if (manifest.repository?.directory !== `std/jsr/${entry.name}`)
-    failures.push(`${entry.name}: repository directory is incorrect`);
-  const npmPath = join(root, "std/npm", entry.name, "package.json");
-  if (!existsSync(npmPath)) {
-    failures.push(`${entry.name}: missing generated npm twin`);
-    continue;
+const root = join((import.meta as { dirname: string }).dirname, "../..");
+const REPOSITORY_URL = "git+https://github.com/neotales/js-std.git";
+export const PUBLIC_PACKAGES = [
+  "args",
+  "chars",
+  "dotenv",
+  "env",
+  "path",
+  "process",
+  "slices",
+  "strings",
+] as const;
+export const REQUIRED_EXCLUDES = [
+  "**/*.test.ts",
+  "**/*_test.ts",
+  "**/*.test.js",
+  "**/*_test.js",
+  "**/*.test.mjs",
+  "**/*_test.mjs",
+  "**/*.test.cjs",
+  "**/*_test.cjs",
+  "**/*.test.d.ts",
+  "**/*_test.d.ts",
+  "**/*.spec.ts",
+  "**/*_spec.ts",
+  "**/test/run.ts",
+  "**/test/assert.ts",
+  "**/test/main.ts",
+  "ende.json",
+  "ende.jsonc",
+] as const;
+
+export function missingExcludes(exclude: readonly string[] | undefined): string[] {
+  const present = new Set(exclude ?? []);
+  return REQUIRED_EXCLUDES.filter((entry) => !present.has(entry));
+}
+
+function exists(path: string): boolean {
+  try {
+    statSync(path);
+    return true;
+  } catch (error) {
+    if (isNotFoundError(error)) return false;
+    throw error;
   }
-  const twin = JSON.parse(readFileSync(npmPath, "utf8")) as {
-    name?: string;
-    version?: string;
-    repository?: { url?: string; directory?: string };
-  };
-  if (twin.name !== manifest.name) failures.push(`${entry.name}: npm name differs from JSR`);
-  if (twin.version !== manifest.version) failures.push(`${entry.name}: npm version differs from JSR`);
-  if (twin.repository?.url !== "git+https://github.com/neotales/js-std.git")
-    failures.push(`${entry.name}: npm repository URL must target js-std`);
-  if (twin.repository?.directory !== `std/npm/${entry.name}`)
-    failures.push(`${entry.name}: npm repository directory is incorrect`);
 }
-for (const entry of readdirSync(join(root, "std/npm"), { withFileTypes: true })) {
-  if (entry.isDirectory() && !packageNames.has(entry.name))
-    failures.push(`${entry.name}: generated npm twin has no public JSR package`);
+
+interface Manifest {
+  name?: string;
+  version?: string;
+  license?: string;
+  repository?: { url?: string; directory?: string };
+  publish?: false | { exclude?: string[] };
 }
-if (failures.length) throw new Error(failures.join("\n"));
-console.log("package metadata is consistent");
+
+function mainIfRun(): void {
+  if (!(import.meta as { main?: boolean }).main) return;
+  const failures: string[] = [];
+  const versions = new Map<string, string>();
+
+  for (const name of PUBLIC_PACKAGES) {
+    const manifestPath = join(root, "std/jsr", name, "deno.json");
+    if (!exists(manifestPath)) {
+      failures.push(`${name}: missing JSR manifest`);
+      continue;
+    }
+    const manifest = JSON.parse(readTextFileSync(manifestPath)) as Manifest;
+    if (manifest.name !== `@neotales/${name}`) {
+      failures.push(`${name}: unexpected package name ${manifest.name}`);
+    }
+    if (!manifest.version) failures.push(`${name}: missing version`);
+    else versions.set(name, manifest.version);
+    if (manifest.license !== "MIT") {
+      failures.push(`${name}: JSR license must be MIT`);
+    }
+    if (manifest.repository?.url !== REPOSITORY_URL) {
+      failures.push(`${name}: repository URL must target js-std`);
+    }
+    if (manifest.repository?.directory !== `std/jsr/${name}`) {
+      failures.push(`${name}: repository directory is incorrect`);
+    }
+    const exclude = manifest.publish && manifest.publish !== false ? manifest.publish.exclude : undefined;
+    for (const missing of missingExcludes(exclude)) {
+      failures.push(`${name}: publish.exclude is missing ${missing}`);
+    }
+    if (exists(join(root, "std/jsr", name, "deno.lock"))) {
+      if (!new Set(exclude ?? []).has("deno.lock")) {
+        failures.push(`${name}: publish.exclude is missing deno.lock`);
+      }
+    }
+
+    const npmPath = join(root, "std/npm", name, "package.json");
+    if (!exists(npmPath)) {
+      failures.push(`${name}: missing generated npm twin`);
+      continue;
+    }
+    const twin = JSON.parse(readTextFileSync(npmPath)) as Manifest;
+    if (twin.name !== manifest.name) failures.push(`${name}: npm name differs from JSR`);
+    if (twin.version !== manifest.version) failures.push(`${name}: npm version differs from JSR`);
+    if (twin.license !== "MIT") failures.push(`${name}: npm license must be MIT`);
+    if (twin.repository?.url !== REPOSITORY_URL) {
+      failures.push(`${name}: npm repository URL must target js-std`);
+    }
+    if (twin.repository?.directory !== `std/npm/${name}`) {
+      failures.push(`${name}: npm repository directory is incorrect`);
+    }
+  }
+
+  // Private harness members stay unpublished and unversioned, with no twin.
+  for (const name of ["assert", "test"]) {
+    const manifest = JSON.parse(
+      readTextFileSync(join(root, "std/jsr", name, "deno.json")),
+    ) as Manifest;
+    if (manifest.publish !== false) failures.push(`${name}: harness publish must be false`);
+    if (manifest.version !== undefined) failures.push(`${name}: harness must have no version`);
+    if (exists(join(root, "std/npm", name, "package.json"))) {
+      failures.push(`${name}: harness must have no npm twin`);
+    }
+  }
+
+  for (const entry of readdirSync(join(root, "std/npm"))) {
+    if (entry.isDirectory && !(PUBLIC_PACKAGES as readonly string[]).includes(entry.name)) {
+      failures.push(`${entry.name}: generated npm twin has no public JSR package`);
+    }
+  }
+
+  const distinct = [...new Set(versions.values())].sort();
+  if (distinct.length > 1) {
+    console.log(
+      `warning: family version drift (lockstep bump pending): ${[...versions.entries()]
+        .map(([n, v]) => `${n}=${v}`)
+        .join(", ")}`,
+    );
+  } else if (distinct.length === 1) {
+    console.log(`family version: ${distinct[0]}`);
+  }
+
+  if (failures.length) throw new Error(failures.join("\n"));
+  console.log(
+    `package metadata is consistent (${PUBLIC_PACKAGES.length} std JSR/npm pairs)`,
+  );
+}
+
+mainIfRun();

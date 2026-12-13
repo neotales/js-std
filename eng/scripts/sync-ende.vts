@@ -1,11 +1,24 @@
-// Copy each deno.json onto ende.json. --check validates generated copies.
+// Copy each deno.json onto ende.json. --check (or SYNC_ENDE_CHECK=1 /
+// SYNC_ENDE_MODE=check) validates generated copies instead of writing.
 // Ende warns when it falls back to deno.json; symlinks are never accepted.
-import { lstatSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
-import { join, relative } from "node:path";
-import { cwd, env } from "node:process";
+import {
+  isNotFoundError,
+  lstatSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "vael:fs";
+import { join, relative } from "vael:path";
+import { get } from "vael:env";
+import { current } from "vael:os/proc";
 
-const root = cwd();
-const check = env.SYNC_ENDE_CHECK === "1";
+const root = join((import.meta as { dirname: string }).dirname, "../..");
+const args = current().cmdline.slice(2);
+const check =
+  args.includes("--check") ||
+  get("SYNC_ENDE_CHECK") === "1" ||
+  get("SYNC_ENDE_MODE") === "check";
 
 const pairs = [["deno.json", "ende.json"], ["deno.jsonc", "ende.jsonc"]] as const;
 const skip = new Set([".git", ".build", "node_modules", "dist"]);
@@ -17,20 +30,20 @@ for (const dir of directories(root)) {
     const dest = join(dir, destName);
     const sourceStat = stat(source);
     const destStat = stat(dest);
-    if (!sourceStat?.isFile()) {
+    if (!sourceStat?.isFile) {
       if (destStat) {
         if (check) failures.push(`${rel(dest)} has no ${sourceName}`);
-        else unlinkSync(dest);
+        else rmSync(dest);
       }
       continue;
     }
     const bytes = readFileSync(source);
-    if (destStat?.isFile() && !destStat.isSymbolicLink() && same(dest, bytes)) continue;
+    if (destStat?.isFile && !destStat.isSymlink && same(dest, bytes)) continue;
     if (check) {
       failures.push(`${rel(dest)} is not a copy of ${sourceName}`);
       continue;
     }
-    if (destStat) unlinkSync(dest);
+    if (destStat) rmSync(dest);
     writeFileSync(dest, bytes);
     wrote++;
     console.log(rel(dest));
@@ -41,17 +54,28 @@ console.log(check ? "ende.json matches deno.json" : `synced ende.json (${wrote} 
 
 function directories(dir: string): string[] {
   const found = [dir];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (!skip.has(entry.name) && !entry.isSymbolicLink() && entry.isDirectory())
+  for (const entry of readdirSync(dir)) {
+    if (!skip.has(entry.name) && !entry.isSymlink && entry.isDirectory) {
       found.push(...directories(join(dir, entry.name)));
+    }
   }
   return found;
 }
 function stat(path: string) {
-  try { return lstatSync(path); } catch { return null; }
+  try {
+    return lstatSync(path);
+  } catch (error) {
+    if (isNotFoundError(error)) return null;
+    throw error;
+  }
 }
 function same(path: string, bytes: Uint8Array): boolean {
-  const current = readFileSync(path);
-  return current.length === bytes.length && current.every((byte, index) => byte === bytes[index]);
+  const currentBytes = readFileSync(path);
+  return (
+    currentBytes.length === bytes.length &&
+    currentBytes.every((byte, index) => byte === bytes[index])
+  );
 }
-function rel(path: string): string { return relative(root, path).split("\\").join("/"); }
+function rel(path: string): string {
+  return relative(root, path).replaceAll("\\", "/");
+}

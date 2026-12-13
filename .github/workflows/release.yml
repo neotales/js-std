@@ -1,0 +1,256 @@
+name: release
+
+# Publishing is driven by a bare SemVer tag, never by a branch. The tag must
+# equal `v` plus the version in every std JSR/npm manifest.
+#
+# Trusted publishing: the publish job asks npm and JSR for short-lived OIDC
+# tokens. This workflow file (release.yml) and the `production` environment
+# on the publish job ONLY are part of that identity; the test and preflight
+# jobs carry no environment and cannot mint a token. There are no long-lived
+# publish tokens in this repository. See eng/release-preflight.vts.
+
+on:
+  push:
+    tags:
+      - "v[0-9]*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: runtime tests
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install pinned VaelJS (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=v0.0.0-alpha.16
+          archive="vjs-${version}-linux-amd64.tar.gz"
+          base="https://github.com/neotales/vaeljs/releases/download/${version}"
+          curl --fail --location --silent --show-error "${base}/${archive}" -o "$RUNNER_TEMP/${archive}"
+          curl --fail --location --silent --show-error "${base}/SHA256SUMS.txt" -o "$RUNNER_TEMP/SHA256SUMS.txt"
+          (cd "$RUNNER_TEMP" && grep "  ${archive}$" SHA256SUMS.txt | sha256sum --check --strict)
+          mkdir -p "$RUNNER_TEMP/vjs"
+          tar -xzf "$RUNNER_TEMP/${archive}" -C "$RUNNER_TEMP/vjs"
+          echo "$RUNNER_TEMP/vjs" >> "$GITHUB_PATH"
+
+      - name: Install pinned VaelJS Lite (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=v0.0.0-alpha.16
+          archive="vjs-lite-${version}-linux-amd64.tar.gz"
+          base="https://github.com/neotales/vaeljs/releases/download/${version}"
+          curl --fail --location --silent --show-error "${base}/${archive}" -o "$RUNNER_TEMP/${archive}"
+          curl --fail --location --silent --show-error "${base}/SHA256SUMS.txt" -o "$RUNNER_TEMP/SHA256SUMS.txt"
+          (cd "$RUNNER_TEMP" && grep "  ${archive}$" SHA256SUMS.txt | sha256sum --check --strict)
+          mkdir -p "$RUNNER_TEMP/vjs-lite"
+          tar -xzf "$RUNNER_TEMP/${archive}" -C "$RUNNER_TEMP/vjs-lite"
+          echo "$RUNNER_TEMP/vjs-lite" >> "$GITHUB_PATH"
+
+      - name: Set up Bun 1.4.4
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+
+      - name: Set up Node 26.13.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26.13.0
+          package-manager-cache: false
+
+      - name: Set up Deno 2.9.8
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: v2.9.8
+
+      - name: Verify release ref (Linux, tag triggers only)
+        if: runner.os == 'Linux' && startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: vjs eng/release-preflight.vts --check-ref
+
+      - name: Validate VaelJS automation (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          vjs check:ende
+          vjs check:packages
+          vjs check:pins
+
+      - name: Bun test gate
+        shell: bash
+        run: bun run test
+
+      - name: Node portability lane
+        shell: bash
+        run: bun run test:node
+
+      - name: Deno portability lane
+        shell: bash
+        run: bun run test:deno
+
+      - name: VaelJS runtime profile matrix (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          TEST_LANES: vaeljs,vaeljs-native,vaeljs-lite,vaeljs-lite-native
+        run: vjs test:matrix
+
+  preflight:
+    name: release preflight (dry run)
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      plan_json: ${{ steps.plan.outputs.plan_json }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install pinned VaelJS
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=v0.0.0-alpha.16
+          archive="vjs-${version}-linux-amd64.tar.gz"
+          base="https://github.com/neotales/vaeljs/releases/download/${version}"
+          curl --fail --location --silent --show-error "${base}/${archive}" -o "$RUNNER_TEMP/${archive}"
+          curl --fail --location --silent --show-error "${base}/SHA256SUMS.txt" -o "$RUNNER_TEMP/SHA256SUMS.txt"
+          (cd "$RUNNER_TEMP" && grep "  ${archive}$" SHA256SUMS.txt | sha256sum --check --strict)
+          mkdir -p "$RUNNER_TEMP/vjs"
+          tar -xzf "$RUNNER_TEMP/${archive}" -C "$RUNNER_TEMP/vjs"
+          echo "$RUNNER_TEMP/vjs" >> "$GITHUB_PATH"
+
+      - name: Set up Bun 1.4.4
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+
+      - name: Set up Node 26.13.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26.13.0
+          package-manager-cache: false
+
+      - name: Set up Deno 2.9.8
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: v2.9.8
+
+      - name: Set up pinned pnpm
+        shell: bash
+        run: |
+          set -euo pipefail
+          corepack enable
+          corepack prepare pnpm@12.18.0 --activate
+
+      - name: Run release preflight
+        id: plan
+        shell: bash
+        run: |
+          set -euo pipefail
+          vjs eng/release-preflight.vts --preflight --plan-out .build/release-plan.json
+          {
+            echo "plan_json<<JS_STD_RELEASE_PLAN_EOF"
+            cat .build/release-plan.json
+            echo "JS_STD_RELEASE_PLAN_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Generate release notes
+        shell: bash
+        run: vjs eng/release-notes.vts --plan .build/release-plan.json --output .build/release-notes.md
+
+  publish:
+    name: publish to JSR and npm
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      CI: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install pinned VaelJS
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=v0.0.0-alpha.16
+          archive="vjs-${version}-linux-amd64.tar.gz"
+          base="https://github.com/neotales/vaeljs/releases/download/${version}"
+          curl --fail --location --silent --show-error "${base}/${archive}" -o "$RUNNER_TEMP/${archive}"
+          curl --fail --location --silent --show-error "${base}/SHA256SUMS.txt" -o "$RUNNER_TEMP/SHA256SUMS.txt"
+          (cd "$RUNNER_TEMP" && grep "  ${archive}$" SHA256SUMS.txt | sha256sum --check --strict)
+          mkdir -p "$RUNNER_TEMP/vjs"
+          tar -xzf "$RUNNER_TEMP/${archive}" -C "$RUNNER_TEMP/vjs"
+          echo "$RUNNER_TEMP/vjs" >> "$GITHUB_PATH"
+
+      - name: Set up Bun 1.4.4
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+
+      - name: Set up Node 26.13.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26.13.0
+          package-manager-cache: false
+
+      - name: Set up Deno 2.9.8
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: v2.9.8
+
+      - name: Set up pinned pnpm
+        shell: bash
+        run: |
+          set -euo pipefail
+          corepack enable
+          corepack prepare pnpm@12.18.0 --activate
+
+      - name: Restore the preflight plan
+        shell: bash
+        env:
+          PLAN_JSON: ${{ needs.preflight.outputs.plan_json }}
+        run: |
+          set -euo pipefail
+          mkdir -p .build
+          printf '%s' "$PLAN_JSON" > .build/release-plan.json
+
+      - name: Re-verify ref, plan, and publish in topological order
+        shell: bash
+        run: vjs eng/release-preflight.vts --publish --expect-plan .build/release-plan.json

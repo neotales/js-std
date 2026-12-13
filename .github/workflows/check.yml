@@ -1,14 +1,26 @@
 name: check
+
 on:
   push:
+    branches: ["**"]
   pull_request:
+
 permissions:
   contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   checks:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       - name: Install pinned VaelJS
         shell: bash
         run: |
@@ -22,6 +34,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/vjs"
           tar -xzf "$RUNNER_TEMP/${archive}" -C "$RUNNER_TEMP/vjs"
           echo "$RUNNER_TEMP/vjs" >> "$GITHUB_PATH"
+
       - name: Install pinned VaelJS Lite
         shell: bash
         run: |
@@ -35,33 +48,54 @@ jobs:
           mkdir -p "$RUNNER_TEMP/vjs-lite"
           tar -xzf "$RUNNER_TEMP/${archive}" -C "$RUNNER_TEMP/vjs-lite"
           echo "$RUNNER_TEMP/vjs-lite" >> "$GITHUB_PATH"
-      - uses: oven-sh/setup-bun@735343b667d3e6f658f44d0eca948eb6282f2b76 # v2.0.2
+
+      - name: Set up Bun 1.4.4
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+
+      - name: Set up Node 26.13.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26.13.0
           package-manager-cache: false
-      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+
+      - name: Set up Deno 2.9.8
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
         with:
           deno-version: v2.9.8
+
       - name: Validate VaelJS automation
+        shell: bash
         run: |
+          set -euo pipefail
           vjs --version
-          SYNC_ENDE_CHECK=1 vjs eng/scripts/sync-ende.vts
-          vjs eng/scripts/check-packages.vts
+          vjs check:ende
+          vjs check:packages
+          vjs check:pins
+          vjs check:readmes
+
       - name: Bun test gate
-        run: bun run test
+        shell: bash
+        run: vjs test:bun
+
       - name: Focused runtime matrix guard
+        shell: bash
         env:
           TEST_LANES: bun,node
           TEST_PACKAGES: args,chars
-        run: bun run test:matrix
+        run: vjs test:matrix
+
       - name: Node portability lane
-        run: bun run test:node
+        shell: bash
+        run: vjs test:node
+
       - name: VaelJS runtime profile matrix
+        shell: bash
         env:
           TEST_LANES: vaeljs,vaeljs-native,vaeljs-lite,vaeljs-lite-native
-        run: bun run test:matrix
+        run: vjs test:matrix
+
       - name: Deno portability lane
-        run: bun run test:deno
+        shell: bash
+        run: vjs test:deno

@@ -1,0 +1,101 @@
+import assert from "vael:assert";
+import test, { run } from "vael:test";
+import {
+  REQUIRED_EXCLUDES,
+  distTagFor,
+  isBareSemVerTag,
+  isTestPath,
+  missingExcludes,
+  tagVersion,
+  topoOrder,
+} from "./release-preflight.vts";
+
+test("accepts strict bare SemVer tags", () => {
+  for (const tag of ["v0.1.0-alpha.1", "v1.2.3", "v0.0.0-beta.0", "v2.0.0-rc.12"]) {
+    assert.strictEquals(isBareSemVerTag(tag), true, tag);
+  }
+});
+
+test("rejects CalVer, prefixed, and loose tags", () => {
+  for (const tag of [
+    "v2026.08.14-r1",
+    "std/v1.2.3",
+    "1.2.3",
+    "v1.2",
+    "v1.2.3-alpha.0.1",
+    "v1.2.3-next.1",
+    "v01.2.3",
+    "v1.2.3-",
+  ]) {
+    assert.strictEquals(isBareSemVerTag(tag), false, tag);
+  }
+});
+
+test("tagVersion strips the leading v and rejects loose tags", () => {
+  assert.strictEquals(tagVersion("v0.1.0-alpha.1"), "0.1.0-alpha.1");
+  assert.throws(() => tagVersion("v2026.08.14-r1"));
+});
+
+test("dist-tag follows the prerelease channel", () => {
+  assert.strictEquals(distTagFor("0.1.0-alpha.1"), "alpha");
+  assert.strictEquals(distTagFor("1.0.0-beta.2"), "beta");
+  assert.strictEquals(distTagFor("1.0.0-rc.1"), "rc");
+  assert.strictEquals(distTagFor("1.0.0"), "latest");
+});
+
+test("topological order publishes dependencies first", () => {
+  const deps = new Map<string, string[]>([
+    ["dotenv", ["chars", "env", "strings"]],
+    ["env", ["args", "chars", "strings"]],
+    ["args", ["chars", "slices", "strings"]],
+    ["strings", ["chars", "slices"]],
+    ["slices", ["chars"]],
+    ["path", ["chars"]],
+    ["chars", []],
+    ["process", []],
+  ]);
+  const order = topoOrder(deps);
+  assert.strictEquals(order.length, 8);
+  const at = (name: string) => order.indexOf(name);
+  assert.ok(at("chars") < at("slices"));
+  assert.ok(at("slices") < at("strings"));
+  assert.ok(at("strings") < at("args"));
+  assert.ok(at("args") < at("env"));
+  assert.ok(at("env") < at("dotenv"));
+  assert.ok(at("chars") < at("path"));
+});
+
+test("topological order rejects cycles and unknown dependencies", () => {
+  assert.throws(() =>
+    topoOrder(new Map<string, string[]>([
+      ["a", ["b"]],
+      ["b", ["a"]],
+    ])),
+  );
+  assert.throws(() => topoOrder(new Map<string, string[]>([["a", ["missing"]]])));
+});
+
+test("missingExcludes reports absent required entries", () => {
+  assert.strictEquals(missingExcludes([...REQUIRED_EXCLUDES]).length, 0);
+  assert.ok(missingExcludes([]).includes("ende.json"));
+  assert.ok(missingExcludes(undefined).includes("**/*.test.ts"));
+});
+
+test("isTestPath matches test, harness, and lockfile paths", () => {
+  for (const path of [
+    "mod.test.ts",
+    "foo_test.mjs",
+    "x.spec.ts",
+    "test/run.ts",
+    "pkg/test/assert.ts",
+    "ende.json",
+    "ende.jsonc",
+    "deno.lock",
+  ]) {
+    assert.strictEquals(isTestPath(path), true, path);
+  }
+  assert.strictEquals(isTestPath("mod.ts"), false);
+  assert.strictEquals(isTestPath("latest.ts"), false);
+});
+
+if ((import.meta as { main?: boolean }).main) await run();

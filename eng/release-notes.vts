@@ -1,0 +1,178 @@
+// Release notes from first-parent git history (spec section 3.3).
+// Walks HEAD back to the nearest previous bare SemVer tag (skipping
+// historical CalVer/archive tags), or to `archive/pre-family-split` when
+// present, else the repository root. Prints to stdout, or --output <path>;
+// appends to $GITHUB_STEP_SUMMARY when set. Never creates a GitHub Release.
+import { cmd } from "vael:exec";
+import { ensureDirSync, readTextFileSync, writeTextFileSync } from "vael:fs";
+import { dirname, join, resolve } from "vael:path";
+import { get } from "vael:env";
+import { current } from "vael:os/proc";
+import { isBareSemVerTag } from "./release-preflight.vts";
+
+const root = join((import.meta as { dirname: string }).dirname, "..");
+const CONVENTIONAL =
+  /^(feat|fix|perf|refactor|docs|test|build|ci|chore|revert)(\([^)]*\))?(!)?:\s*(.+)$/;
+
+export function sanitizeSubject(text: string): string {
+  return text
+    .replace(/\x1b\[[0-9;]*[A-Za-z]/g, "")
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/\|/g, "\\|")
+    .replace(/</g, "&lt;");
+}
+
+export interface ParsedCommit {
+  subject: string;
+  type: string;
+  breaking: boolean;
+}
+
+export function parseCommit(subject: string, body: string): ParsedCommit {
+  const clean = sanitizeSubject(subject.trim());
+  const match = CONVENTIONAL.exec(clean);
+  const breaking =
+    match?.[3] === "!" || /(^|\n)BREAKING CHANGE:/.test(body);
+  return {
+    subject: match ? (match[4] ?? clean) : clean,
+    type: match?.[1] ?? "other",
+    breaking,
+  };
+}
+
+export function groupCommits(commits: readonly ParsedCommit[]): string {
+  const lines: string[] = [];
+  const breaking = commits.filter((c) => c.breaking);
+  if (breaking.length) {
+    lines.push("## Breaking changes", "");
+    for (const c of breaking) lines.push(`- **${c.type}:** ${c.subject}`);
+    lines.push("");
+  }
+  for (const type of ["feat", "fix", "perf", "refactor", "docs", "test", "build", "ci", "chore", "revert", "other"]) {
+    const group = commits.filter((c) => c.type === type && !c.breaking);
+    if (!group.length) continue;
+    lines.push(`## ${type}`, "");
+    for (const c of group) lines.push(`- ${c.subject}`);
+    lines.push("");
+  }
+  return lines.join("\n");
+}
+
+async function gitText(args: string[], allowFail = false): Promise<string> {
+  const result = await cmd("git", args)
+    .cwd(root)
+    .timeout(120_000)
+    .maxOutputBytes(16_000_000)
+    .output();
+  if (!result.success) {
+    if (allowFail) return "";
+    throw new Error(`git ${args.join(" ")} failed: ${result.errorText().trim()}`);
+  }
+  return result.text().trim();
+}
+
+async function baseline(): Promise<{ ref: string | null; label: string }> {
+  const tags = (await gitText(["tag", "--list", "v*"]))
+    .split("\n")
+    .map((t) => t.trim())
+    .filter((t) => isBareSemVerTag(t));
+  let best: { tag: string; distance: number } | null = null;
+  for (const tag of tags) {
+    const ancestor = await cmd("git", ["merge-base", "--is-ancestor", tag, "HEAD"])
+      .cwd(root)
+      .output();
+    if (!ancestor.success) continue;
+    const count = Number(await gitText(["rev-list", "--count", `${tag}..HEAD`]));
+    if (!best || count < best.distance) best = { tag, distance: count };
+  }
+  if (best) return { ref: best.tag, label: `changes since ${best.tag}` };
+  const archive = await gitText(["rev-parse", "--verify", "-q", "archive/pre-family-split"], true);
+  if (archive) {
+    return { ref: "archive/pre-family-split", label: "changes since archive/pre-family-split (first family release)" };
+  }
+  return { ref: null, label: "full history (first family release, no previous bare SemVer tag)" };
+}
+
+function planTable(planPath: string | undefined): string {
+  if (!planPath) return "";
+  const plan = JSON.parse(readTextFileSync(resolve(planPath))) as {
+    tag?: string | null;
+    packages?: Array<{ name: string; version: string; jsrAction?: string; npmAction?: string }>;
+  };
+  const lines = [
+    "## Package actions",
+    "",
+    "| Package | Version | JSR | npm |",
+    "|---|---|---|---|",
+  ];
+  for (const pkg of plan.packages ?? []) {
+    lines.push(
+      `| ${sanitizeSubject(pkg.name)} | ${pkg.version} | ${pkg.jsrAction ?? ""} | ${pkg.npmAction ?? ""} |`,
+    );
+  }
+  lines.push(
+    "",
+    "_skip-existing_ on JSR means the version exists but its content was not re-verified._",
+    "",
+  );
+  return lines.join("\n");
+}
+
+async function main(): Promise<void> {
+  const argv = current().cmdline.slice(2);
+  let planPath: string | undefined;
+  let outputPath: string | undefined;
+  let allowMissingTag = false;
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i] ?? "";
+    if (arg === "--allow-missing-tag") allowMissingTag = true;
+    else if (arg === "--plan") planPath = argv[++i];
+    else if (arg === "--output") outputPath = argv[++i];
+    else throw new Error(`unexpected argument: ${arg}`);
+  }
+  void allowMissingTag; // No previous tag is a valid first-release state.
+
+  const { ref, label } = await baseline();
+  const range = ref ? `${ref}..HEAD` : "HEAD";
+  const raw = await gitText([
+    "log",
+    "--first-parent",
+    "--format=%s%x00%b%x1e",
+    range,
+  ]);
+  const commits = raw
+    .split("\x1e")
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+    .map((entry) => {
+      const [subject = "", body = ""] = entry.split("\x00");
+      return parseCommit(subject, body);
+    });
+
+  const notes = [
+    "# Release notes",
+    "",
+    `_${label}_`,
+    "",
+    planTable(planPath),
+    groupCommits(commits),
+  ]
+    .filter((section) => section !== "")
+    .join("\n")
+    .trimEnd() + "\n";
+
+  if (outputPath) {
+    const out = resolve(outputPath);
+    ensureDirSync(dirname(out));
+    writeTextFileSync(out, notes);
+    console.log(`wrote ${outputPath}`);
+  } else {
+    console.log(notes);
+  }
+  const summary = get("GITHUB_STEP_SUMMARY");
+  if (summary) {
+    writeTextFileSync(summary, notes, { append: true });
+  }
+}
+
+if ((import.meta as { main?: boolean }).main) await main();

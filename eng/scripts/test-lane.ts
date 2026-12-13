@@ -2,7 +2,7 @@
 // does not leak into Ende. A lane that does not run throws.
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, isAbsolute, join, relative, sep } from "node:path";
 import {
   collectLocalGraph,
   importSpecifiers,
@@ -451,13 +451,9 @@ function chromiumBin(): string | null {
 // build time. The default throwing backend remains and reports unavailable.
 // This is a specialization of the real module, not a substitute entrypoint.
 function noTlaFacadeRegions(): ReadonlyArray<readonly [RegExp, string]> {
-  return [
-    [/\/os\/jsr\/win-registry\/registry\.ts$/, "win-registry-runtime-backend"],
-    [/\/os\/jsr\/is-elevated\/mod\.ts$/, "is-elevated-runtime-backend"],
-    [/\/os\/jsr\/win-cred\/ffi\.ts$/, "win-cred-runtime-backend"],
-    [/\/os\/jsr\/darwin-keychain\/ffi\.ts$/, "darwin-keychain-runtime-backend"],
-    [/\/os\/jsr\/linux-libsecret\/ffi\.ts$/, "linux-libsecret-runtime-backend"],
-  ];
+  // js-std modules have no runtime-backend facade regions; the default
+  // throwing backend remains, so JerryScript lanes report unavailable.
+  return [];
 }
 
 function specializeForNoTla(source: string, name: string): string {
@@ -545,12 +541,6 @@ async function bundleModule(entry: string): Promise<string> {
           if (target == null) throw new Error(`${args.path} is not a workspace export`);
           return { path: target };
         });
-        // FFI backends are not part of the browser load. Leaving them external
-        // keeps node:module and bun:ffi out of the module that does load.
-        build.onResolve({ filter: /ffi_(deno|bun|txiki|node|koffi)\.ts$/ }, () => ({
-          path: "./ffi-unused.js",
-          external: true,
-        }));
       },
     }],
   });
@@ -603,7 +593,8 @@ document.getElementById("out").textContent = lines.join("\\n");
       const url = new URL(request.url);
       const path = url.pathname === "/" ? "/index.html" : url.pathname;
       const target = join(dir, path);
-      if (!target.startsWith(dir) || !existsSync(target)) return new Response("missing", { status: 404 });
+      const rel = relative(dir, target);
+      if (rel.startsWith(`..${sep}`) || rel === ".." || isAbsolute(rel) || !existsSync(target)) return new Response("missing", { status: 404 });
       return new Response(Bun.file(target));
     },
   });

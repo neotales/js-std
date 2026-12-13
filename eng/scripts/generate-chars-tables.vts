@@ -7,24 +7,24 @@
 //   Unicode 15.0.0
 //
 // Usage:
-//   bun eng/scripts/generate-chars-tables.ts            # fetch and write
-//   bun eng/scripts/generate-chars-tables.ts --check    # fail on a diff
-//   bun eng/scripts/generate-chars-tables.ts --source ./tables.go
+//   vjs eng/scripts/generate-chars-tables.vts            # fetch and write
+//   vjs eng/scripts/generate-chars-tables.vts --check    # fail on a diff
+//   vjs eng/scripts/generate-chars-tables.vts --source ./tables.go
 //
 // A newer Go release usually brings a newer Unicode version. Do not point this
 // script at one without deciding that the published package should move to
 // that Unicode version; the version check below makes that deliberate.
 
-import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { readTextFileSync, writeTextFileSync } from "vael:fs";
+import { join } from "vael:path";
+import { current } from "vael:os/proc";
 
 const GO_RELEASE = "go1.24.0";
 const GO_SOURCE_URL = `https://raw.githubusercontent.com/golang/go/${GO_RELEASE}/src/unicode/tables.go`;
 const GO_SOURCE_SHA256 = "80a109e5dd4ed40a85d69ddf95175f647bbd68c577d27eb475cda63790bb2487";
 const UNICODE_VERSION = "15.0.0";
 
-const args = process.argv.slice(2);
+const args = current().cmdline.slice(2);
 const check = args.includes("--check");
 const sourceIndex = args.indexOf("--source");
 const sourcePath = sourceIndex === -1 ? undefined : args[sourceIndex + 1];
@@ -34,8 +34,11 @@ if (sourceIndex !== -1 && sourcePath === undefined) {
 
 const source = sourcePath === undefined
   ? await (await fetch(GO_SOURCE_URL)).text()
-  : readFileSync(sourcePath, "utf8");
-const digest = createHash("sha256").update(source).digest("hex");
+  : readTextFileSync(sourcePath);
+const digestBytes = new Uint8Array(
+  await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(source)),
+);
+const digest = [...digestBytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 if (digest !== GO_SOURCE_SHA256) {
   throw new Error(`unexpected ${GO_RELEASE} tables.go sha256: ${digest}`);
 }
@@ -249,14 +252,14 @@ const outputs = new Map<string, string>([
   ["latin1.ts", latin1File()],
 ]);
 
-const root = join(import.meta.dir, "../..");
+const root = join((import.meta as { dirname: string }).dirname, "../..");
 const tableDir = join(root, "std/jsr/chars/tables");
 let different = 0;
 
 for (const [name, content] of outputs) {
   const path = join(tableDir, name);
-  const current = readFileSync(path, "utf8");
-  if (current === content) {
+  const currentText = readTextFileSync(path);
+  if (currentText === content) {
     console.log(`unchanged ${name}`);
     continue;
   }
@@ -264,7 +267,7 @@ for (const [name, content] of outputs) {
   if (check) {
     console.error(`different ${name}`);
   } else {
-    writeFileSync(path, content);
+    writeTextFileSync(path, content);
     console.log(`wrote ${name}`);
   }
 }

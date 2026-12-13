@@ -1,5 +1,5 @@
 // Generate an npm package from a JSR module with dnt. The JSR tree is the source.
-// Do not hand-edit std/npm or os/npm.
+// Do not hand-edit std/npm.
 
 import { emptyDir, build } from "jsr:@deno/dnt@0.44.0";
 import { walk } from "jsr:@std/fs@1.0.19/walk";
@@ -66,7 +66,6 @@ async function transpile(area: string, name: string): Promise<void> {
         },
         keywords: runtimeKeywords(name),
         dependencies: workspaceDependencies(mappings),
-        optionalDependencies: name === "is-elevated" ? { koffi: "^2.9.0" } : undefined,
       },
       async postBuild() {
         await Deno.copyFile(join(source, "README.md"), join(outDir, "README.md"));
@@ -144,42 +143,28 @@ function runtimeKeywords(name: string): string[] | undefined {
   if (name === "dotenv") return ["dotenv", "env-file", ...portable, "jerryscript"];
   if (name === "path") return ["path", "filesystem", ...portable, "jerryscript"];
   if (name === "process") return ["process", "runtime", ...portable, "jerryscript"];
-  if (name === "is-elevated") return ["is-elevated", "deno", "node", "bun", "ende", "workerd", "txiki"];
-  if (name === "win-registry") return ["win-registry", "windows", "deno", "node", "bun", "txiki", "ffi"];
-  if (name === "win-cred") return ["win-cred", "windows", "credentials", "deno", "node", "bun", "txiki", "ffi"];
-  if (name === "darwin-keychain") return ["darwin-keychain", "macos", "keychain", "deno", "node", "bun", "txiki", "ffi"];
-  if (name === "linux-libsecret") return ["linux-libsecret", "linux", "libsecret", "keyring", "deno", "node", "bun", "txiki", "ffi"];
   return undefined;
 }
 
 async function exportExists(packageName: string, subPath: string): Promise<boolean> {
   const module = packageName.slice("@neotales/".length);
-  for (const area of ["std", "os"]) {
-    try {
-      const json = JSON.parse(await Deno.readTextFile(join(root, area, "jsr", module, "deno.json"))) as {
-        exports?: Record<string, string>;
-      };
-      const key = subPath ? `./${subPath}` : ".";
-      return Boolean(json.exports?.[key]);
-    } catch {
-      // The other area may own it.
-    }
+  try {
+    const json = JSON.parse(await Deno.readTextFile(join(root, "std", "jsr", module, "deno.json"))) as {
+      exports?: Record<string, string>;
+    };
+    const key = subPath ? `./${subPath}` : ".";
+    return Boolean(json.exports?.[key]);
+  } catch {
+    return false;
   }
-  return false;
 }
 
 async function packageVersion(packageName: string): Promise<string> {
   const module = packageName.slice("@neotales/".length);
-  for (const area of ["std", "os"]) {
-    const manifest = join(root, area, "jsr", module, "deno.json");
-    try {
-      const json = JSON.parse(await Deno.readTextFile(manifest)) as { version?: string };
-      if (json.version) return json.version;
-    } catch {
-      // The other area may own it.
-    }
-  }
-  throw new Error(`no version for ${packageName}`);
+  const manifest = join(root, "std", "jsr", module, "deno.json");
+  const json = JSON.parse(await Deno.readTextFile(manifest)) as { version?: string };
+  if (!json.version) throw new Error(`no version for ${packageName}`);
+  return json.version;
 }
 
 async function removeNodeModules(dir: string): Promise<void> {
