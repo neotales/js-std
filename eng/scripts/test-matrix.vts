@@ -20,7 +20,7 @@ const bunExecutable = get("TEST_BUN_BIN") ?? "bun";
 const manifest = JSON.parse(readTextFileSync("package.json")) as { name?: string };
 const area = manifest.name?.match(/^@neotales\/js-(.+)$/)?.[1];
 if (!area || !["std", "os", "crypto"].includes(area)) throw new Error("package.json name must be @neotales/js-std, @neotales/js-os, or @neotales/js-crypto");
-const packageRoot = area === "crypto" ? "jsr" : `${area}/jsr`;
+const packageRoot = "jsr";
 const dirs = [...readdirSync(packageRoot)];
 const discovered: string[] = [];
 for (const entry of dirs) {

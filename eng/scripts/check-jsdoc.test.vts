@@ -5,8 +5,12 @@ import {
   callableViolations,
   collectFunctionBodies,
   collectPackageBodies,
+  documentedThrowTypes,
   exampleImportViolations,
   extractExampleImports,
+  paramName,
+  paramNames,
+  throwTypeViolations,
 } from "./check-jsdoc.vts";
 
 const registry = new Map<string, Map<string, Set<string>>>([
@@ -234,6 +238,100 @@ test("throw analysis reads @throws from JSDoc into the throwing set", () => {
     "}",
   ].join("\n")]]));
   assert.strictEquals(analysis.anyThrowing.has("setValue"), true);
+});
+
+test("paramName/paramNames resolve assign and rest parameter shapes", () => {
+  assert.strictEquals(paramName({ name: "path" }), "path");
+  assert.strictEquals(paramName({ left: { name: "suffix" } }), "suffix");
+  assert.strictEquals(paramName({ arg: { name: "paths" } }), "paths");
+  assert.strictEquals(paramName({ left: { arg: { name: "segments" } } }), "segments");
+  assert.strictEquals(paramName({ arg: { left: { name: "items" } } }), "items");
+  assert.strictEquals(paramName({}), "");
+  assert.strictEquals(
+    JSON.stringify(paramNames([{ name: "a" }, { left: { name: "b" } }, { arg: { name: "rest" } }, {}])),
+    JSON.stringify(["a", "b", "rest"]),
+  );
+  assert.strictEquals(JSON.stringify(paramNames(undefined)), "[]");
+});
+
+test("documentedThrowTypes reads braced tsType, braced doc and leading error words", () => {
+  const types = documentedThrowTypes({
+    doc: "Does a thing.\n",
+    tags: [
+      { kind: "throws", tsType: { repr: "TypeError" }, doc: " when not a number." },
+      { kind: "throws", tsType: { repr: "RangeError" }, doc: " when negative." },
+      { kind: "throws", doc: "{Error} when invalid." },
+      { kind: "throws", doc: "ArgumentRangeError if capacity is less than 0." },
+      { kind: "throws", doc: "When something goes wrong." },
+    ],
+  });
+  assert.strictEquals(JSON.stringify(types), JSON.stringify(["TypeError", "RangeError", "Error", "ArgumentRangeError"]));
+});
+
+test("throwTypeViolations flags phantom and missing @throws types", () => {
+  const phantom = throwTypeViolations("f", ["ArgumentRangeError"], ["RangeError"]);
+  assert.strictEquals(phantom.some((v) => v.includes("@throws {ArgumentRangeError}")), true);
+  assert.strictEquals(phantom.some((v) => v.includes("missing @throws {RangeError}")), true);
+  assert.strictEquals(JSON.stringify(throwTypeViolations("f", ["TypeError", "RangeError"], ["RangeError", "TypeError"])), "[]");
+  // Untyped @throws or no locally-collected throw types make no falsifiable claim.
+  assert.strictEquals(JSON.stringify(throwTypeViolations("f", [], ["TypeError"])), "[]");
+  assert.strictEquals(JSON.stringify(throwTypeViolations("f", ["TypeError"], [])), "[]");
+});
+
+test("callableViolations cross-checks @throws types against actual throw types", () => {
+  const mismatch = callableViolations({
+    name: "at",
+    params: ["index"],
+    nonVoidReturn: true,
+    throws: true,
+    throwTypes: ["TypeError", "RangeError"],
+    jsDoc: {
+      doc: "Returns the node.\n",
+      tags: [
+        { kind: "param", name: "index", doc: "Zero-based index." },
+        { kind: "return", doc: "The node." },
+        { kind: "throws", tsType: { repr: "TypeError" }, doc: " when index is not a number." },
+        { kind: "example", doc: "```ts\nconst x = 1;\n```" },
+      ],
+    },
+  });
+  assert.strictEquals(mismatch.some((v) => v.includes("missing @throws {RangeError}")), true);
+  const okViolations = callableViolations({
+    name: "at",
+    params: ["index"],
+    nonVoidReturn: true,
+    throws: true,
+    throwTypes: ["TypeError", "RangeError"],
+    jsDoc: {
+      doc: "Returns the node.\n",
+      tags: [
+        { kind: "param", name: "index", doc: "Zero-based index." },
+        { kind: "return", doc: "The node." },
+        { kind: "throws", tsType: { repr: "TypeError" }, doc: " when index is not a number." },
+        { kind: "throws", tsType: { repr: "RangeError" }, doc: " when index is negative." },
+        { kind: "example", doc: "```ts\nconst x = 1;\n```" },
+      ],
+    },
+  });
+  assert.strictEquals(JSON.stringify(okViolations), "[]");
+});
+
+test("throw analysis collects and propagates explicit throw types", () => {
+  const analysis = collectPackageBodies(new Map([["core.ts", [
+    "function validatePart(name: string, value: string): void {",
+    "  if (!value) throw new RangeError('empty');",
+    "}",
+    "export function at(index: number): number {",
+    "  if (typeof index !== 'number') throw new TypeError('not a number');",
+    "  validatePart('index', String(index));",
+    "  return index;",
+    "}",
+  ].join("\n")]]));
+  assert.strictEquals(JSON.stringify(analysis.anyThrowTypes.get("validatePart")), JSON.stringify(new Set(["RangeError"])));
+  assert.strictEquals(
+    JSON.stringify([...(analysis.anyThrowTypes.get("at") ?? [])].sort()),
+    JSON.stringify(["RangeError", "TypeError"]),
+  );
 });
 
 if ((import.meta as { main?: boolean }).main) await run();

@@ -13,31 +13,31 @@ publishes only if all 8 public packages agree:
 
 | Package | JSR manifest | npm twin |
 | --- | --- | --- |
-| `@neotales/chars` | `std/jsr/chars/deno.json` | `std/npm/chars/package.json` |
-| `@neotales/slices` | `std/jsr/slices/deno.json` | `std/npm/slices/package.json` |
-| `@neotales/strings` | `std/jsr/strings/deno.json` | `std/npm/strings/package.json` |
-| `@neotales/args` | `std/jsr/args/deno.json` | `std/npm/args/package.json` |
-| `@neotales/env` | `std/jsr/env/deno.json` | `std/npm/env/package.json` |
-| `@neotales/dotenv` | `std/jsr/dotenv/deno.json` | `std/npm/dotenv/package.json` |
-| `@neotales/path` | `std/jsr/path/deno.json` | `std/npm/path/package.json` |
-| `@neotales/process` | `std/jsr/process/deno.json` | `std/npm/process/package.json` |
+| `@neotales/chars` | `jsr/chars/deno.json` | `npm/chars/package.json` |
+| `@neotales/slices` | `jsr/slices/deno.json` | `npm/slices/package.json` |
+| `@neotales/strings` | `jsr/strings/deno.json` | `npm/strings/package.json` |
+| `@neotales/args` | `jsr/args/deno.json` | `npm/args/package.json` |
+| `@neotales/env` | `jsr/env/deno.json` | `npm/env/package.json` |
+| `@neotales/dotenv` | `jsr/dotenv/deno.json` | `npm/dotenv/package.json` |
+| `@neotales/path` | `jsr/path/deno.json` | `npm/path/package.json` |
+| `@neotales/process` | `jsr/process/deno.json` | `npm/process/package.json` |
 
 Each family release is lockstep: every `deno.json` `version`, its synced
 `ende.json` copy, and its generated npm `package.json` must be byte-for-byte
 identical to the tag with the `v` stripped. The private harness packages
-`@neotales/assert` and `@neotales/test` (`std/jsr/{assert,test}`) stay
+`@neotales/assert` and `@neotales/test` (`jsr/{assert,test}`) stay
 unversioned with `"publish": false` and are never published.
 
 To bump:
 
 ```sh
-# edit std/jsr/<pkg>/deno.json version fields (all 8 public packages)
+# edit jsr/<pkg>/deno.json version fields (all 8 public packages)
 vjs sync:ende      # regenerate ende.json copies
-vjs transpile      # regenerate std/npm/* twins
+vjs transpile      # regenerate npm/* twins
 vjs check:ende && vjs check:packages
 ```
 
-Never edit `ende.json` or `std/npm/*` by hand; regenerate them.
+Never edit `ende.json` or `npm/*` by hand; regenerate them.
 
 ## Pre-tag local gate
 
@@ -209,7 +209,7 @@ content can never be replaced, so the next version is the fix.
 | `preflight`: tag is not a bare SemVer tag | Tag does not match `^vX.Y.Z[-(alpha\|beta\|rc).N]$` (CalVer `v2026.*`, area-prefixed, lightweight). Delete it, re-tag annotated and bare. |
 | `preflight`: `refs/tags/<tag>` is a commit, not a tag | Lightweight tag. `git tag -d <tag>`, re-create with `git tag -a <tag> -m '<tag>'`. |
 | `preflight`: manifest version ≠ tag | A `deno.json` / `ende.json` / `package.json` version differs from the tag. Bump all 8, `vjs sync:ende`, `vjs transpile`, commit, re-tag. |
-| `preflight`: `workspace:` remains in packed tarball | A hand-edited or stale npm twin. Regenerate with `vjs transpile`; never publish `std/npm/*` from a hand edit. |
+| `preflight`: `workspace:` remains in packed tarball | A hand-edited or stale npm twin. Regenerate with `vjs transpile`; never publish `npm/*` from a hand edit. |
 | `preflight`: `deno publish --dry-run` lists a test/`ende.json`/`deno.lock` file | `publish.exclude` in that `deno.json` is incomplete. Fix the manifest, `vjs sync:ende`, re-check. |
 | `preflight`: already exists on npm with different content | That version was published with different bytes. It cannot be overwritten — bump the version and release again. |
 | `preflight`: registry/network error (fail closed) | Malformed or 5xx response from npm/JSR. Nothing published; retry when the registry answers cleanly. |

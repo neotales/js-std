@@ -2,7 +2,7 @@
 // Verifies all 8 public std JSR/npm pairs, license, repository url/dir,
 // publish.exclude completeness, and reports (does not fail on) family
 // version drift between pairs. Also statically rejects `vael:*` imports in
-// std/jsr sources so `deno publish` compatibility is gated before release.
+// jsr sources so `deno publish` compatibility is gated before release.
 import { isNotFoundError, readTextFileSync, readdirSync, statSync } from "vael:fs";
 import { join, relative } from "vael:path";
 
@@ -342,7 +342,7 @@ function checkRuntimeIsolation(name: string, manifest: Manifest, failures: strin
   if (!hasVael) return;
   const hasRuntimeCondition: boolean = RUNTIME_SUBPATHS
     .every((runtime) => typeof jsrExports[`./${runtime}`] === "string");
-  const pkgDir: string = join(root, "std/jsr", name);
+  const pkgDir: string = join(root, "jsr", name);
   const files: Map<string, string> = new Map();
   collectPackageFiles(pkgDir, "", files);
   const entryFiles: string[] = Object.values(jsrExports)
@@ -368,12 +368,12 @@ function checkRuntimeIsolation(name: string, manifest: Manifest, failures: strin
       failures.push(`${name}: ${violation}`);
     }
   }
-  const npmPkgPath: string = join(root, "std/npm", name, "package.json");
+  const npmPkgPath: string = join(root, "npm", name, "package.json");
   if (exists(npmPkgPath)) {
     const twin: { exports?: Record<string, unknown> } = JSON.parse(readTextFileSync(npmPkgPath)) as {
       exports?: Record<string, unknown>;
     };
-    const npmDir: string = join(root, "std/npm", name);
+    const npmDir: string = join(root, "npm", name);
     const existsInNpm = (relativePath: string): boolean =>
       exists(join(npmDir, relativePath.replace(/^\.\//, "")));
     for (const violation of conditionalExportsViolations(twin.exports?.["."], existsInNpm)) {
@@ -391,7 +391,7 @@ function mainIfRun(): void {
   const versions = new Map<string, string>();
 
   for (const name of PUBLIC_PACKAGES) {
-    const manifestPath = join(root, "std/jsr", name, "deno.json");
+    const manifestPath = join(root, "jsr", name, "deno.json");
     if (!exists(manifestPath)) {
       failures.push(`${name}: missing JSR manifest`);
       continue;
@@ -408,20 +408,20 @@ function mainIfRun(): void {
     if (manifest.repository?.url !== REPOSITORY_URL) {
       failures.push(`${name}: repository URL must target js-std`);
     }
-    if (manifest.repository?.directory !== `std/jsr/${name}`) {
+    if (manifest.repository?.directory !== `jsr/${name}`) {
       failures.push(`${name}: repository directory is incorrect`);
     }
     const exclude = manifest.publish && manifest.publish !== false ? manifest.publish.exclude : undefined;
     for (const missing of missingExcludes(exclude)) {
       failures.push(`${name}: publish.exclude is missing ${missing}`);
     }
-    if (exists(join(root, "std/jsr", name, "deno.lock"))) {
+    if (exists(join(root, "jsr", name, "deno.lock"))) {
       if (!new Set(exclude ?? []).has("deno.lock")) {
         failures.push(`${name}: publish.exclude is missing deno.lock`);
       }
     }
 
-    const npmPath = join(root, "std/npm", name, "package.json");
+    const npmPath = join(root, "npm", name, "package.json");
     if (!exists(npmPath)) {
       failures.push(`${name}: missing generated npm twin`);
       continue;
@@ -433,7 +433,7 @@ function mainIfRun(): void {
     if (twin.repository?.url !== REPOSITORY_URL) {
       failures.push(`${name}: npm repository URL must target js-std`);
     }
-    if (twin.repository?.directory !== `std/npm/${name}`) {
+    if (twin.repository?.directory !== `npm/${name}`) {
       failures.push(`${name}: npm repository directory is incorrect`);
     }
     checkRuntimeIsolation(name, manifest, failures);
@@ -442,23 +442,23 @@ function mainIfRun(): void {
   // Private harness members stay unpublished and unversioned, with no twin.
   for (const name of ["assert", "test"]) {
     const manifest = JSON.parse(
-      readTextFileSync(join(root, "std/jsr", name, "deno.json")),
+      readTextFileSync(join(root, "jsr", name, "deno.json")),
     ) as Manifest;
     if (manifest.publish !== false) failures.push(`${name}: harness publish must be false`);
     if (manifest.version !== undefined) failures.push(`${name}: harness must have no version`);
-    if (exists(join(root, "std/npm", name, "package.json"))) {
+    if (exists(join(root, "npm", name, "package.json"))) {
       failures.push(`${name}: harness must have no npm twin`);
     }
   }
 
-  for (const entry of readdirSync(join(root, "std/npm"))) {
+  for (const entry of readdirSync(join(root, "npm"))) {
     if (entry.isDirectory && !(PUBLIC_PACKAGES as readonly string[]).includes(entry.name)) {
       failures.push(`${entry.name}: generated npm twin has no public JSR package`);
     }
   }
 
   const staticImports: string[] = [];
-  scanStaticVaelImports(join(root, "std/jsr"), staticImports);
+  scanStaticVaelImports(join(root, "jsr"), staticImports);
   for (const path of staticImports) {
     failures.push(`${path}: static vael: import is not deno publish compatible`);
   }

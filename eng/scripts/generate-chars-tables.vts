@@ -253,7 +253,7 @@ const outputs = new Map<string, string>([
 ]);
 
 const root = join((import.meta as { dirname: string }).dirname, "../..");
-const tableDir = join(root, "std/jsr/chars/tables");
+const tableDir = join(root, "jsr/chars/tables");
 let different = 0;
 
 for (const [name, content] of outputs) {

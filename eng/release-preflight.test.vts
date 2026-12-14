@@ -107,12 +107,12 @@ test("comparePlan enforces TOCTOU: identical plans and publish->skip pass", () =
     packages: [
       {
         name: "@neotales/chars", short: "chars", version: "0.1.0-alpha.1",
-        jsrDir: "std/jsr/chars", npmDir: "std/npm/chars",
+        jsrDir: "jsr/chars", npmDir: "npm/chars",
         jsrAction: "publish", npmAction: "publish", integrity: "sha512-aaa",
       },
       {
         name: "@neotales/args", short: "args", version: "0.1.0-alpha.1",
-        jsrDir: "std/jsr/args", npmDir: "std/npm/args",
+        jsrDir: "jsr/args", npmDir: "npm/args",
         jsrAction: "skip-existing", npmAction: "verified-skip", integrity: "sha512-bbb",
       },
     ],
@@ -135,7 +135,7 @@ test("comparePlan fails closed on identity and reverse drift (integrity is per-j
     packages: [
       {
         name: "@neotales/chars", short: "chars", version: "0.1.0-alpha.1",
-        jsrDir: "std/jsr/chars", npmDir: "std/npm/chars",
+        jsrDir: "jsr/chars", npmDir: "npm/chars",
         jsrAction: "publish", npmAction: "publish", integrity: "sha512-aaa",
       },
     ],
@@ -151,8 +151,8 @@ test("comparePlan fails closed on identity and reverse drift (integrity is per-j
   const mutations: Array<(p: typeof base) => void> = [
     (p) => { p.packages[0]!.name = "@neotales/other"; },
     (p) => { p.packages[0]!.version = "0.1.0-alpha.2"; },
-    (p) => { p.packages[0]!.jsrDir = "std/jsr/other"; },
-    (p) => { p.packages[0]!.npmDir = "std/npm/other"; },
+    (p) => { p.packages[0]!.jsrDir = "jsr/other"; },
+    (p) => { p.packages[0]!.npmDir = "npm/other"; },
     (p) => { p.tag = "v0.1.0-alpha.2"; p.version = "0.1.0-alpha.2"; },
     // skip -> publish (version disappeared) must fail closed, not republish.
     (p) => { p.packages[0]!.jsrAction = "skip-existing"; },

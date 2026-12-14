@@ -37,18 +37,18 @@ function requireBrowser(t, lane) {
 
 function fixture() {
   const dir = mkdtempSync(join(tmpdir(), "js-lib-browser-"));
-  writeFileSync(join(dir, "deno.json"), JSON.stringify({ workspace: ["./std/jsr/*"] }));
+  writeFileSync(join(dir, "deno.json"), JSON.stringify({ workspace: ["./jsr/*"] }));
   for (const name of ["test", "assert"]) {
-    const moduleDir = join(dir, "std/jsr", name);
+    const moduleDir = join(dir, "jsr", name);
     mkdirSync(moduleDir, { recursive: true });
     writeFileSync(join(moduleDir, "deno.json"), JSON.stringify({ name: `@neotales/${name}`, exports: { ".": "./mod.ts" } }));
-    writeFileSync(join(moduleDir, "mod.ts"), readFileSync(join(root, `std/jsr/${name}/mod.ts`), "utf8"));
+    writeFileSync(join(moduleDir, "mod.ts"), readFileSync(join(root, `jsr/${name}/mod.ts`), "utf8"));
   }
   return dir;
 }
 
 function moduleAt(dir, name, source) {
-  const moduleDir = join(dir, "std/jsr", name);
+  const moduleDir = join(dir, "jsr", name);
   mkdirSync(moduleDir, { recursive: true });
   writeFileSync(join(moduleDir, "deno.json"), JSON.stringify({ name: `@neotales/${name}`, exports: "./mod.ts" }));
   writeFileSync(join(moduleDir, "mod.ts"), "export {};\n");

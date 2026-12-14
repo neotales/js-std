@@ -6,11 +6,11 @@
 // error (after reports are written) when a requested runtime fails.
 //
 // Why the materialised tree: eng/bench-core.ts imports the shipped npm
-// twins at std/npm/<pkg>/esm/mod.js, whose internal cross-package
+// twins at npm/<pkg>/esm/mod.js, whose internal cross-package
 // imports are bare `@neotales/*` specifiers. From an unpublished
 // checkout none of the five runtimes resolve those (verified on
 // vjs/vjs-lite/bun/node/deno), so — exactly like test-lane.ts's
-// transpileModules — this script copies std/npm into .build/bench,
+// transpileModules — this script copies npm into .build/bench,
 // rewriting bare specifiers to relative paths via each package's
 // exports map, and runs the copied bench-core.ts there. Every runtime
 // benchmarks the identical shipped ESM code.
@@ -80,7 +80,7 @@ ensureDirSync(benchRoot);
 /** Bare specifier -> bench-root-relative ESM file, from package exports. */
 const exportMap = new Map<string, string>();
 for (const pkg of packages) {
-  const manifest = JSON.parse(readTextFileSync(join(root, "std", "npm", pkg, "package.json"))) as {
+  const manifest = JSON.parse(readTextFileSync(join(root, "npm", pkg, "package.json"))) as {
     exports?: Record<string, unknown>;
   };
   for (const [subpath, target] of Object.entries(manifest.exports ?? {})) {
@@ -92,7 +92,7 @@ for (const pkg of packages) {
     }
     if (typeof file !== "string") continue;
     const spec = subpath === "." ? `@neotales/${pkg}` : `@neotales/${pkg}${subpath.slice(1)}`;
-    exportMap.set(spec, `std/npm/${pkg}/${file.replace(/^\.\//, "")}`);
+    exportMap.set(spec, `npm/${pkg}/${file.replace(/^\.\//, "")}`);
   }
 }
 
@@ -134,7 +134,7 @@ function copyTree(sourceDir: string, destDir: string, relDir: string): void {
 }
 
 for (const pkg of packages) {
-  copyTree(join(root, "std", "npm", pkg, "esm"), join(benchRoot, "std", "npm", pkg, "esm"), `std/npm/${pkg}/esm`);
+  copyTree(join(root, "npm", pkg, "esm"), join(benchRoot, "npm", pkg, "esm"), `npm/${pkg}/esm`);
 }
 ensureDirSync(join(benchRoot, "eng"));
 writeTextFileSync(

@@ -1,6 +1,6 @@
 # neotales/js-std
 
-Standalone extraction of the `std/` area from `neotales/js-lib`. Source packages are in `std/jsr`, generated npm twins in `std/npm`; keep all package names and versions stable. The private test harness is not publishable.
+Standalone extraction of the `std/` area from `neotales/js-lib`. Source packages are in `jsr`, generated npm twins in `npm`; keep all package names and versions stable. The private test harness is not publishable.
 
 Install VaelJS from [vaeljs.com](https://vaeljs.com) (CI pins `0.0.0-alpha.16`); `vjs` must be on `PATH`. Run `vjs tasks` to list automation tasks (defined in `vael.jsonc`) and `vjs check` as the main gate — it runs manifest/ende/package/pin/readme checks, typecheck, and the Bun/Node/Deno/async/VaelJS (compat, native, Lite, Lite-native) runtime lanes. Focused tests use `bun run test -- std/<package>` (legacy harness) or the `test:<lane>` tasks. `vjs sync:ende` regenerates Ende manifests; `vjs check:ende` validates them; do not edit generated `ende.json` files directly. `vjs check:packages` verifies standalone package metadata. `vjs transpile` regenerates npm twins; do not hand-edit generated output.
 

@@ -1,6 +1,0 @@
-{
-  "workspace": [
-    "./jsr/*"
-  ],
-  "nodeModulesDir": "auto"
-}

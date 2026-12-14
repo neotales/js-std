@@ -6,7 +6,7 @@ import { join } from "vael:path";
 const root = join((import.meta as { dirname: string }).dirname, "../..");
 
 test("publishable std module READMEs use vertical runtime tables", () => {
-  const base = join(root, "std/jsr");
+  const base = join(root, "jsr");
   for (const entry of readdirSync(base)) {
     if (!entry.isDirectory) continue;
     const dir = join(base, entry.name);

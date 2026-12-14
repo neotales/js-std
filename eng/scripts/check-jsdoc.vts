@@ -1,6 +1,6 @@
 // Static JSDoc completeness gate for the eight public std packages.
 //
-// For every package under `std/jsr` this gate:
+// For every package under `jsr` this gate:
 //   1. runs `deno doc --lint` over every exported entrypoint listed in the
 //      package `deno.json` and fails on a non-zero exit;
 //   2. runs `deno doc --json` per entrypoint and inspects every exported
@@ -43,6 +43,7 @@ export interface JsDocTag {
   kind: string;
   name?: string;
   doc?: string;
+  tsType?: { repr?: string };
 }
 
 export interface JsDocLike {
@@ -77,6 +78,57 @@ export function hasThrowsTag(jsDoc: JsDocLike | undefined): boolean {
   return (jsDoc?.tags ?? []).some((tag) => tag.kind === "throws" || tag.kind === "throw");
 }
 
+/** Error type names documented by `@throws {Type}` tags (braced, `tsType`, or a leading `*Error` word). */
+export function documentedThrowTypes(jsDoc: JsDocLike | undefined): string[] {
+  const types: string[] = [];
+  const add = (raw: string) => {
+    for (const part of raw.split("|")) {
+      const name = part.trim().replace(/\{([^}]+)\}.*$/, "$1").trim();
+      if (name !== "" && !types.includes(name)) types.push(name);
+    }
+  };
+  for (const tag of jsDoc?.tags ?? []) {
+    if (tag.kind !== "throws" && tag.kind !== "throw") continue;
+    const repr = tag.tsType?.repr?.trim();
+    if (repr) { add(repr); continue; }
+    const doc = tag.doc ?? "";
+    const braced = doc.match(/^\s*\{([^}]+)\}/);
+    if (braced) { add(braced[1]!); continue; }
+    if (tag.name && /^[A-Z]/.test(tag.name)) { add(tag.name); continue; }
+    const leading = doc.match(/^\s*([A-Z][A-Za-z0-9_]*Error)\b/);
+    if (leading) add(leading[1]!);
+  }
+  return types;
+}
+
+/**
+ * Cross-checks documented `@throws {Type}` names against explicit
+ * `throw new <Type>` types collected from the callable (and propagated
+ * helpers). Only enforced when both sets are non-empty: a callable whose
+ * throws are only reachable through cross-package callees has no local
+ * throw types to compare against, and an untyped `@throws` makes no
+ * type claim to falsify.
+ */
+export function throwTypeViolations(
+  name: string,
+  documented: readonly string[],
+  actual: readonly string[],
+): string[] {
+  if (documented.length === 0 || actual.length === 0) return [];
+  const violations: string[] = [];
+  for (const type of documented) {
+    if (!actual.includes(type)) {
+      violations.push(`${name}: @throws {${type}} does not match any thrown type (${actual.join(", ")})`);
+    }
+  }
+  for (const type of actual) {
+    if (!documented.includes(type)) {
+      violations.push(`${name}: missing @throws {${type}} for thrown ${type}`);
+    }
+  }
+  return violations;
+}
+
 export function exampleDocs(jsDoc: JsDocLike | undefined): string[] {
   return (jsDoc?.tags ?? [])
     .filter((tag) => tag.kind === "example")
@@ -93,6 +145,8 @@ export interface CallableInfo {
   jsDoc: JsDocLike | undefined;
   /** Whether the implementation is known to throw. */
   throws: boolean;
+  /** Explicit `throw new <Type>` types in the callable/propagated helpers, when known. */
+  throwTypes?: readonly string[];
 }
 
 /** Returns one violation string per missing JSDoc element (empty when complete). */
@@ -107,6 +161,9 @@ export function callableViolations(info: CallableInfo): string[] {
   }
   if (info.throws && !hasThrowsTag(info.jsDoc)) {
     violations.push(`${info.name}: missing @throws`);
+  }
+  if (info.throwTypes !== undefined) {
+    violations.push(...throwTypeViolations(info.name, documentedThrowTypes(info.jsDoc), info.throwTypes));
   }
   const examples = exampleDocs(info.jsDoc);
   if (examples.length === 0) {
@@ -194,6 +251,8 @@ export interface FunctionBody {
   kind: "function" | "method";
   file: string;
   directThrow: boolean;
+  /** Explicit `throw new <Type>` types in this body (before propagation). */
+  throwTypes: string[];
   callees: Set<string>;
 }
 
@@ -358,7 +417,11 @@ function recordBody(
     if (receiver === undefined) callees.add(callee);
     else if (receiver === "this") callees.add(`this:${callee}`);
   }
-  bodies.push({ name, kind, file, directThrow: /\bthrow\b/.test(bodyText), callees });
+  const throwTypes: string[] = [];
+  for (const match of bodyText.matchAll(/\bthrow\s+new\s+([A-Za-z_$][\w$]*)/g)) {
+    if (!throwTypes.includes(match[1]!)) throwTypes.push(match[1]!);
+  }
+  bodies.push({ name, kind, file, directThrow: /\bthrow\b/.test(bodyText), throwTypes, callees });
 }
 
 /** Collects every named function/method body (with a `{...}` body) in a source file. */
@@ -443,23 +506,27 @@ export interface ThrowAnalysis {
   bodies: FunctionBody[];
   /** Per-body throw flags aligned with `bodies` (after fixpoint + overrides). */
   bodyThrows: boolean[];
+  /** Per-body propagated `throw new <Type>` types aligned with `bodies`. */
+  bodyThrowTypes: string[][];
   /** Names explicitly documented as not throwing. */
   nonThrowing: Set<string>;
   /** Names with at least one throwing body (transitively, via same-named callees). */
   anyThrowing: Set<string>;
   /** Names where every collected body throws (used for interface methods). */
   allThrowing: Set<string>;
+  /** Per-name union of propagated throw types over all bodies with that name. */
+  anyThrowTypes: Map<string, Set<string>>;
 }
 
 /** Fixpoint throw propagation over same-named callees across all bodies. */
 export function analyzeThrows(bodies: FunctionBody[], extraThrowingNames: Iterable<string>, nonThrowingNames: Iterable<string> = []): ThrowAnalysis {
   const nonThrowing = new Set(nonThrowingNames);
   const throws = bodies.map((body) => body.directThrow);
+  const bodyThrowTypes: Set<string>[] = bodies.map((body) => new Set(body.throwTypes ?? []));
   let changed = true;
   while (changed) {
     changed = false;
     for (let i = 0; i < bodies.length; i++) {
-      if (throws[i]) continue;
       for (const callee of bodies[i]!.callees) {
         // Bare callees propagate through `function` bodies; `this:name`
         // callees propagate through same-named `method` bodies (e.g.
@@ -467,10 +534,13 @@ export function analyzeThrows(bodies: FunctionBody[], extraThrowingNames: Iterab
         // objects were dropped at capture time.
         const isThisCall = callee.startsWith("this:");
         const targetName = isThisCall ? callee.slice(5) : callee;
-        if (bodies.some((body, j) => body.name === targetName && throws[j] && (isThisCall ? body.kind === "method" : body.kind === "function"))) {
-          throws[i] = true;
-          changed = true;
-          break;
+        for (let j = 0; j < bodies.length; j++) {
+          if (bodies[j]!.name !== targetName || !throws[j]) continue;
+          if (isThisCall ? bodies[j]!.kind !== "method" : bodies[j]!.kind !== "function") continue;
+          if (!throws[i]) { throws[i] = true; changed = true; }
+          for (const type of bodyThrowTypes[j]!) {
+            if (!bodyThrowTypes[i]!.has(type)) { bodyThrowTypes[i]!.add(type); changed = true; }
+          }
         }
       }
     }
@@ -478,7 +548,11 @@ export function analyzeThrows(bodies: FunctionBody[], extraThrowingNames: Iterab
   // Explicit non-throwing declarations override propagation (a guarded
   // wrapper whose validation makes a throwing callee unreachable).
   bodies.forEach((body, i) => {
-    if (!body.directThrow && nonThrowing.has(body.name)) throws[i] = false;
+    if (!body.directThrow && nonThrowing.has(body.name)) {
+      throws[i] = false;
+      bodyThrowTypes[i] = new Set(body.throwTypes ?? []);
+      if (!body.directThrow) bodyThrowTypes[i]!.clear();
+    }
   });
   const anyThrowing = new Set<string>(extraThrowingNames);
   // An explicit "does not throw" JSDoc assertion (for a guarded wrapper
@@ -504,7 +578,25 @@ export function analyzeThrows(bodies: FunctionBody[], extraThrowingNames: Iterab
       anyThrowing.delete(name);
     }
   }
-  return { bodies, bodyThrows: throws, nonThrowing, anyThrowing, allThrowing };
+  const anyThrowTypes = new Map<string, Set<string>>();
+  bodies.forEach((body, i) => {
+    if (bodyThrowTypes[i]!.size === 0) return;
+    const set = anyThrowTypes.get(body.name) ?? new Set<string>();
+    for (const type of bodyThrowTypes[i]!) set.add(type);
+    anyThrowTypes.set(body.name, set);
+  });
+  for (const name of nonThrowing) {
+    if (!bodies.some((body) => body.name === name && body.directThrow)) anyThrowTypes.delete(name);
+  }
+  return {
+    bodies,
+    bodyThrows: throws,
+    bodyThrowTypes: bodyThrowTypes.map((set) => [...set]),
+    nonThrowing,
+    anyThrowing,
+    allThrowing,
+    anyThrowTypes,
+  };
 }
 
 export function collectPackageBodies(files: ReadonlyMap<string, string>): ThrowAnalysis {
@@ -524,7 +616,7 @@ export function collectPackageBodies(files: ReadonlyMap<string, string>): ThrowA
 // ---------------------------------------------------------------------------
 
 interface DocLocation { filename: string; line: number; byteIndex: number }
-interface DocParam { name?: string; left?: DocParam; arg?: DocParam }
+export interface DocParam { name?: string; left?: DocParam; arg?: DocParam }
 interface DocTsType { kind?: string; repr?: string; params?: DocParam[]; returnType?: DocTsType; properties?: DocMember[]; callSignatures?: DocCallable[] }
 interface DocCallable {
   name?: string;
@@ -555,14 +647,14 @@ interface DocJson {
   nodes?: Record<string, { symbols?: DocSymbol[]; module_doc?: JsDocLike }>;
 }
 
-function paramName(param: DocParam): string {
+export function paramName(param: DocParam): string {
   if (typeof param.name === "string" && param.name !== "") return param.name;
   if (param.left !== undefined) return paramName(param.left);
   if (param.arg !== undefined) return paramName(param.arg);
   return "";
 }
 
-function paramNames(params: DocParam[] | undefined): string[] {
+export function paramNames(params: DocParam[] | undefined): string[] {
   return (params ?? []).map(paramName).filter((name) => name !== "");
 }
 
@@ -609,7 +701,7 @@ interface PackageInfo {
 }
 
 function readPackage(root: string, short: string): PackageInfo {
-  const dir = join(root, "std/jsr", short);
+  const dir = join(root, "jsr", short);
   const manifest = JSON.parse(readTextFileSync(join(dir, "deno.json"))) as {
     name: string;
     version?: string;
@@ -617,7 +709,7 @@ function readPackage(root: string, short: string): PackageInfo {
   };
   const entrypoints = Object.entries(manifest.exports ?? {}).map(([subpath, rel]) => ({
     subpath,
-    relFile: `std/jsr/${short}/${rel.replace(/^\.\//, "")}`,
+    relFile: `jsr/${short}/${rel.replace(/^\.\//, "")}`,
     absFile: join(dir, rel),
   }));
   const sources = new Map<string, string>();
@@ -700,6 +792,10 @@ export async function checkJsDocs(root: string): Promise<string[]> {
     const analysis = collectPackageBodies(pkg.sources);
     const stripUrl = (filename: string) => filename.replace(/^file:\/\//, "");
     const relOf = (filename: string) => stripUrl(filename).replace(`${root}/`, "");
+    const throwTypesFor = (name: string): readonly string[] | undefined => {
+      const set = analysis.anyThrowTypes.get(name);
+      return set !== undefined && set.size > 0 ? [...set] : undefined;
+    };
 
     const checkSummary = (where: string, jsDoc: JsDocLike | undefined) => {
       if (jsDocSummary(jsDoc) === "") report(`${where}: missing JSDoc summary`);
@@ -709,6 +805,7 @@ export async function checkJsDocs(root: string): Promise<string[]> {
       callables: readonly DocCallable[],
       throwsFor: (name: string) => boolean,
       opts: { requireExample: boolean },
+      throwTypesForName?: (name: string) => readonly string[] | undefined,
     ) => {
       for (const callable of callables) {
         const name = callable.name ?? "";
@@ -728,6 +825,7 @@ export async function checkJsDocs(root: string): Promise<string[]> {
           nonVoidReturn: !isVoidType(fnDef?.returnType),
           jsDoc: callable.jsDoc,
           throws: !isGetter && throwsFor(name),
+          throwTypes: isGetter ? undefined : throwTypesForName?.(name),
         });
         for (const violation of violationsFound) {
           if (!opts.requireExample && violation.endsWith("missing @example")) continue;
@@ -774,6 +872,7 @@ export async function checkJsDocs(root: string): Promise<string[]> {
                 nonVoidReturn: !isVoidType(fnDef?.returnType),
                 jsDoc: decl.jsDoc,
                 throws: analysis.anyThrowing.has(symbol.name),
+                throwTypes: throwTypesFor(symbol.name),
               })) report(violation);
             } else if (decl.kind === "class") {
               const classFile = decl.location !== undefined ? stripUrl(decl.location.filename) : "";
@@ -787,6 +886,15 @@ export async function checkJsDocs(root: string): Promise<string[]> {
               );
               const bodyThrowsFor = (name: string) =>
                 scoped.bodies.some((body, j) => body.name === name && body.kind === "method" && body.file === classFile && scoped.bodyThrows[j]);
+              const bodyThrowTypesFor = (name: string): readonly string[] | undefined => {
+                const types = new Set<string>();
+                scoped.bodies.forEach((body, j) => {
+                  if (body.name === name && body.kind === "method" && body.file === classFile) {
+                    for (const type of scoped.bodyThrowTypes[j] ?? []) types.add(type);
+                  }
+                });
+                return types.size > 0 ? [...types] : undefined;
+              };
               for (const ctor of decl.def?.constructors ?? []) {
                 const ctorWhere = `${where} constructor`;
                 checkSummary(ctorWhere, ctor.jsDoc);
@@ -796,15 +904,22 @@ export async function checkJsDocs(root: string): Promise<string[]> {
                   nonVoidReturn: false,
                   jsDoc: ctor.jsDoc,
                   throws: bodyThrowsFor("constructor"),
+                  throwTypes: bodyThrowTypesFor("constructor"),
                 })) report(violation);
               }
-              checkCallables(where, decl.def?.methods ?? [], bodyThrowsFor, { requireExample: true });
+              checkCallables(where, decl.def?.methods ?? [], bodyThrowsFor, { requireExample: true }, bodyThrowTypesFor);
               for (const prop of decl.def?.properties ?? []) {
                 if ((prop.name ?? "").startsWith("#") || prop.accessibility === "private") continue;
                 checkSummary(`${where}.${prop.name ?? ""}`, prop.jsDoc);
               }
             } else if (decl.kind === "interface") {
-              checkCallables(where, decl.def?.methods ?? [], (name) => analysis.allThrowing.has(name), { requireExample: true });
+              checkCallables(
+                where,
+                decl.def?.methods ?? [],
+                (name) => analysis.allThrowing.has(name),
+                { requireExample: true },
+                (name) => analysis.allThrowing.has(name) ? throwTypesFor(name) : undefined,
+              );
               for (const prop of decl.def?.properties ?? []) {
                 checkSummary(`${where}.${prop.name ?? ""}`, prop.jsDoc);
               }
@@ -816,6 +931,7 @@ export async function checkJsDocs(root: string): Promise<string[]> {
                   nonVoidReturn: !isVoidType(fnDef?.returnType),
                   jsDoc: sig.jsDoc ?? decl.jsDoc,
                   throws: analysis.anyThrowing.has(symbol.name),
+                  throwTypes: throwTypesFor(symbol.name),
                 })) report(violation);
               }
             } else if (decl.kind === "variable") {
@@ -832,6 +948,7 @@ export async function checkJsDocs(root: string): Promise<string[]> {
                     nonVoidReturn: shape.nonVoid,
                     jsDoc: decl.jsDoc,
                     throws: hasImpl && analysis.anyThrowing.has(symbol.name),
+                    throwTypes: hasImpl ? throwTypesFor(symbol.name) : undefined,
                   })) report(violation);
                 } else if (hasFunctionProps(tsType)) {
                   // Object facade consts (e.g. `api`): summary + @example,

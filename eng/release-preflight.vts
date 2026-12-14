@@ -237,7 +237,7 @@ interface Discovered {
 
 function discover(failures: string[]): Discovered[] {
   const found: Discovered[] = [];
-  const jsrRoot = join(root, "std/jsr");
+  const jsrRoot = join(root, "jsr");
   for (const entry of [...readdirSync(jsrRoot)].sort((a, b) => a.name.localeCompare(b.name))) {
     if (!entry.isDirectory) continue;
     const manifestPath = join(jsrRoot, entry.name, "deno.json");
@@ -245,12 +245,12 @@ function discover(failures: string[]): Discovered[] {
     const jsr = JSON.parse(readTextFileSync(manifestPath)) as JsrManifest;
     if (jsr.publish === false) {
       if (jsr.version !== undefined) failures.push(`${entry.name}: harness must have no version`);
-      if (exists(join(root, "std/npm", entry.name, "package.json"))) {
+      if (exists(join(root, "npm", entry.name, "package.json"))) {
         failures.push(`${entry.name}: harness must have no npm twin`);
       }
       continue;
     }
-    const npmDir = join(root, "std/npm", entry.name);
+    const npmDir = join(root, "npm", entry.name);
     const npmPath = join(npmDir, "package.json");
     if (!exists(npmPath)) {
       failures.push(`${entry.name}: missing npm twin`);
@@ -258,15 +258,15 @@ function discover(failures: string[]): Discovered[] {
     }
     found.push({
       short: entry.name,
-      jsrDir: `std/jsr/${entry.name}`,
-      npmDir: `std/npm/${entry.name}`,
+      jsrDir: `jsr/${entry.name}`,
+      npmDir: `npm/${entry.name}`,
       jsr,
       npm: JSON.parse(readTextFileSync(npmPath)) as NpmManifest,
     });
   }
   // Orphan npm twins fail the 1:1 pairing requirement.
   const known = new Set(found.map((pkg) => pkg.short));
-  for (const entry of readdirSync(join(root, "std/npm"))) {
+  for (const entry of readdirSync(join(root, "npm"))) {
     if (entry.isDirectory && !known.has(entry.name)) {
       failures.push(`${entry.name}: npm twin has no public JSR package`);
     }

@@ -6,7 +6,7 @@
  * with JSDoc types) so every runtime executes the identical source:
  * vjs/vjs-lite/bun/deno run TypeScript directly and Node >= 22 strips
  * types. Package imports use relative paths into the transpiled npm
- * twins (`std/npm/<pkg>/esm/mod.js`); the VaelJS orchestrator
+ * twins (`npm/<pkg>/esm/mod.js`); the VaelJS orchestrator
  * (`eng/bench.vts`) materialises a copy of this tree under `.build/bench`
  * with the twins' bare `@neotales/*` specifiers rewritten to relative
  * paths (the same rewriting `eng/scripts/test-lane.ts` performs for its
@@ -40,14 +40,14 @@
 // ---------------------------------------------------------------------------
 
 const PACKAGE_PATHS = {
-  chars: "../std/npm/chars/esm/mod.js",
-  slices: "../std/npm/slices/esm/mod.js",
-  strings: "../std/npm/strings/esm/mod.js",
-  args: "../std/npm/args/esm/mod.js",
-  env: "../std/npm/env/esm/mod.js",
-  dotenv: "../std/npm/dotenv/esm/mod.js",
-  path: "../std/npm/path/esm/mod.js",
-  process: "../std/npm/process/esm/mod.js",
+  chars: "../npm/chars/esm/mod.js",
+  slices: "../npm/slices/esm/mod.js",
+  strings: "../npm/strings/esm/mod.js",
+  args: "../npm/args/esm/mod.js",
+  env: "../npm/env/esm/mod.js",
+  dotenv: "../npm/dotenv/esm/mod.js",
+  path: "../npm/path/esm/mod.js",
+  process: "../npm/process/esm/mod.js",
 };
 
 /**

@@ -16,17 +16,17 @@ function run(...args) {
 
 function fixture() {
   const dir = mkdtempSync(join(tmpdir(), "js-lib-tests-"));
-  writeFileSync(join(dir, "deno.json"), JSON.stringify({ workspace: ["./std/jsr/*"] }));
-  mkdirSync(join(dir, "std/jsr/test"), { recursive: true });
-  writeFileSync(join(dir, "std/jsr/test/mod.ts"), readFileSync(join(root, "std/jsr/test/mod.ts"), "utf8"));
-  writeFileSync(join(dir, "std/jsr/test/deno.json"), JSON.stringify({ name: "@neotales/test", exports: { ".": "./mod.ts" } }));
+  writeFileSync(join(dir, "deno.json"), JSON.stringify({ workspace: ["./jsr/*"] }));
+  mkdirSync(join(dir, "jsr/test"), { recursive: true });
+  writeFileSync(join(dir, "jsr/test/mod.ts"), readFileSync(join(root, "jsr/test/mod.ts"), "utf8"));
+  writeFileSync(join(dir, "jsr/test/deno.json"), JSON.stringify({ name: "@neotales/test", exports: { ".": "./mod.ts" } }));
   mkdirSync(join(dir, "test"));
-  writeFileSync(join(dir, "test/run.ts"), readFileSync(join(root, "std/jsr/test/mod.ts"), "utf8"));
+  writeFileSync(join(dir, "test/run.ts"), readFileSync(join(root, "jsr/test/mod.ts"), "utf8"));
   return dir;
 }
 
 function moduleAt(dir, name, testSource) {
-  const moduleDir = join(dir, "std/jsr", name);
+  const moduleDir = join(dir, "jsr", name);
   mkdirSync(moduleDir, { recursive: true });
   writeFileSync(join(moduleDir, "deno.json"), JSON.stringify({ name: `@neotales/${name}`, exports: "./mod.ts" }));
   writeFileSync(join(moduleDir, "mod.ts"), "export {};\n");
@@ -49,7 +49,7 @@ function createRequireFixture() {
   const dir = fixture();
   moduleAt(dir, "probe");
   writeFileSync(
-    join(dir, "std/jsr/probe/mod.ts"),
+    join(dir, "jsr/probe/mod.ts"),
     [
       'import { createRequire } from "node:module";',
       "const require = createRequire(import.meta.url);",
@@ -59,7 +59,7 @@ function createRequireFixture() {
     ].join("\n"),
   );
   writeFileSync(
-    join(dir, "std/jsr/probe/probe.test.ts"),
+    join(dir, "jsr/probe/probe.test.ts"),
     [
       'import { test } from "@neotales/test";',
       'import { kinds } from "./mod.ts";',

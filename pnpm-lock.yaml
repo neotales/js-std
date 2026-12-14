@@ -170,7 +170,7 @@ importers:
         specifier: 1.65.0
         version: 1.65.0
 
-  std/npm/args:
+  npm/args:
     dependencies:
       '@neotales/chars':
         specifier: workspace:*
@@ -182,21 +182,15 @@ importers:
         specifier: workspace:*
         version: link:../strings
 
-  std/npm/chars: {}
+  npm/chars: {}
 
-  std/npm/dotenv:
+  npm/dotenv:
     dependencies:
-      '@neotales/chars':
-        specifier: workspace:*
-        version: link:../chars
       '@neotales/env':
         specifier: workspace:*
         version: link:../env
-      '@neotales/strings':
-        specifier: workspace:*
-        version: link:../strings
 
-  std/npm/env:
+  npm/env:
     dependencies:
       '@neotales/args':
         specifier: workspace:*
@@ -208,21 +202,21 @@ importers:
         specifier: workspace:*
         version: link:../strings
 
-  std/npm/path:
+  npm/path:
     dependencies:
       '@neotales/chars':
         specifier: workspace:*
         version: link:../chars
 
-  std/npm/process: {}
+  npm/process: {}
 
-  std/npm/slices:
+  npm/slices:
     dependencies:
       '@neotales/chars':
         specifier: workspace:*
         version: link:../chars
 
-  std/npm/strings:
+  npm/strings:
     dependencies:
       '@neotales/chars':
         specifier: workspace:*

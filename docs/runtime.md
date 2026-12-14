@@ -6,10 +6,10 @@ not change that support claim.
 
 ## Loading packages
 
-- Deno and Ende load the TypeScript source from `std/jsr`.
+- Deno and Ende load the TypeScript source from `jsr`.
 - Bun loads that source and rewrites `@neotales/` workspace imports to relative
   paths.
-- Node.js uses the generated ESM package in `std/npm` (Node.js 22 or newer).
+- Node.js uses the generated ESM package in `npm` (Node.js 22 or newer).
 - QuickJS-ng, workerd, txiki.js, and browsers load the generated ESM bundle.
 - JerryScript loads the generated IIFE after the documented ES2020 pass.
 

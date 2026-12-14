@@ -88,9 +88,13 @@ if (failures) throw new Error(`${failures} suite(s) failed`);
 function discoverSuites(selection: string[]) {
   const workspace = loadWorkspace(root);
   if (workspace.size === 0) throw new Error("no workspace modules discovered");
-  const modules = [...workspace.values()].map((member) => ({
-    label: relative(root, member.dir).replaceAll("\\", "/").replace("/jsr/", "/"), dir: member.dir,
-  })).sort((a, b) => a.label.localeCompare(b.label, "en"));
+  const modules = [...workspace.values()].map((member) => {
+    const rel = relative(root, member.dir).replaceAll("\\", "/");
+    // Flattened layout is jsr/<pkg>; suite labels keep the std/<pkg> area
+    // prefix used by test-matrix and the focused-test CLI (std/chars).
+    const label = rel.startsWith("jsr/") ? `std/${rel.slice("jsr/".length)}` : rel.replace("/jsr/", "/");
+    return { label, dir: member.dir };
+  }).sort((a, b) => a.label.localeCompare(b.label, "en"));
   if (modules.length === 0) throw new Error("no workspace modules discovered");
   const selected = selection.length ? selection : modules.filter((item) => collectTestFiles(item.dir).length).map((item) => item.label);
   const invalid = selected.filter((value) => !modules.some((item) => item.label === value));
