@@ -1,6 +1,24 @@
 import { simpleFold } from "@neotales/chars/simple-fold";
 import { createExpand, UnpermittedCommandError, } from "./_expand.js";
 export { UnpermittedCommandError };
+/**
+ * H-9 guard: when `Vael.getBuiltInModule` exists its result is final
+ * (including denial), so `process.getBuiltinModule` must never be called —
+ * it would resurrect a denied `node:*`/`vael:*` specifier. Returns
+ * `undefined` in that case; otherwise delegates (in try/catch) to the
+ * supplied process-like object.
+ */
+export function guardedGetBuiltinModule(specifier, proc) {
+    const vael = globalThis.Vael;
+    if (typeof vael?.getBuiltInModule === "function")
+        return undefined;
+    try {
+        return proc?.getBuiltinModule?.(specifier);
+    }
+    catch {
+        return undefined;
+    }
+}
 function setOwnRecord(record, key, value) {
     if (key === "__proto__") {
         Object.defineProperty(record, key, { value, enumerable: true, writable: true, configurable: true });

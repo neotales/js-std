@@ -155,12 +155,12 @@
  * @module
  */
 import { createEnvApi, type EnvApi, type EnvBackend } from "./_core.ts";
-import { vaelBackend } from "./_vael.ts";
-import { denoBackend } from "./_deno.ts";
-import { bunBackend } from "./_bun.ts";
-import { nodeBackend } from "./_node.ts";
-import { txikiBackend } from "./_txiki.ts";
-import { memoryBackend } from "./_memory.ts";
+import { createVaelBackend } from "./_vael.ts";
+import { createDenoBackend } from "./_deno.ts";
+import { createBunBackend } from "./_bun.ts";
+import { createNodeBackend } from "./_node.ts";
+import { createTxikiBackend } from "./_txiki.ts";
+import { createMemoryBackend } from "./_memory.ts";
 
 type HostGlobals = {
   Vael?: { getBuiltInModule?(specifier: string): unknown };
@@ -171,18 +171,19 @@ type HostGlobals = {
 };
 const host: HostGlobals = globalThis as HostGlobals;
 
-// Bind-once dispatch: detect the host once at module initialization.
+// Bind-once dispatch: detect the host once and invoke ONLY the matching
+// lazy factory; other adapters are never probed or constructed.
 const selectedBackend: EnvBackend = host.Vael
-  ? vaelBackend
+  ? createVaelBackend()
   : host.Deno
-    ? denoBackend
+    ? createDenoBackend()
     : host.Bun
-      ? bunBackend
+      ? createBunBackend()
       : host.process
-        ? nodeBackend
+        ? createNodeBackend()
         : host.tjs
-          ? txikiBackend
-          : memoryBackend;
+          ? createTxikiBackend()
+          : createMemoryBackend();
 const api: EnvApi = createEnvApi(selectedBackend);
 
 export const get: EnvApi["get"] = api.get;

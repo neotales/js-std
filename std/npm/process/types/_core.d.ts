@@ -45,6 +45,16 @@ export declare function createUnavailableStreams(message: string): {
 };
 /** Normalizes a writer to accept string chunks. */
 export declare function normalizeWriter(writer: StdWriter): StdWriter;
+/**
+ * H-9 guard: when `Vael.getBuiltInModule` exists its result is final
+ * (including denial), so `process.getBuiltinModule` must never be called —
+ * it would resurrect a denied `node:*`/`vael:*` specifier. Returns
+ * `undefined` in that case; otherwise delegates (in try/catch) to the
+ * supplied process-like object.
+ */
+export declare function guardedGetBuiltinModule(specifier: string, proc: {
+    getBuiltinModule?(specifier: string): unknown;
+} | undefined): unknown;
 /** Preserves Node's argv/eval slicing rules for a supplied process descriptor. */
 export declare function nodeRuntimeArgs(runtime: Pick<NodeJS.Process, "argv" | "execArgv"> | undefined): string[];
 /** Host process backend bound once by a runtime adapter. */

@@ -6,8 +6,8 @@
  */
 import "./_dnt.polyfills.js";
 import { createEnvApi } from "./_core.js";
-import { nodeBackend } from "./_node.js";
-const api = createEnvApi(nodeBackend);
+import { createNodeBackend } from "./_node.js";
+const api = createEnvApi(createNodeBackend());
 export const get = api.get;
 export const set = api.set;
 export const remove = api.remove;

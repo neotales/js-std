@@ -2,7 +2,9 @@ import assert from "vael:assert";
 import test, { run } from "vael:test";
 import {
   conditionalExportsViolations,
+  explicitSubpathViolations,
   findForbiddenImports,
+  forbiddenFilesForRuntime,
   hasStaticVaelImport,
   staticImportSpecifiers,
 } from "./check-packages.vts";
@@ -59,6 +61,98 @@ test("runtime graph isolation rejects a sibling runtime entrypoint", () => {
   ]);
   const violations = findForbiddenImports("bun.ts", files, new Set(["deno.ts", "mod.ts"]));
   assert.ok(violations.some((v) => v.includes("deno.ts")), violations.join("; "));
+});
+
+test("forbidden set forbids sibling adapters and legacy barrels, allows own helpers per runtime", () => {
+  const entries = ["vael.ts", "bun.ts", "deno.ts", "node.ts", "txiki.ts", "mod.ts"];
+  const vael = forbiddenFilesForRuntime("vael", entries);
+  assert.ok(vael.has("_bun.ts") && vael.has("_deno.ts") && vael.has("_node.ts") && vael.has("_txiki.ts"));
+  assert.ok(vael.has("_fallback.ts") && vael.has("_memory.ts"));
+  assert.ok(vael.has("globals.ts") && vael.has("_globals.ts") && vael.has("core.ts") && vael.has("mod.ts"));
+  assert.ok(!vael.has("_vael.ts") && !vael.has("_node_runner.ts"));
+  assert.ok(vael.has("_node_streams.ts") && vael.has("internal/node_stdin.ts"));
+  const node = forbiddenFilesForRuntime("node", entries);
+  assert.ok(!node.has("_node.ts") && !node.has("_node_streams.ts") && !node.has("_node_runner.ts"));
+  assert.ok(node.has("_vael.ts") && node.has("_bun.ts"));
+  const deno = forbiddenFilesForRuntime("deno", entries);
+  assert.ok(deno.has("_node_runner.ts") && deno.has("_node_streams.ts") && !deno.has("_deno.ts"));
+});
+
+test("runtime isolation rejects sibling _bun.ts adapter leakage", () => {
+  const files = new Map<string, string>([
+    ["vael.ts", 'import { bunBackend } from "./_bun.ts";'],
+    ["_bun.ts", "export const bunBackend = 1;"],
+    ["_vael.ts", "export const vaelBackend = 1;"],
+    ["_core.ts", "export const create = 1;"],
+  ]);
+  const forbidden = forbiddenFilesForRuntime("vael", ["vael.ts", "bun.ts", "mod.ts"]);
+  const violations = findForbiddenImports("vael.ts", files, forbidden, "@neotales/env");
+  assert.ok(violations.some((v) => v.includes("_bun.ts")), violations.join("; "));
+});
+
+test("runtime isolation rejects globals.ts barrel leakage", () => {
+  const files = new Map<string, string>([
+    ["vael.ts", 'import { create } from "./_core.ts";'],
+    ["_core.ts", 'import { g } from "./globals.ts";'],
+    ["globals.ts", "export const g = 1;"],
+    ["_vael.ts", "export const vaelBackend = 1;"],
+  ]);
+  const forbidden = forbiddenFilesForRuntime("vael", ["vael.ts", "bun.ts", "mod.ts"]);
+  const violations = findForbiddenImports("vael.ts", files, forbidden, "@neotales/env");
+  assert.ok(violations.some((v) => v.includes("globals.ts")), violations.join("; "));
+});
+
+test("runtime isolation rejects bare self-specifier leakage", () => {
+  const files = new Map<string, string>([
+    ["vael.ts", 'import { x } from "@neotales/env";'],
+    ["_vael.ts", "export const vaelBackend = 1;"],
+  ]);
+  const forbidden = forbiddenFilesForRuntime("vael", ["vael.ts", "bun.ts", "mod.ts"]);
+  const violations = findForbiddenImports("vael.ts", files, forbidden, "@neotales/env");
+  assert.ok(violations.some((v) => v.includes("@neotales/env")), violations.join("; "));
+  const sub = new Map<string, string>([
+    ["bun.ts", 'import { y } from "@neotales/env/vael";'],
+  ]);
+  const subViolations = findForbiddenImports("bun.ts", sub, forbiddenFilesForRuntime("bun", ["vael.ts", "bun.ts"]), "@neotales/env");
+  assert.ok(subViolations.some((v) => v.includes("@neotales/env/vael")), subViolations.join("; "));
+});
+
+test("runtime isolation rejects template-literal, variable import() and require()", () => {
+  const forbidden = forbiddenFilesForRuntime("vael", ["vael.ts", "bun.ts", "mod.ts"]);
+  const templ = new Map<string, string>([["vael.ts", "const m = await import(`./_bun.ts`);"]]);
+  assert.ok(
+    findForbiddenImports("vael.ts", templ, forbidden, "@neotales/env").some((v) => v.includes("template-literal")),
+  );
+  const variable = new Map<string, string>([["vael.ts", "const m = await import(spec);"]]);
+  assert.ok(
+    findForbiddenImports("vael.ts", variable, forbidden, "@neotales/env").some((v) => v.includes("variable import()")),
+  );
+  const required = new Map<string, string>([["vael.ts", 'const m = require("./_bun.ts");']]);
+  assert.ok(
+    findForbiddenImports("vael.ts", required, forbidden, "@neotales/env").some((v) => v.includes("require()")),
+  );
+});
+
+test("runtime isolation accepts own adapter and allowed node helpers", () => {
+  const files = new Map<string, string>([
+    ["vael.ts", 'import { createVaelBackend } from "./_vael.ts";\nimport { create } from "./_core.ts";'],
+    ["_vael.ts", 'import { runNodeAsync } from "./_node_runner.ts";'],
+    ["_node_runner.ts", "export const runNodeAsync = 1;"],
+    ["_core.ts", "export const create = 1;"],
+  ]);
+  const forbidden = forbiddenFilesForRuntime("vael", ["vael.ts", "bun.ts", "mod.ts"]);
+  assert.strictEquals(findForbiddenImports("vael.ts", files, forbidden, "@neotales/env").length, 0);
+});
+
+test("explicit npm subpath exports must point to existing files", () => {
+  const record = {
+    ".": goodDot(),
+    "./vael": { types: "./types/vael.d.ts", default: "./esm/vael.js" },
+    "./expand": { types: "./types/expand.d.ts", default: "./esm/expand.js" },
+  };
+  assert.strictEquals(explicitSubpathViolations(record, () => true).length, 0);
+  const violations = explicitSubpathViolations(record, (rel: string) => rel !== "./esm/expand.js");
+  assert.ok(violations.some((v) => v.includes("./esm/expand.js")), violations.join("; "));
 });
 
 function goodDot(): Record<string, unknown> {

@@ -249,6 +249,26 @@ export function normalizeWriter(writer: StdWriter): StdWriter {
   };
 }
 
+/**
+ * H-9 guard: when `Vael.getBuiltInModule` exists its result is final
+ * (including denial), so `process.getBuiltinModule` must never be called —
+ * it would resurrect a denied `node:*`/`vael:*` specifier. Returns
+ * `undefined` in that case; otherwise delegates (in try/catch) to the
+ * supplied process-like object.
+ */
+export function guardedGetBuiltinModule(
+  specifier: string,
+  proc: { getBuiltinModule?(specifier: string): unknown } | undefined,
+): unknown {
+  const vael = (globalThis as { Vael?: { getBuiltInModule?: unknown } }).Vael;
+  if (typeof vael?.getBuiltInModule === "function") return undefined;
+  try {
+    return proc?.getBuiltinModule?.(specifier);
+  } catch {
+    return undefined;
+  }
+}
+
 /** Preserves Node's argv/eval slicing rules for a supplied process descriptor. */
 export function nodeRuntimeArgs(
   runtime: Pick<NodeJS.Process, "argv" | "execArgv"> | undefined,

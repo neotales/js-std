@@ -5,9 +5,9 @@
  * @module
  */
 import { createProcessApi, type ProcessApi } from "./_core.ts";
-import { txikiProcessBackend } from "./_txiki.ts";
+import { createTxikiProcessBackend } from "./_txiki.ts";
 
-const api: ProcessApi = createProcessApi(txikiProcessBackend);
+const api: ProcessApi = createProcessApi(createTxikiProcessBackend());
 
 export const args: ProcessApi["args"] = api.args;
 export const pid: ProcessApi["pid"] = api.pid;

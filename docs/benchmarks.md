@@ -1,6 +1,6 @@
 # js-std benchmark baseline
 
-Generated 2026-12-14T02:53:51.397Z by `vjs eng/bench.vts` (tier: `fast`).
+Generated 2026-12-14T03:03:06.791Z by `vjs eng/bench.vts` (tier: `fast`).
 
 ## Reproduction
 
@@ -32,74 +32,74 @@ Method: warmup (>=30 ms), batch calibration to >=50 ms per batch (fast tier), me
 
 | Package | Case | vjs | vjs-lite | bun | node | deno |
 | --- | --- | --- | --- | --- | --- | --- |
-| chars | classify-ascii-sweep | 483 | 4 | 308 | 456 | 388 |
-| chars | classify-unicode-sweep | 4,026 | 48 | 2,443 | 3,383 | 4,095 |
-| chars | case-fold-sweep | 5,333 | 119 | 4,046 | 3,326 | 4,513 |
-| slices | charslice-slice-trim-indexof | 89,625 | 9,099 | 321,075 | 73,419 | 75,896 |
-| slices | slice-view-indexof | 409,903 | 81,783 | 1,449,216 | 425,418 | 551,926 |
-| slices | tochararray-tostring-64k | 580 | 34 | 313 | 333 | 521 |
-| slices | builder-append-10k | 431 | 46 | 1,058 | 718 | 352 |
-| strings | equalfold-indexof-astral | 3,440 | 389 | 7,084 | 4,220 | 3,463 |
-| strings | split-ascii | 38,864 | 11,635 | 39,211 | 45,911 | 43,033 |
-| strings | split-uint8-uint32 | 236,240 | 44,675 | 397,644 | 677,421 | 457,997 |
-| strings | camelize-underscore-titleize | 10,139 | 945 | 20,895 | 19,195 | 7,651 |
-| args | split-quoted | 92,728 | 10,347 | 184,872 | 148,352 | 110,678 |
-| args | join-metacharacters | 40,089 | 7,986 | 164,862 | 168,832 | 39,372 |
-| args | parse-flags | 574,213 | 25,961 | 312,179 | 548,674 | 615,942 |
-| env | get-set-expand | 12,350 | 1,589 | 22,920 | 18,143 | 16,773 |
-| dotenv | parse-50-keys | 1,912 | 112 | 2,184 | 2,210 | 1,206 |
-| dotenv | parse-500-keys | 229 | 11 | 177 | 212 | 173 |
-| dotenv | parsedocument-expand-500 | 82 | 7 | 130 | 112 | 75 |
-| dotenv | stringify-500-keys | 111 | 27 | 384 | 197 | 203 |
-| path | normalize-join-resolve-relative | 64,849 | 15,660 | 217,530 | 171,642 | 199,808 |
-| path | glob-to-regexp-many | 307,811 | 43,647 | 221,215 | 249,120 | 328,080 |
-| path | glob-redos-regression-guard | 432,123 | 45,583 | 238,662 | 305,057 | 880,104 |
-| path | normalize-glob | 853,884 | 39,216 | 656,228 | 599,505 | 685,119 |
-| process | info-accessors | 93,185 | 169,759 | 38,997,310 | 27,824,361 | 533,797 |
-| process | encode-chunk-4kib | 109,917 | 56,803 | 140,327 | 197,996 | 38,467 |
+| chars | classify-ascii-sweep | 607 | 8 | 251 | 500 | 222 |
+| chars | classify-unicode-sweep | 5,862 | 25 | 1,290 | 2,395 | 2,001 |
+| chars | case-fold-sweep | 6,721 | 195 | 2,138 | 2,220 | 4,447 |
+| slices | charslice-slice-trim-indexof | 151,409 | 17,300 | 304,683 | 46,386 | 92,915 |
+| slices | slice-view-indexof | 653,096 | 155,796 | 1,336,752 | 242,037 | 630,042 |
+| slices | tochararray-tostring-64k | 714 | 58 | 512 | 284 | 590 |
+| slices | builder-append-10k | 468 | 62 | 1,468 | 662 | 396 |
+| strings | equalfold-indexof-astral | 4,305 | 562 | 9,108 | 1,996 | 4,054 |
+| strings | split-ascii | 49,846 | 18,086 | 53,717 | 24,969 | 40,191 |
+| strings | split-uint8-uint32 | 300,060 | 59,137 | 485,413 | 278,896 | 558,355 |
+| strings | camelize-underscore-titleize | 16,018 | 1,457 | 22,969 | 11,323 | 13,789 |
+| args | split-quoted | 174,161 | 14,597 | 176,134 | 176,166 | 150,608 |
+| args | join-metacharacters | 72,368 | 12,192 | 217,710 | 145,812 | 31,450 |
+| args | parse-flags | 583,754 | 43,019 | 405,606 | 340,004 | 603,501 |
+| env | get-set-expand | 18,455 | 1,126 | 29,621 | 8,995 | 22,317 |
+| dotenv | parse-50-keys | 2,502 | 51 | 4,693 | 1,768 | 1,887 |
+| dotenv | parse-500-keys | 241 | 9 | 184 | 215 | 185 |
+| dotenv | parsedocument-expand-500 | 83 | 6 | 53 | 114 | 84 |
+| dotenv | stringify-500-keys | 212 | 31 | 182 | 234 | 179 |
+| path | normalize-join-resolve-relative | 85,763 | 14,746 | 79,788 | 284,848 | 166,061 |
+| path | glob-to-regexp-many | 371,770 | 41,921 | 35,068 | 351,827 | 340,681 |
+| path | glob-redos-regression-guard | 490,164 | 31,408 | 22,829 | 339,763 | 883,703 |
+| path | normalize-glob | 715,575 | 21,477 | 511,134 | 246,437 | 931,425 |
+| process | info-accessors | 170,417 | 72,783 | 12,649,846 | 7,398,806 | 635,092 |
+| process | encode-chunk-4kib | 158,221 | 34,624 | 129,184 | 60,235 | 53,628 |
 
 ## Hot cases, p50 latency µs/op (batch-normalised)
 
 | Package | Case | vjs | vjs-lite | bun | node | deno |
 | --- | --- | --- | --- | --- | --- | --- |
-| chars | classify-ascii-sweep | 2068.7 | 257201.5 | 3241.7 | 2193.0 | 2574.1 |
-| chars | classify-unicode-sweep | 248.4 | 20912.4 | 409.3 | 295.6 | 244.2 |
-| chars | case-fold-sweep | 187.5 | 8403.8 | 247.1 | 300.7 | 221.6 |
-| slices | charslice-slice-trim-indexof | 11.2 | 109.9 | 3.1 | 13.6 | 13.2 |
-| slices | slice-view-indexof | 2.4 | 12.2 | 0.7 | 2.4 | 1.8 |
-| slices | tochararray-tostring-64k | 1724.5 | 29338.2 | 3194.7 | 3006.5 | 1918.4 |
-| slices | builder-append-10k | 2322.8 | 21726.4 | 945.5 | 1393.0 | 2843.2 |
-| strings | equalfold-indexof-astral | 290.7 | 2567.5 | 141.2 | 237.0 | 288.8 |
-| strings | split-ascii | 25.7 | 85.9 | 25.5 | 21.8 | 23.2 |
-| strings | split-uint8-uint32 | 4.2 | 22.4 | 2.5 | 1.5 | 2.2 |
-| strings | camelize-underscore-titleize | 98.6 | 1057.7 | 47.9 | 52.1 | 130.7 |
-| args | split-quoted | 10.8 | 96.6 | 5.4 | 6.7 | 9.0 |
-| args | join-metacharacters | 24.9 | 125.2 | 6.1 | 5.9 | 25.4 |
-| args | parse-flags | 1.7 | 38.5 | 3.2 | 1.8 | 1.6 |
-| env | get-set-expand | 81.0 | 629.2 | 43.6 | 55.1 | 59.6 |
-| dotenv | parse-50-keys | 522.9 | 8938.1 | 458.0 | 452.5 | 829.4 |
-| dotenv | parse-500-keys | 4374.1 | 91795.8 | 5654.2 | 4717.7 | 5768.7 |
-| dotenv | parsedocument-expand-500 | 12146.6 | 142241.8 | 7690.1 | 8950.8 | 13317.9 |
-| dotenv | stringify-500-keys | 9034.3 | 36371.0 | 2601.2 | 5081.6 | 4918.1 |
-| path | normalize-join-resolve-relative | 15.4 | 63.9 | 4.6 | 5.8 | 5.0 |
-| path | glob-to-regexp-many | 3.2 | 22.9 | 4.5 | 4.0 | 3.0 |
-| path | glob-redos-regression-guard | 2.3 | 21.9 | 4.2 | 3.3 | 1.1 |
-| path | normalize-glob | 1.2 | 25.5 | 1.5 | 1.7 | 1.5 |
-| process | info-accessors | 10.7 | 5.9 | 0.0 | 0.0 | 1.9 |
-| process | encode-chunk-4kib | 9.1 | 17.6 | 7.1 | 5.1 | 26.0 |
+| chars | classify-ascii-sweep | 1647.9 | 132515.5 | 3987.8 | 2001.6 | 4496.9 |
+| chars | classify-unicode-sweep | 170.6 | 40127.2 | 775.1 | 417.5 | 499.8 |
+| chars | case-fold-sweep | 148.8 | 5125.7 | 467.8 | 450.5 | 224.9 |
+| slices | charslice-slice-trim-indexof | 6.6 | 57.8 | 3.3 | 21.6 | 10.8 |
+| slices | slice-view-indexof | 1.5 | 6.4 | 0.7 | 4.1 | 1.6 |
+| slices | tochararray-tostring-64k | 1400.8 | 17102.6 | 1954.0 | 3525.6 | 1694.2 |
+| slices | builder-append-10k | 2137.7 | 16199.4 | 681.0 | 1510.6 | 2524.2 |
+| strings | equalfold-indexof-astral | 232.3 | 1780.3 | 109.8 | 500.9 | 246.7 |
+| strings | split-ascii | 20.1 | 55.3 | 18.6 | 40.0 | 24.9 |
+| strings | split-uint8-uint32 | 3.3 | 16.9 | 2.1 | 3.6 | 1.8 |
+| strings | camelize-underscore-titleize | 62.4 | 686.4 | 43.5 | 88.3 | 72.5 |
+| args | split-quoted | 5.7 | 68.5 | 5.7 | 5.7 | 6.6 |
+| args | join-metacharacters | 13.8 | 82.0 | 4.6 | 6.9 | 31.8 |
+| args | parse-flags | 1.7 | 23.2 | 2.5 | 2.9 | 1.7 |
+| env | get-set-expand | 54.2 | 888.3 | 33.8 | 111.2 | 44.8 |
+| dotenv | parse-50-keys | 399.7 | 19655.8 | 213.1 | 565.6 | 530.0 |
+| dotenv | parse-500-keys | 4145.6 | 109779.5 | 5433.9 | 4653.7 | 5414.6 |
+| dotenv | parsedocument-expand-500 | 11976.1 | 174746.1 | 18692.3 | 8739.4 | 11960.6 |
+| dotenv | stringify-500-keys | 4713.9 | 32730.3 | 5489.0 | 4272.8 | 5579.4 |
+| path | normalize-join-resolve-relative | 11.7 | 67.8 | 12.5 | 3.5 | 6.0 |
+| path | glob-to-regexp-many | 2.7 | 23.9 | 28.5 | 2.8 | 2.9 |
+| path | glob-redos-regression-guard | 2.0 | 31.8 | 43.8 | 2.9 | 1.1 |
+| path | normalize-glob | 1.4 | 46.6 | 2.0 | 4.1 | 1.1 |
+| process | info-accessors | 5.9 | 13.7 | 0.1 | 0.1 | 1.6 |
+| process | encode-chunk-4kib | 6.3 | 28.9 | 7.7 | 16.6 | 18.6 |
 
 ## Cold-import latency, ms (fresh process per package)
 
 | Package | vjs | vjs-lite | bun | node | deno |
 | --- | --- | --- | --- | --- | --- |
-| args | 11.26 | 11.87 | 7.12 | 20.23 | 42.56 |
-| chars | 7.50 | 10.29 | 5.95 | 13.96 | 9.13 |
-| dotenv | 45.98 | 44.63 | 21.92 | 42.01 | 68.68 |
-| env | 29.94 | 38.63 | 17.65 | 30.05 | 63.90 |
-| path | 13.07 | 16.08 | 9.91 | 37.24 | 49.68 |
-| process | 5.34 | 7.05 | 24.21 | 14.76 | 62.41 |
-| slices | 16.96 | 21.97 | 12.57 | 31.44 | 46.99 |
-| strings | 18.08 | 20.69 | 20.50 | 31.05 | 58.68 |
+| args | 8.82 | 15.18 | 25.38 | 22.75 | 25.22 |
+| chars | 5.05 | 8.03 | 19.78 | 22.46 | 4.68 |
+| dotenv | 30.06 | 35.05 | 49.12 | 48.33 | 35.77 |
+| env | 20.81 | 27.31 | 15.23 | 22.73 | 37.30 |
+| path | 8.22 | 8.81 | 7.92 | 38.00 | 31.35 |
+| process | 2.70 | 2.98 | 37.85 | 12.93 | 1.84 |
+| slices | 10.80 | 14.23 | 22.19 | 28.22 | 34.05 |
+| strings | 10.76 | 17.74 | 23.69 | 39.98 | 47.75 |
 
 Machine-readable results (per-case p95, MiB/s, heap deltas, sinks, errors) live in `.build/bench.json` (gitignored).
 

@@ -6,8 +6,8 @@
  */
 import "./_dnt.polyfills.js";
 import { createEnvApi } from "./_core.js";
-import { txikiBackend } from "./_txiki.js";
-const api = createEnvApi(txikiBackend);
+import { createTxikiBackend } from "./_txiki.js";
+const api = createEnvApi(createTxikiBackend());
 export const get = api.get;
 export const set = api.set;
 export const remove = api.remove;

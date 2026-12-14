@@ -5,9 +5,9 @@
  * @module
  */
 import { createProcessApi, type ProcessApi } from "./_core.ts";
-import { bunProcessBackend } from "./_bun.ts";
+import { createBunProcessBackend } from "./_bun.ts";
 
-const api: ProcessApi = createProcessApi(bunProcessBackend);
+const api: ProcessApi = createProcessApi(createBunProcessBackend());
 
 export const args: ProcessApi["args"] = api.args;
 export const pid: ProcessApi["pid"] = api.pid;

@@ -6,8 +6,8 @@
  */
 import "./_dnt.polyfills.js";
 import { createEnvApi } from "./_core.js";
-import { bunBackend } from "./_bun.js";
-const api = createEnvApi(bunBackend);
+import { createBunBackend } from "./_bun.js";
+const api = createEnvApi(createBunBackend());
 export const get = api.get;
 export const set = api.set;
 export const remove = api.remove;

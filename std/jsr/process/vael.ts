@@ -5,9 +5,9 @@
  * @module
  */
 import { createProcessApi, type ProcessApi } from "./_core.ts";
-import { vaelProcessBackend } from "./_vael.ts";
+import { createVaelProcessBackend } from "./_vael.ts";
 
-const api: ProcessApi = createProcessApi(vaelProcessBackend);
+const api: ProcessApi = createProcessApi(createVaelProcessBackend());
 
 export const args: ProcessApi["args"] = api.args;
 export const pid: ProcessApi["pid"] = api.pid;

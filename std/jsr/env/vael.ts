@@ -5,9 +5,9 @@
  * @module
  */
 import { createEnvApi, type EnvApi } from "./_core.ts";
-import { vaelBackend } from "./_vael.ts";
+import { createVaelBackend } from "./_vael.ts";
 
-const api: EnvApi = createEnvApi(vaelBackend);
+const api: EnvApi = createEnvApi(createVaelBackend());
 
 export const get: EnvApi["get"] = api.get;
 export const set: EnvApi["set"] = api.set;

@@ -6,8 +6,8 @@
  */
 import "./_dnt.polyfills.js";
 import { createProcessApi } from "./_core.js";
-import { bunProcessBackend } from "./_bun.js";
-const api = createProcessApi(bunProcessBackend);
+import { createBunProcessBackend } from "./_bun.js";
+const api = createProcessApi(createBunProcessBackend());
 export const args = api.args;
 export const pid = api.pid;
 export const ppid = api.ppid;

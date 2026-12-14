@@ -5,9 +5,9 @@
  * @module
  */
 import { createEnvApi, type EnvApi } from "./_core.ts";
-import { bunBackend } from "./_bun.ts";
+import { createBunBackend } from "./_bun.ts";
 
-const api: EnvApi = createEnvApi(bunBackend);
+const api: EnvApi = createEnvApi(createBunBackend());
 
 export const get: EnvApi["get"] = api.get;
 export const set: EnvApi["set"] = api.set;

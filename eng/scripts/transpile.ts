@@ -177,7 +177,7 @@ async function applyConditionalExports(
   outDir: string,
   jsrExports: Record<string, string>,
 ): Promise<void> {
-  const runtimeKeys = ["./vael", "./bun", "./deno", "./node"];
+  const runtimeKeys = ["./vael", "./bun", "./deno", "./node", "./txiki"];
   if (!runtimeKeys.every((key) => jsrExports[key])) return;
   const packagePath = join(outDir, "package.json");
   const pkg = JSON.parse(await Deno.readTextFile(packagePath)) as {

@@ -198,25 +198,26 @@
  */
 import "./_dnt.polyfills.js";
 import { createProcessApi } from "./_core.js";
-import { vaelProcessBackend } from "./_vael.js";
-import { denoProcessBackend } from "./_deno.js";
-import { bunProcessBackend } from "./_bun.js";
-import { nodeProcessBackend } from "./_node.js";
-import { txikiProcessBackend } from "./_txiki.js";
-import { fallbackProcessBackend } from "./_fallback.js";
+import { createVaelProcessBackend } from "./_vael.js";
+import { createDenoProcessBackend } from "./_deno.js";
+import { createBunProcessBackend } from "./_bun.js";
+import { createNodeProcessBackend } from "./_node.js";
+import { createTxikiProcessBackend } from "./_txiki.js";
+import { createFallbackProcessBackend } from "./_fallback.js";
 const host = globalThis;
-// Bind-once dispatch: detect the host once at module initialization.
+// Bind-once dispatch: detect the host once and invoke ONLY the matching
+// lazy factory; other adapters are never probed or constructed.
 const selectedBackend = host.Vael
-    ? vaelProcessBackend
+    ? createVaelProcessBackend()
     : host.Deno
-        ? denoProcessBackend
+        ? createDenoProcessBackend()
         : host.Bun
-            ? bunProcessBackend
+            ? createBunProcessBackend()
             : host.process
-                ? nodeProcessBackend
+                ? createNodeProcessBackend()
                 : host.tjs
-                    ? txikiProcessBackend
-                    : fallbackProcessBackend;
+                    ? createTxikiProcessBackend()
+                    : createFallbackProcessBackend();
 const api = createProcessApi(selectedBackend);
 export const args = api.args;
 export const pid = api.pid;

@@ -6,8 +6,8 @@
  */
 import "./_dnt.polyfills.js";
 import { createProcessApi } from "./_core.js";
-import { txikiProcessBackend } from "./_txiki.js";
-const api = createProcessApi(txikiProcessBackend);
+import { createTxikiProcessBackend } from "./_txiki.js";
+const api = createProcessApi(createTxikiProcessBackend());
 export const args = api.args;
 export const pid = api.pid;
 export const ppid = api.ppid;

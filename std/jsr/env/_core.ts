@@ -12,6 +12,26 @@ import {
 export type { AsyncSubstitutionOptions, CommandsOptions, ProtocolHandler, SubstitutionOptions };
 export { UnpermittedCommandError };
 
+/**
+ * H-9 guard: when `Vael.getBuiltInModule` exists its result is final
+ * (including denial), so `process.getBuiltinModule` must never be called —
+ * it would resurrect a denied `node:*`/`vael:*` specifier. Returns
+ * `undefined` in that case; otherwise delegates (in try/catch) to the
+ * supplied process-like object.
+ */
+export function guardedGetBuiltinModule(
+  specifier: string,
+  proc: { getBuiltinModule?(specifier: string): unknown } | undefined,
+): unknown {
+  const vael = (globalThis as { Vael?: { getBuiltInModule?: unknown } }).Vael;
+  if (typeof vael?.getBuiltInModule === "function") return undefined;
+  try {
+    return proc?.getBuiltinModule?.(specifier);
+  } catch {
+    return undefined;
+  }
+}
+
 /** Host environment backend bound once by a runtime adapter. */
 export interface EnvBackend {
   get(name: string): string | undefined;

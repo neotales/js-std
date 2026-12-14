@@ -5,9 +5,9 @@
  * @module
  */
 import { createProcessApi, type ProcessApi } from "./_core.ts";
-import { denoProcessBackend } from "./_deno.ts";
+import { createDenoProcessBackend } from "./_deno.ts";
 
-const api: ProcessApi = createProcessApi(denoProcessBackend);
+const api: ProcessApi = createProcessApi(createDenoProcessBackend());
 
 export const args: ProcessApi["args"] = api.args;
 export const pid: ProcessApi["pid"] = api.pid;

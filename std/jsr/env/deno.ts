@@ -5,9 +5,9 @@
  * @module
  */
 import { createEnvApi, type EnvApi } from "./_core.ts";
-import { denoBackend } from "./_deno.ts";
+import { createDenoBackend } from "./_deno.ts";
 
-const api: EnvApi = createEnvApi(denoBackend);
+const api: EnvApi = createEnvApi(createDenoBackend());
 
 export const get: EnvApi["get"] = api.get;
 export const set: EnvApi["set"] = api.set;

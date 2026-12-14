@@ -197,12 +197,12 @@
  * @module
  */
 import { createProcessApi, type ProcessApi, type ProcessBackend } from "./_core.ts";
-import { vaelProcessBackend } from "./_vael.ts";
-import { denoProcessBackend } from "./_deno.ts";
-import { bunProcessBackend } from "./_bun.ts";
-import { nodeProcessBackend } from "./_node.ts";
-import { txikiProcessBackend } from "./_txiki.ts";
-import { fallbackProcessBackend } from "./_fallback.ts";
+import { createVaelProcessBackend } from "./_vael.ts";
+import { createDenoProcessBackend } from "./_deno.ts";
+import { createBunProcessBackend } from "./_bun.ts";
+import { createNodeProcessBackend } from "./_node.ts";
+import { createTxikiProcessBackend } from "./_txiki.ts";
+import { createFallbackProcessBackend } from "./_fallback.ts";
 
 type HostGlobals = {
   Vael?: { getBuiltInModule?(specifier: string): unknown };
@@ -213,18 +213,19 @@ type HostGlobals = {
 };
 const host: HostGlobals = globalThis as HostGlobals;
 
-// Bind-once dispatch: detect the host once at module initialization.
+// Bind-once dispatch: detect the host once and invoke ONLY the matching
+// lazy factory; other adapters are never probed or constructed.
 const selectedBackend: ProcessBackend = host.Vael
-  ? vaelProcessBackend
+  ? createVaelProcessBackend()
   : host.Deno
-    ? denoProcessBackend
+    ? createDenoProcessBackend()
     : host.Bun
-      ? bunProcessBackend
+      ? createBunProcessBackend()
       : host.process
-        ? nodeProcessBackend
+        ? createNodeProcessBackend()
         : host.tjs
-          ? txikiProcessBackend
-          : fallbackProcessBackend;
+          ? createTxikiProcessBackend()
+          : createFallbackProcessBackend();
 const api: ProcessApi = createProcessApi(selectedBackend);
 
 export const args: ProcessApi["args"] = api.args;

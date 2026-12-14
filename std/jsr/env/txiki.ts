@@ -5,9 +5,9 @@
  * @module
  */
 import { createEnvApi, type EnvApi } from "./_core.ts";
-import { txikiBackend } from "./_txiki.ts";
+import { createTxikiBackend } from "./_txiki.ts";
 
-const api: EnvApi = createEnvApi(txikiBackend);
+const api: EnvApi = createEnvApi(createTxikiBackend());
 
 export const get: EnvApi["get"] = api.get;
 export const set: EnvApi["set"] = api.set;

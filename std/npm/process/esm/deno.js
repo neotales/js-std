@@ -6,8 +6,8 @@
  */
 import "./_dnt.polyfills.js";
 import { createProcessApi } from "./_core.js";
-import { denoProcessBackend } from "./_deno.js";
-const api = createProcessApi(denoProcessBackend);
+import { createDenoProcessBackend } from "./_deno.js";
+const api = createProcessApi(createDenoProcessBackend());
 export const args = api.args;
 export const pid = api.pid;
 export const ppid = api.ppid;

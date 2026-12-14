@@ -156,25 +156,26 @@
  */
 import "./_dnt.polyfills.js";
 import { createEnvApi } from "./_core.js";
-import { vaelBackend } from "./_vael.js";
-import { denoBackend } from "./_deno.js";
-import { bunBackend } from "./_bun.js";
-import { nodeBackend } from "./_node.js";
-import { txikiBackend } from "./_txiki.js";
-import { memoryBackend } from "./_memory.js";
+import { createVaelBackend } from "./_vael.js";
+import { createDenoBackend } from "./_deno.js";
+import { createBunBackend } from "./_bun.js";
+import { createNodeBackend } from "./_node.js";
+import { createTxikiBackend } from "./_txiki.js";
+import { createMemoryBackend } from "./_memory.js";
 const host = globalThis;
-// Bind-once dispatch: detect the host once at module initialization.
+// Bind-once dispatch: detect the host once and invoke ONLY the matching
+// lazy factory; other adapters are never probed or constructed.
 const selectedBackend = host.Vael
-    ? vaelBackend
+    ? createVaelBackend()
     : host.Deno
-        ? denoBackend
+        ? createDenoBackend()
         : host.Bun
-            ? bunBackend
+            ? createBunBackend()
             : host.process
-                ? nodeBackend
+                ? createNodeBackend()
                 : host.tjs
-                    ? txikiBackend
-                    : memoryBackend;
+                    ? createTxikiBackend()
+                    : createMemoryBackend();
 const api = createEnvApi(selectedBackend);
 export const get = api.get;
 export const set = api.set;

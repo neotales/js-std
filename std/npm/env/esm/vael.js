@@ -6,8 +6,8 @@
  */
 import "./_dnt.polyfills.js";
 import { createEnvApi } from "./_core.js";
-import { vaelBackend } from "./_vael.js";
-const api = createEnvApi(vaelBackend);
+import { createVaelBackend } from "./_vael.js";
+const api = createEnvApi(createVaelBackend());
 export const get = api.get;
 export const set = api.set;
 export const remove = api.remove;

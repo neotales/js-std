@@ -6,8 +6,8 @@
  */
 import "./_dnt.polyfills.js";
 import { createProcessApi } from "./_core.js";
-import { vaelProcessBackend } from "./_vael.js";
-const api = createProcessApi(vaelProcessBackend);
+import { createVaelProcessBackend } from "./_vael.js";
+const api = createProcessApi(createVaelProcessBackend());
 export const args = api.args;
 export const pid = api.pid;
 export const ppid = api.ppid;

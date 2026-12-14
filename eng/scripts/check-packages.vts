@@ -133,14 +133,56 @@ function resolveRelative(fromFile: string, specifier: string): string | undefine
   return joined;
 }
 
+export const LEGACY_BARRELS = ["mod.ts", "core.ts", "globals.ts", "_globals.ts"] as const;
+export const RUNTIME_ADAPTERS = [
+  "_vael.ts",
+  "_bun.ts",
+  "_deno.ts",
+  "_node.ts",
+  "_txiki.ts",
+  "_fallback.ts",
+  "_memory.ts",
+] as const;
+
+/**
+ * Forbidden files for one isolated runtime subpath: legacy multi-runtime
+ * barrels, every other export entrypoint, and every sibling runtime adapter
+ * except this runtime's own. `_node_streams.ts`/`internal/node_stdin.ts` are
+ * allowed only for bun/node; `_node_runner.ts` only for vael/node.
+ */
+export function forbiddenFilesForRuntime(
+  runtime: string,
+  entryFiles: readonly string[],
+): Set<string> {
+  const forbidden: Set<string> = new Set<string>([
+    ...LEGACY_BARRELS,
+    ...entryFiles.filter((f: string) => f !== `${runtime}.ts`),
+  ]);
+  const own = `_${runtime}.ts`;
+  for (const adapter of RUNTIME_ADAPTERS) {
+    if (adapter !== own) forbidden.add(adapter);
+  }
+  if (runtime !== "bun" && runtime !== "node") {
+    forbidden.add("_node_streams.ts");
+    forbidden.add("internal/node_stdin.ts");
+  }
+  if (runtime !== "vael" && runtime !== "node") {
+    forbidden.add("_node_runner.ts");
+  }
+  return forbidden;
+}
+
 /**
  * Walks static relative import edges from `entry` over an in-memory file map
  * (package-relative posix paths) and reports any forbidden file reached.
+ * Also rejects bare self-specifiers (`packageName` / `packageName/...`),
+ * template-literal or variable dynamic `import(...)`, and `require(...)`.
  */
 export function findForbiddenImports(
   entry: string,
   files: ReadonlyMap<string, string>,
   forbidden: ReadonlySet<string>,
+  packageName?: string,
 ): string[] {
   const violations: string[] = [];
   const visited: string[] = [];
@@ -157,7 +199,25 @@ export function findForbiddenImports(
     }
     const source: string | undefined = files.get(current);
     if (source === undefined) continue;
+    const code = stripComments(source);
+    if (/\brequire\s*\(/.test(code)) {
+      violations.push(`${entry} transitively imports forbidden require() in ${current}`);
+    }
+    if (/\bimport\s*\(\s*`/.test(code)) {
+      violations.push(`${entry} transitively imports forbidden template-literal import() in ${current}`);
+    } else if (/\bimport\s*\(\s*[\w$]/.test(code)) {
+      violations.push(`${entry} transitively imports forbidden variable import() in ${current}`);
+    }
     for (const specifier of staticImportSpecifiers(source)) {
+      if (
+        packageName !== undefined &&
+        (specifier === packageName || specifier.startsWith(`${packageName}/`))
+      ) {
+        violations.push(
+          `${entry} transitively imports forbidden bare self-specifier ${specifier} in ${current}`,
+        );
+        continue;
+      }
       const resolved: string | undefined = resolveRelative(current, specifier);
       if (resolved === undefined) continue;
       const candidates: string[] = [resolved];
@@ -219,6 +279,40 @@ export function conditionalExportsViolations(
   return violations;
 }
 
+/**
+ * Validates every explicit (non-".") npm export subpath: all referenced
+ * `./` targets (recursively) must exist.
+ */
+export function explicitSubpathViolations(
+  exportsRecord: unknown,
+  exists: (relativePath: string) => boolean,
+): string[] {
+  const violations: string[] = [];
+  if (typeof exportsRecord !== "object" || exportsRecord === null) {
+    return ['exports must be an object'];
+  }
+  const walk = (key: string, value: unknown): void => {
+    if (typeof value === "string") {
+      if (!value.startsWith("./")) {
+        violations.push(`exports "${key}" target must be a ./ path: ${value}`);
+      } else if (!exists(value)) {
+        violations.push(`exports "${key}" target missing: ${value}`);
+      }
+      return;
+    }
+    if (typeof value === "object" && value !== null) {
+      for (const nested of Object.values(value as Record<string, unknown>)) walk(key, nested);
+      return;
+    }
+    violations.push(`exports "${key}" target must be a string or conditional object`);
+  };
+  for (const [key, value] of Object.entries(exportsRecord as Record<string, unknown>)) {
+    if (key === ".") continue;
+    walk(key, value);
+  }
+  return violations;
+}
+
 function collectPackageFiles(dir: string, base: string, out: Map<string, string>): void {
   for (const entry of readdirSync(dir)) {
     if (entry.name === "node_modules" || entry.name === ".git") continue;
@@ -236,8 +330,8 @@ function collectPackageFiles(dir: string, base: string, out: Map<string, string>
 
 function checkRuntimeIsolation(name: string, manifest: Manifest, failures: string[]): void {
   const jsrExports: Record<string, string> = manifest.exports ?? {};
-  const hasRuntimeCondition: boolean = ["./vael", "./bun", "./deno", "./node"]
-    .every((key) => typeof jsrExports[key] === "string");
+  const hasRuntimeCondition: boolean = RUNTIME_SUBPATHS
+    .every((runtime) => typeof jsrExports[`./${runtime}`] === "string");
   if (!hasRuntimeCondition) return;
   const pkgDir: string = join(root, "std/jsr", name);
   const files: Map<string, string> = new Map();
@@ -247,12 +341,8 @@ function checkRuntimeIsolation(name: string, manifest: Manifest, failures: strin
   for (const runtime of RUNTIME_SUBPATHS) {
     const entryFile: string | undefined = jsrExports[`./${runtime}`]?.replace(/^\.\//, "");
     if (!entryFile) continue;
-    const forbidden: Set<string> = new Set<string>([
-      "mod.ts",
-      "core.ts",
-      ...entryFiles.filter((f: string) => f !== entryFile),
-    ]);
-    for (const violation of findForbiddenImports(entryFile, files, forbidden)) {
+    const forbidden: Set<string> = forbiddenFilesForRuntime(runtime, entryFiles);
+    for (const violation of findForbiddenImports(entryFile, files, forbidden, `@neotales/${name}`)) {
       failures.push(`${name}: ${violation}`);
     }
   }
@@ -262,9 +352,12 @@ function checkRuntimeIsolation(name: string, manifest: Manifest, failures: strin
       exports?: Record<string, unknown>;
     };
     const npmDir: string = join(root, "std/npm", name);
-    for (const violation of conditionalExportsViolations(twin.exports?.["."], (relativePath: string) =>
-      exists(join(npmDir, relativePath.replace(/^\.\//, "")))
-    )) {
+    const existsInNpm = (relativePath: string): boolean =>
+      exists(join(npmDir, relativePath.replace(/^\.\//, "")));
+    for (const violation of conditionalExportsViolations(twin.exports?.["."], existsInNpm)) {
+      failures.push(`${name}: ${violation}`);
+    }
+    for (const violation of explicitSubpathViolations(twin.exports, existsInNpm)) {
       failures.push(`${name}: ${violation}`);
     }
   }
