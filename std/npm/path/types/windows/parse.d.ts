@@ -20,5 +20,6 @@ export type { ParsedPath } from "../types.js";
  *
  * @param path The path to parse.
  * @returns The `ParsedPath` object.
+ * @throws {TypeError} When a path argument is not a string or contains NUL bytes.
  */
 export declare function parse(path: string): ParsedPath;

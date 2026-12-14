@@ -29,5 +29,11 @@ export declare function isSpace(s: string): boolean;
  * @param s The string to check.
  * @returns `true` if the string is null, undefined, empty, or
  * only contains whitespace; otherwise, `false`.
+  * @example
+ * ```ts
+ * import { isNullOrSpace } from "@neotales/strings/is-space";
+ * console.log(isNullOrSpace("   ")); // true
+ * console.log(isNullOrSpace(null)); // true
+ * ```
  */
 export declare function isNullOrSpace(s?: string | null): s is null | undefined | "";

@@ -10,6 +10,8 @@ import {
 import { isWindowsDeviceRoot } from "./_util.ts";
 import { resolve } from "./resolve.ts";
 
+import { assertPath } from "../_common/assert_path.ts";
+
 /**
  * Resolves path to a namespace path
  *
@@ -24,8 +26,8 @@ import { resolve } from "./resolve.ts";
  *
  * @param path The path to resolve to namespaced path
  * @returns The resolved namespaced path
+ * @throws {TypeError} When the path is not a string or contains NUL bytes.
  */
-import { assertPath } from "../_common/assert_path.ts";
 
 export function toNamespacedPath(path: string): string {
   assertPath(path);

@@ -17,5 +17,6 @@
  *
  * @param path Path to be verified as absolute.
  * @returns `true` if path is absolute, `false` otherwise
+ * @throws {TypeError} When a path argument is not a string or contains NUL bytes.
  */
 export declare function isAbsolute(path: string): boolean;

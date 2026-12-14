@@ -25,6 +25,7 @@ import type { ParsedPath } from "./types.ts";
  *
  * @param pathObject Object with path components.
  * @returns The formatted path.
+ * @throws {TypeError} When `pathObject` is not an object.
  */
 export function format(pathObject: Partial<ParsedPath>): string {
   if (vaelPath !== undefined) return vaelPath.format(pathObject);

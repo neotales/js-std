@@ -26,6 +26,7 @@ import { normalize as windowsNormalize } from "./windows/normalize.ts";
  *
  * @param path Path to be normalized
  * @returns The normalized path.
+ * @throws {TypeError} When a path argument is not a string or contains NUL bytes.
  */
 export function normalize(path: string | URL): string {
   if (typeof path === "string" && vaelPath !== undefined) return vaelPath.normalize(path);

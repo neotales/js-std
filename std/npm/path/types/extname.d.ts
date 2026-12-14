@@ -15,5 +15,6 @@
  *
  * @param path Path with extension.
  * @returns The file extension. E.g. returns `.ts` for `file.ts`.
+ * @throws {TypeError} When a path argument is not a string or contains NUL bytes.
  */
 export declare function extname(path: string | URL): string;

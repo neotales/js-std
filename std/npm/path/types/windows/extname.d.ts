@@ -12,5 +12,6 @@
  *
  * @param path The path to get the extension from.
  * @returns The extension of the `path`.
+ * @throws {TypeError} When a path argument is not a string or contains NUL bytes.
  */
 export declare function extname(path: string | URL): string;

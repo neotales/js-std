@@ -22,6 +22,7 @@ import { toNamespacedPath as windowsToNamespacedPath } from "./windows/to_namesp
  *
  * @param path Path to resolve to namespace.
  * @returns The resolved namespace path.
+ * @throws {TypeError} When the path is not a string or contains NUL bytes.
  */
 export function toNamespacedPath(path) {
     if (vaelPath !== undefined)

@@ -22,6 +22,7 @@ import { format as windowsFormat } from "./windows/format.js";
  *
  * @param pathObject Object with path components.
  * @returns The formatted path.
+ * @throws {TypeError} When `pathObject` is not an object.
  */
 export function format(pathObject) {
     if (vaelPath !== undefined)

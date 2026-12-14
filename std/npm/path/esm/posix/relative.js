@@ -20,6 +20,7 @@ import { assertArgs } from "../_common/relative.js";
  * @param from The path to start from.
  * @param to The path to reach.
  * @returns The relative path.
+ * @throws {TypeError} When a path argument is not a string or contains NUL bytes.
  */
 export function relative(from, to) {
     assertArgs(from, to);

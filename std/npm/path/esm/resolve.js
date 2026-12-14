@@ -23,6 +23,7 @@ import { resolve as windowsResolve } from "./windows/resolve.js";
  *
  * @param pathSegments Path segments to process to path.
  * @returns The resolved path.
+ * @throws {TypeError} When a path argument is not a string or contains NUL bytes.
  */
 export function resolve(...pathSegments) {
     if (vaelPath !== undefined)

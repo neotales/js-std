@@ -15,5 +15,6 @@
  *
  * @param paths Paths to be joined and normalized.
  * @returns The joined and normalized path.
+ * @throws {TypeError} When a path argument is not a string or contains NUL bytes.
  */
 export declare function join(path: string | URL, ...paths: string[]): string;

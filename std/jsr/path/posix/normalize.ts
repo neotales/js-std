@@ -41,6 +41,7 @@ import { fromFileUrl } from "./from_file_url.ts";
  *
  * @param path The path to normalize.
  * @returns The normalized path.
+ * @throws {TypeError} When a path argument is not a string or contains NUL bytes.
  */
 export function normalize(path: string | URL): string {
   if (isUrl(path)) {

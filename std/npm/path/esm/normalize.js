@@ -25,6 +25,7 @@ import { normalize as windowsNormalize } from "./windows/normalize.js";
  *
  * @param path Path to be normalized
  * @returns The normalized path.
+ * @throws {TypeError} When a path argument is not a string or contains NUL bytes.
  */
 export function normalize(path) {
     if (typeof path === "string" && vaelPath !== undefined)

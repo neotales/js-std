@@ -14,6 +14,12 @@ import { vaelStrings, validateTrimInput } from "./_vael.js";
  * @param value The string to trim.
  * @param suffix The character suffix to trim.
  * @returns The trimmed string.
+  * @throws {RangeError} When `suffix` is not a valid Unicode code point.
+ * @example
+ * ```ts
+ * import { trimEndChar } from "@neotales/strings/trim";
+ * console.log(trimEndChar("hello!!!", 33)); // "hello"
+ * ```
  */
 export function trimEndChar(value, suffix) {
     const r = ogEndChar(value, suffix);
@@ -24,6 +30,11 @@ export function trimEndChar(value, suffix) {
  * @param value The string to trim.
  * @param suffix The characters suffix to trim.
  * @returns The trimmed string.
+  * @example
+ * ```ts
+ * import { trimEndSlice } from "@neotales/strings/trim";
+ * console.log(trimEndSlice("hello!?!", "!?")); // "hello"
+ * ```
  */
 export function trimEndSlice(value, suffix) {
     const r = ogEndSlice(value, suffix);
@@ -58,6 +69,12 @@ export function trimEnd(value, suffix) {
  * @param value The string to trim.
  * @param prefix The character prefix to trim.
  * @returns The trimmed string.
+  * @throws {RangeError} When `prefix` is not a valid Unicode code point.
+ * @example
+ * ```ts
+ * import { trimStartChar } from "@neotales/strings/trim";
+ * console.log(trimStartChar("...hello", 46)); // "hello"
+ * ```
  */
 export function trimStartChar(value, prefix) {
     const r = ogStartChar(value, prefix);
@@ -68,6 +85,11 @@ export function trimStartChar(value, prefix) {
  * @param value The string to trim.
  * @param prefix The characters prefix to trim.
  * @returns The trimmed string.
+  * @example
+ * ```ts
+ * import { trimStartSlice } from "@neotales/strings/trim";
+ * console.log(trimStartSlice("...hello", "...")); // "hello"
+ * ```
  */
 export function trimStartSlice(value, prefix) {
     const r = ogStartSlice(value, prefix);
@@ -102,6 +124,12 @@ export function trimStart(value, prefix) {
  * @param value The string to trim.
  * @param char The character to trim.
  * @returns The trimmed string.
+  * @throws {RangeError} When `char` is not a valid Unicode code point.
+ * @example
+ * ```ts
+ * import { trimChar } from "@neotales/strings/trim";
+ * console.log(trimChar("...hello...", 46)); // "hello..."
+ * ```
  */
 export function trimChar(value, char) {
     const r = ogChar(value, char);
@@ -112,6 +140,11 @@ export function trimChar(value, char) {
  * @param value The string to trim.
  * @param chars The characters to trim.
  * @returns The trimmed string.
+  * @example
+ * ```ts
+ * import { trimSlice } from "@neotales/strings/trim";
+ * console.log(trimSlice("!?hello!?", "!?")); // "hello"
+ * ```
  */
 export function trimSlice(value, chars) {
     const r = ogSlice(value, chars);

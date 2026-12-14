@@ -24,5 +24,6 @@ export type { GlobOptions };
  * @param glob Glob string to normalize.
  * @param options Glob options.
  * @returns The normalized glob string.
+ * @throws {Error} When the glob contains invalid characters.
  */
 export declare function normalizeGlob(glob: string, options?: GlobOptions): string;

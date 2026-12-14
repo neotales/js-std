@@ -19,6 +19,8 @@ import { normalizeGlob } from "./normalize_glob.js";
  * @param globs The globs to join.
  * @param options The options for glob pattern.
  * @returns The joined glob pattern.
+ * @throws {TypeError} When a glob is not a string or contains NUL bytes.
+ * @throws {Error} When a glob contains invalid characters.
  */
 export function joinGlobs(globs, options = {}) {
     const { globstar = false } = options;

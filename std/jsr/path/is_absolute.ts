@@ -25,6 +25,7 @@ import { isAbsolute as windowsIsAbsolute } from "./windows/is_absolute.ts";
  *
  * @param path Path to be verified as absolute.
  * @returns `true` if path is absolute, `false` otherwise
+ * @throws {TypeError} When a path argument is not a string or contains NUL bytes.
  */
 export function isAbsolute(path: string): boolean {
   if (vaelPath !== undefined) return vaelPath.isAbsolute(path);

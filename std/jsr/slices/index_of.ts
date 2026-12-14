@@ -12,6 +12,12 @@ import { type CharBuffer, toCharSliceLike } from "./utils.ts";
  * @param test Substring or character buffer to locate.
  * @param index Optional code-point start offset.
  * @returns Code-point index of the first match, or `-1`.
+  * @throws {RangeError} When `index` is out of range for `value`.
+ * @example
+ * ```ts
+ * import { indexOfFold } from "@neotales/slices/index-of";
+ * console.log(indexOfFold("Hello World", "world")); // 6
+ * ```
  */
 export function indexOfFold(value: CharBuffer, test: CharBuffer, index = 0): number {
   const s = toCharSliceLike(value);
@@ -39,6 +45,11 @@ export function indexOfFold(value: CharBuffer, test: CharBuffer, index = 0): num
  * @param test Substring or character buffer to locate.
  * @param index Optional code-point start offset.
  * @returns Code-point index of the first match, or `-1`.
+  * @example
+ * ```ts
+ * import { indexOf } from "@neotales/slices/index-of";
+ * console.log(indexOf("hello world", "world")); // 6
+ * ```
  */
 export function indexOf(value: CharBuffer, test: CharBuffer, index = 0): number {
   const s = toCharSliceLike(value);

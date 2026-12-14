@@ -31,7 +31,7 @@ export function isLatin1(char) {
  *
  * @example
  * ```typescript
- * import { isLatin1At } from "@neotales/chars/is";
+ * import { isLatin1At } from "@neotales/chars/is-latin1";
  *
  * const str = "Hello, world!";
  * const index = 4;

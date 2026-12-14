@@ -76,7 +76,7 @@ export function isUpperUnsafe(char) {
  * `false` otherwise.
  * @example
  * ```typescript
- * import { isUpperAt } from "@neotales/chars";
+ * import { isUpperAt } from "@neotales/chars/is-upper";
  *
  * console.log(isUpperAt("Hello", 0)); // true 'H'
  * console.log(isUpperAt("Hello", 1)); // false 'e'

@@ -29,6 +29,7 @@ export type { ParsedPath } from "../types.ts";
  *
  * @param path The path to parse.
  * @returns The parsed path object.
+ * @throws {TypeError} When a path argument is not a string or contains NUL bytes.
  */
 export function parse(path: string): ParsedPath {
   assertPath(path);

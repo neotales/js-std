@@ -21,6 +21,7 @@ import { dirname as windowsDirname } from "./windows/dirname.js";
  *
  * @param path Path to extract the directory from.
  * @returns The directory path.
+ * @throws {TypeError} When a path argument is not a string or contains NUL bytes.
  */
 export function dirname(path) {
     if (typeof path === "string" && vaelPath !== undefined)

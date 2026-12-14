@@ -18,6 +18,7 @@ import { isPosixPathSeparator } from "./_util.ts";
  *
  * @param path The path to verify.
  * @returns Whether the path is absolute.
+ * @throws {TypeError} When a path argument is not a string or contains NUL bytes.
  */
 export function isAbsolute(path: string): boolean {
   assertPath(path);

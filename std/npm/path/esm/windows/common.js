@@ -19,6 +19,7 @@ import { SEPARATOR } from "./constants.js";
  *
  * @param paths The paths to compare.
  * @returns The common path.
+ * @throws {TypeError} When a path argument is not a string or contains NUL bytes.
  */
 export function common(paths) {
     return _common(paths, SEPARATOR);

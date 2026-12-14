@@ -95,6 +95,7 @@ const match = (array, value) => array.some((element) => (element instanceof RegE
  * @param object The object to convert.
  * @param options The {@linkcode SplatOptions} to use for the conversion.
  * @returns An array of command line arguments.
+ * @throws {TypeError} When the `--` or `_` key is present but is not an array.
  * @example
  * ```ts
  * let args = splat({ foo: "bar" });

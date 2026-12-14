@@ -9,7 +9,22 @@ import { toLower as charToLower, toUpper as charToUpper } from "@neotales/chars"
  */
 /** Chunk size for String.fromCodePoint spreads (4096 avoids stack overflow). */
 export const CODE_POINT_CHUNK = 4096;
-/** Convert code points (array-like / iterable) to string in chunks. */
+/**
+ * Convert code points (array-like / iterable) to string in chunks.
+ *
+ * @param codePoints - The code points to convert.
+ * @param start - Optional start index.
+ * @param end - Optional end index (exclusive).
+ * @returns The converted string.
+ * @throws {RangeError} When a code point is outside `0..0x10FFFF`.
+ *
+ * @example
+ * ```ts
+ * import { codePointsToString } from "@neotales/slices/utils";
+ *
+ * console.log(codePointsToString([72, 105])); // "Hi"
+ * ```
+ */
 export function codePointsToString(codePoints, start = 0, end) {
     const len = end ?? codePoints.length;
     let out = "";
@@ -23,7 +38,19 @@ export function codePointsToString(codePoints, start = 0, end) {
     }
     return out;
 }
-/** Decode UTF-8 bytes, using TextDecoder when available, else pure JS. */
+/**
+ * Decode UTF-8 bytes, using TextDecoder when available, else pure JS.
+ *
+ * @param bytes - The bytes to decode.
+ * @returns The decoded string.
+ *
+ * @example
+ * ```ts
+ * import { decodeUtf8 } from "@neotales/slices/utils";
+ *
+ * console.log(decodeUtf8(new Uint8Array([72, 105]))); // "Hi"
+ * ```
+ */
 export function decodeUtf8(bytes) {
     if (typeof TextDecoder !== "undefined") {
         return new TextDecoder().decode(bytes);
@@ -74,7 +101,19 @@ export function decodeUtf8(bytes) {
     }
     return out;
 }
-/** Encode to UTF-8, using TextEncoder when available, else pure JS. */
+/**
+ * Encode to UTF-8, using TextEncoder when available, else pure JS.
+ *
+ * @param value - The string to encode.
+ * @returns The UTF-8 bytes.
+ *
+ * @example
+ * ```ts
+ * import { encodeUtf8 } from "@neotales/slices/utils";
+ *
+ * console.log(encodeUtf8("Hi")); // Uint8Array [72, 105]
+ * ```
+ */
 export function encodeUtf8(value) {
     if (typeof TextEncoder !== "undefined")
         return new TextEncoder().encode(value);
@@ -95,7 +134,17 @@ export function encodeUtf8(value) {
 function isScalar(cp) {
     return Number.isInteger(cp) && cp >= 0 && cp <= 0x10ffff && !(cp >= 0xd800 && cp <= 0xdfff);
 }
-/** Safe case conversion for internal buffers that may hold lone surrogates. */
+/**
+ * Safe case conversion for internal buffers that may hold lone surrogates.
+ *
+ * @param cp - Unicode code point.
+ * @returns Lower-case code point, or `cp` unchanged when not a scalar value.
+ * @example
+ * ```ts
+ * import { toLowerSafe } from "@neotales/slices/utils";
+ * console.log(toLowerSafe(65)); // 97
+ * ```
+ */
 export function toLowerSafe(cp) {
     return isScalar(cp) ? charToLower(cp) : cp;
 }
@@ -105,6 +154,11 @@ export function toLowerSafe(cp) {
  *
  * @param cp Unicode code point.
  * @returns Upper-case code point, or `cp` unchanged when not a scalar value.
+  * @example
+ * ```ts
+ * import { toUpperSafe } from "@neotales/slices/utils";
+ * console.log(toUpperSafe(97)); // 65
+ * ```
  */
 export function toUpperSafe(cp) {
     return isScalar(cp) ? charToUpper(cp) : cp;
@@ -115,6 +169,11 @@ export function toUpperSafe(cp) {
  * characters outside the BMP (like emoji) that use surrogate pairs.
  * @param s The string to convert.
  * @returns The Uint32Array of characters (code points)
+  * @example
+ * ```ts
+ * import { toCharArray } from "@neotales/slices/utils";
+ * console.log(toCharArray("Hi")); // Uint32Array [72, 105]
+ * ```
  */
 export function toCharArray(s) {
     const len = s.length;
@@ -144,6 +203,11 @@ export function toCharArray(s) {
  * Converts a CharBuffer to a string.
  * @param buffer The character buffer to convert.
  * @returns The string.
+  * @example
+ * ```ts
+ * import { toString } from "@neotales/slices/utils";
+ * console.log(toString("Hi")); // "Hi"
+ * ```
  */
 export function toString(buffer) {
     if (typeof buffer === "string")
@@ -172,6 +236,11 @@ export function toString(buffer) {
  * Converts a CharBuffer to a CharSliceLike interface.
  * @param buffer The character buffer to convert.
  * @returns The slice.
+  * @example
+ * ```ts
+ * import { toCharSliceLike } from "@neotales/slices/utils";
+ * console.log(toCharSliceLike("Hi").at(1)); // 105
+ * ```
  */
 export function toCharSliceLike(buffer) {
     if (typeof buffer === "string") {

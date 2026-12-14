@@ -26,6 +26,7 @@ import { basename as windowsBasename } from "./windows/basename.js";
  * @param suffix Suffix to remove from extracted name.
  *
  * @returns The basename of the path.
+ * @throws {TypeError} When a path argument is not a string or contains NUL bytes.
  */
 export function basename(path, suffix = "") {
     // `vael:path` returns "" for separator-only roots; keep the std/path

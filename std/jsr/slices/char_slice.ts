@@ -64,7 +64,9 @@ export class ReadonlyCharSlice implements CharSequence, Iterable<number> {
    * const slice = new ReadOnlyCharSlice(buffer, 0, buffer.length);
    * console.log(slice.toString()); // Output: "Hello"
    * ```
-   */
+      * @throws {TypeError} When `buffer` is not a `Uint32Array` or a bound is not a number.
+   * @throws {RangeError} When the bounds are non-integer, negative, reversed, or out of range.
+ */
   constructor(buffer: Uint32Array, start = 0, end?: number) {
     assertCharBuffer(buffer);
     const [from, to] = assertCharRange(buffer.length, start, end ?? buffer.length);
@@ -83,7 +85,8 @@ export class ReadonlyCharSlice implements CharSequence, Iterable<number> {
    * const slice = ReadOnlyCharSlice.fromString("Hello, World!");
    * console.log(slice.length); // Output: 13
    * ```
-   */
+      * @returns The number of code points in the slice.
+ */
   get length(): number {
     return this.#end - this.#start;
   }
@@ -97,6 +100,9 @@ export class ReadonlyCharSlice implements CharSequence, Iterable<number> {
    *
    * const emptySlice = ReadOnlyCharSlice.fromString("");
    * console.log(emptySlice.isEmpty); // Output: true
+   * ```
+   *
+   * @returns `true` if the slice is empty.
    */
   get isEmpty(): boolean {
     return this.length === 0;
@@ -300,7 +306,8 @@ export class ReadonlyCharSlice implements CharSequence, Iterable<number> {
    * console.log(slice.includesFold(ReadOnlyCharSlice.fromString("WORLD"))); // Output: true
    * console.log(slice.includesFold(ReadOnlyCharSlice.fromString("hello"))); // Output: true
    * ```
-   */
+      * @throws {RangeError} When `index` is out of range.
+ */
   includesFold(value: CharBuffer, index = 0): boolean {
     return this.indexOfFold(value, index) !== -1;
   }
@@ -347,7 +354,8 @@ export class ReadonlyCharSlice implements CharSequence, Iterable<number> {
    * console.log(slice.indexOfFold(ReadOnlyCharSlice.fromString("WORLD"))); // Output: 7
    * console.log(slice.indexOfFold(ReadOnlyCharSlice.fromString("HELLO"))); // Output: 0
    * ```
-   */
+      * @throws {RangeError} When `index` is out of range.
+ */
   indexOfFold(value: CharBuffer | number, index = 0): number {
     if (typeof value === "number") {
       value = new Uint32Array([value]);
@@ -1043,7 +1051,9 @@ export class CharSlice implements CharSequence, Iterable<number> {
    * const slice = new CharSlice(buffer, 0, buffer.length);
    * console.log(slice.toString()); // Output: "Hello"
    * ```
-   */
+      * @throws {TypeError} When `buffer` is not a `Uint32Array` or a bound is not a number.
+   * @throws {RangeError} When the bounds are non-integer, negative, reversed, or out of range.
+ */
   constructor(buffer: Uint32Array, start = 0, end?: number) {
     assertCharBuffer(buffer);
     const [from, to] = assertCharRange(buffer.length, start, end ?? buffer.length);
@@ -1062,7 +1072,8 @@ export class CharSlice implements CharSequence, Iterable<number> {
    * const slice = CharSlice.fromString("Hello, World!");
    * console.log(slice.length); // Output: 13
    * ```
-   */
+      * @returns The number of code points in the slice.
+ */
   get length(): number {
     return this.#end - this.#start;
   }
@@ -1080,6 +1091,8 @@ export class CharSlice implements CharSequence, Iterable<number> {
    * console.log(emptySlice.isEmpty); // Output: true
    * console.log(slice.isEmpty); // Output: false
    * ```
+   *
+   * @returns `true` if the slice is empty.
    */
   get isEmpty(): boolean {
     return this.length === 0;
@@ -1177,7 +1190,8 @@ export class CharSlice implements CharSequence, Iterable<number> {
    * slice.set(0, 74); // 74 is the code point for 'J'
    * console.log(slice.toString()); // Output: "Jello"
    * ```
-   */
+      * @returns This slice, for chaining.
+ */
   set(index: number, value: number): this {
     if (index < 0 || index >= this.length) {
       throw new RangeError("Argument 'index' must be greater than or equal to 0.");
@@ -1405,7 +1419,8 @@ export class CharSlice implements CharSequence, Iterable<number> {
    * console.log(slice.includesFold(CharSlice.fromString("WORLD"))); // Output: true
    * console.log(slice.includesFold(CharSlice.fromString("hello"))); // Output: true
    * ```
-   */
+      * @throws {RangeError} When `index` is out of range.
+ */
   includesFold(value: CharBuffer, index = 0): boolean {
     return this.indexOfFold(value, index) !== -1;
   }
@@ -1447,7 +1462,8 @@ export class CharSlice implements CharSequence, Iterable<number> {
    * console.log(slice.indexOfFold(CharSlice.fromString("WORLD"))); // Output: 7
    * console.log(slice.indexOfFold(CharSlice.fromString("HELLO"))); // Output: 0
    * ```
-   */
+      * @throws {RangeError} When `index` is out of range.
+ */
   indexOfFold(value: CharBuffer, index = 0): number {
     return indexOfFold(this, value, index);
   }
@@ -1617,7 +1633,9 @@ export class CharSlice implements CharSequence, Iterable<number> {
    * const sub = slice.sliceSequence(0, 5);
    * console.log(sub.toString()); // Output: "Hello"
    * ```
-   */
+      * @throws {TypeError} When a bound is not a number.
+   * @throws {RangeError} When the bounds are invalid or out of range.
+ */
   sliceSequence(start: number, end?: number): CharSlice {
     return this.slice(start, end);
   }

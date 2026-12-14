@@ -24,6 +24,7 @@ import { fromFileUrl as windowsFromFileUrl } from "./windows/from_file_url.ts";
  *
  * @param url The file URL to convert to a path.
  * @returns The path string.
+ * @throws {TypeError} When the URL is not a file URL.
  */
 export function fromFileUrl(url: string | URL): string {
   return isWindows ? windowsFromFileUrl(url) : posixFromFileUrl(url);

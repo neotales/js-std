@@ -2,6 +2,7 @@
 // This module is browser compatible.
 /**
  * Converts a path to a namespaced path. This function returns the path as is on posix.
+ * This function does not throw.
  *
  * @example Usage
  * ```ts

@@ -2,10 +2,36 @@ import { history } from "./history.ts";
 
 /**
  * Error thrown when there is an error changing the directory.
+ *
+ * @example
+ * ```ts
+ * import { chdir, ChangeDirectoryError } from "@neotales/process";
+ *
+ * try {
+ *   chdir("/nonexistent/path");
+ * } catch (error) {
+ *   if (error instanceof ChangeDirectoryError) console.error(error.message);
+ * }
+ * ```
  */
 export class ChangeDirectoryError extends Error {
+  /** The underlying cause, when available. */
   override readonly cause?: unknown;
 
+  /**
+   * Creates a `ChangeDirectoryError`.
+   *
+   * @param message - The error message.
+   * @param options - Optional options carrying the underlying `cause`.
+   *
+   * @example
+   * ```ts
+   * import { ChangeDirectoryError } from "@neotales/process";
+   *
+   * const err = new ChangeDirectoryError("no such directory", { cause: new Error("ENOENT") });
+   * console.log(err.name); // "ChangeDirectoryError"
+   * ```
+   */
   constructor(message: string, options?: { cause?: unknown }) {
     super(message);
     this.name = "ChangeDirectoryError";
@@ -16,7 +42,19 @@ export class ChangeDirectoryError extends Error {
 let cachedDecoder: TextDecoder | undefined;
 let cachedEncoder: TextEncoder | undefined;
 
-/** Encodes a string chunk as UTF-8 bytes (with a pure-JS fallback). */
+/**
+ * Encodes a string chunk as UTF-8 bytes (with a pure-JS fallback).
+ *
+ * @param value - The string to encode.
+ * @returns The UTF-8 bytes.
+ *
+ * @example
+ * ```ts
+ * import { encodeChunk } from "@neotales/process";
+ *
+ * console.log(encodeChunk("hi")); // Uint8Array [104, 105]
+ * ```
+ */
 export function encodeChunk(value: string): Uint8Array {
   if (typeof TextEncoder !== "undefined") {
     cachedEncoder ??= new TextEncoder();
@@ -99,9 +137,57 @@ export function decodeChunk(chunk: Uint8Array): string {
  * output or error stream of the process.
  */
 export interface StdWriter extends Record<string, unknown> {
+  /**
+   * Asynchronously writes a chunk.
+   *
+   * @param chunk - Bytes or text to write.
+   * @returns A promise for the number of bytes written.
+   *
+   * @example
+   * ```ts
+   * import { stdout } from "@neotales/process";
+   *
+   * console.log(await stdout.write("hi\n")); // bytes written
+   * ```
+   */
   write(chunk: Uint8Array | string): Promise<number>;
+  /**
+   * Synchronously writes a chunk.
+   *
+   * @param chunk - Bytes or text to write.
+   * @returns The number of bytes written.
+   *
+   * @example
+   * ```ts
+   * import { stdout } from "@neotales/process";
+   *
+   * console.log(stdout.writeSync("hi\n")); // 3
+   * ```
+   */
   writeSync(chunk: Uint8Array | string): number;
+  /**
+   * Whether this stream is attached to a terminal.
+   *
+   * @returns `true` if it is a terminal.
+   *
+   * @example
+   * ```ts
+   * import { stdout } from "@neotales/process";
+   *
+   * console.log(stdout.isTerm());
+   * ```
+   */
   isTerm(): boolean;
+  /**
+   * Closes the stream.
+   *
+   * @example
+   * ```ts
+   * import { stdout } from "@neotales/process";
+   *
+   * stdout.close();
+   * ```
+   */
   close(): void;
 }
 
@@ -110,9 +196,57 @@ export interface StdWriter extends Record<string, unknown> {
  * stream of the process.
  */
 export interface StdReader extends Record<string, unknown> {
+  /**
+   * Asynchronously reads into `data`.
+   *
+   * @param data - Buffer to fill.
+   * @returns A promise for bytes read, or `null` at end of input.
+   *
+   * @example
+   * ```ts
+   * import { stdin } from "@neotales/process";
+   *
+   * console.log(await stdin.read(new Uint8Array(1024)));
+   * ```
+   */
   read(data: Uint8Array): Promise<number | null>;
+  /**
+   * Synchronously reads into `data`.
+   *
+   * @param data - Buffer to fill.
+   * @returns Bytes read, or `null` at end of input.
+   *
+   * @example
+   * ```ts
+   * import { stdin } from "@neotales/process";
+   *
+   * console.log(stdin.readSync(new Uint8Array(1024)));
+   * ```
+   */
   readSync(data: Uint8Array): number | null;
+  /**
+   * Whether this stream is attached to a terminal.
+   *
+   * @returns `true` if it is a terminal.
+   *
+   * @example
+   * ```ts
+   * import { stdin } from "@neotales/process";
+   *
+   * console.log(stdin.isTerm());
+   * ```
+   */
   isTerm(): boolean;
+  /**
+   * Closes the stream.
+   *
+   * @example
+   * ```ts
+   * import { stdin } from "@neotales/process";
+   *
+   * stdin.close();
+   * ```
+   */
   close(): void;
 }
 
@@ -322,6 +456,12 @@ export function createProcessApi(backend: ProcessBackend): ProcessApi {
     return backend.cwd();
   }
 
+  /**
+   * Changes directory.
+   *
+   * @param directory - Directory to enter.
+   * @throws {ChangeDirectoryError} When the directory cannot be entered.
+   */
   function chdir(directory: string): void {
     if (backend.isBrowser) return;
     try {
@@ -335,6 +475,12 @@ export function createProcessApi(backend: ProcessBackend): ProcessApi {
     }
   }
 
+  /**
+   * Pushes the current directory and changes directory.
+   *
+   * @param directory - Directory to enter.
+   * @throws {ChangeDirectoryError} When the directory cannot be entered.
+   */
   function pushd(directory: string): void {
     if (backend.isBrowser) return;
     const previous = cwd();
@@ -342,6 +488,12 @@ export function createProcessApi(backend: ProcessBackend): ProcessApi {
     history.push(previous);
   }
 
+  /**
+   * Pops the directory stack.
+   *
+   * @returns The directory returned to, or `undefined` if empty.
+   * @throws {ChangeDirectoryError} When the popped directory cannot be entered.
+   */
   function popd(): string | undefined {
     if (backend.isBrowser || history.length === 0) return undefined;
     const index = history.length - 1;
@@ -361,6 +513,12 @@ export function createProcessApi(backend: ProcessBackend): ProcessApi {
     return cachedExecPath;
   }
 
+  /**
+   * Exits the process.
+   *
+   * @param code - Optional exit code.
+   * @throws {Error} On hosts that cannot exit.
+   */
   function exit(code?: number): void {
     backend.exit(code);
   }

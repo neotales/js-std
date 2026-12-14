@@ -23,5 +23,7 @@ export type { GlobOptions };
  * @param globs Globs to be joined and normalized.
  * @param options Glob options.
  * @returns The joined and normalized glob string.
+ * @throws {TypeError} When a glob is not a string or contains NUL bytes.
+ * @throws {Error} When a glob contains invalid characters.
  */
 export declare function joinGlobs(globs: string[], options?: GlobOptions): string;

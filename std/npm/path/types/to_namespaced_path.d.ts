@@ -16,5 +16,6 @@
  *
  * @param path Path to resolve to namespace.
  * @returns The resolved namespace path.
+ * @throws {TypeError} When the path is not a string or contains NUL bytes.
  */
 export declare function toNamespacedPath(path: string): string;

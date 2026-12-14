@@ -125,6 +125,13 @@ function setValue(
  * current runtime args are used.
  * @param maybeOptions Options used when the first argument is an args array.
  * @returns Parsed arguments with positional values in `_`.
+ *
+ * @example
+ * ```ts
+ * import { parse } from "@neotales/args/parse";
+ *
+ * console.log(parse(["--port", "8080", "serve"])); // { _: ["serve"], port: 8080 }
+ * ```
  */
 export function parse(
   argsOrOptions?: string[] | ParseOptions,

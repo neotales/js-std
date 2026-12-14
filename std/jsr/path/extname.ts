@@ -22,6 +22,7 @@ import { extname as windowsExtname } from "./windows/extname.ts";
  *
  * @param path Path with extension.
  * @returns The file extension. E.g. returns `.ts` for `file.ts`.
+ * @throws {TypeError} When a path argument is not a string or contains NUL bytes.
  */
 export function extname(path: string | URL): string {
   if (typeof path === "string" && vaelPath !== undefined) return vaelPath.extname(path);

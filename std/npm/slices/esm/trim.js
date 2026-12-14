@@ -361,6 +361,7 @@ export function trimStartSlice(buffer, prefix) {
  * // Remove set of characters
  * String.fromCodePoint(...trimStart("!?!hello", "!?")); // "hello"
  * ```
+  * @throws {RangeError} If the prefix is not a valid Unicode code point.
  */
 export function trimStart(buffer, prefix) {
     if (prefix === undefined) {
@@ -574,6 +575,7 @@ export function trimSlice(buffer, chars) {
  * // Remove set of characters
  * String.fromCodePoint(...trim("!?hello!?", "!?")); // "hello"
  * ```
+  * @throws {RangeError} If a character to trim is not a valid Unicode code point.
  */
 export function trim(buffer, chars) {
     if (chars === undefined) {

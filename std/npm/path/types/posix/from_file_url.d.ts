@@ -11,5 +11,6 @@
  *
  * @param url The file URL to convert.
  * @returns The path string.
+ * @throws {TypeError} When the URL is not a file URL.
  */
 export declare function fromFileUrl(url: URL | string): string;

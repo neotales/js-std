@@ -14,5 +14,6 @@
  *
  * @param paths The paths to compare.
  * @returns The common path.
+ * @throws {TypeError} When a path argument is not a string or contains NUL bytes.
  */
 export declare function common(paths: string[]): string;

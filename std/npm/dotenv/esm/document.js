@@ -24,19 +24,66 @@ var _DotenvDocument_instances, _DotenvDocument_nodes, _DotenvDocument_source, _D
  * One-based source span inside a parsed `DotenvDocument`.
  */
 import "./_dnt.polyfills.js";
-/** @internal */
+/**
+ * Zero span used for programmatically added nodes.
+ *
+ * @example
+ * ```ts
+ * import { EMPTY_SPAN } from "@neotales/dotenv/document";
+ *
+ * console.log(EMPTY_SPAN.line); // 0
+ * ```
+ */
 export const EMPTY_SPAN = Object.freeze({ line: 0, column: 0, endLine: 0, endColumn: 0 });
-/** @internal */
+/**
+ * Whether a node is an assignment node.
+ *
+ * @param node - The node to test.
+ * @returns `true` for assignment nodes.
+ *
+ * @example
+ * ```ts
+ * import { isAssignment } from "@neotales/dotenv/document";
+ * import { parseDocument } from "@neotales/dotenv";
+ *
+ * console.log(isAssignment(parseDocument("A=1\n").at(0)!)); // true
+ * ```
+ */
 export function isAssignment(node) {
     return node.kind === "assignment";
 }
-/** @internal */
+/**
+ * Picks a quoting style for a value.
+ *
+ * @param value - The value to possibly quote.
+ * @returns `"unquoted"` when safe, otherwise `"double"`.
+ *
+ * @example
+ * ```ts
+ * import { autoQuote } from "@neotales/dotenv/document";
+ *
+ * console.log(autoQuote("hello")); // "unquoted"
+ * console.log(autoQuote("hello world")); // "unquoted"
+ * ```
+ */
 export function autoQuote(value) {
     if (value === "" || value === value.trim() && !/[#='"\n\r\t\\]/.test(value))
         return "unquoted";
     return "double";
 }
-/** @internal */
+/**
+ * Escapes a value for double quoting.
+ *
+ * @param value - The raw value.
+ * @returns The escaped value.
+ *
+ * @example
+ * ```ts
+ * import { escapeDouble } from "@neotales/dotenv/document";
+ *
+ * console.log(escapeDouble('say "hi"')); // 'say \\"hi\\"'
+ * ```
+ */
 export function escapeDouble(value) {
     return value
         .replace(/\\/g, "\\\\")
@@ -45,15 +92,51 @@ export function escapeDouble(value) {
         .replace(/\r/g, "\\r")
         .replace(/\u0008/g, "\\b");
 }
-/** @internal */
+/**
+ * Escapes a value for single quoting.
+ *
+ * @param value - The raw value.
+ * @returns The escaped value.
+ *
+ * @example
+ * ```ts
+ * import { escapeSingle } from "@neotales/dotenv/document";
+ *
+ * console.log(escapeSingle("it's")); // "it\\'s"
+ * ```
+ */
 export function escapeSingle(value) {
     return value.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 }
-/** @internal */
+/**
+ * Escapes a value for raw (backtick) quoting.
+ *
+ * @param value - The raw value.
+ * @returns The escaped value.
+ *
+ * @example
+ * ```ts
+ * import { escapeRaw } from "@neotales/dotenv/document";
+ *
+ * console.log(escapeRaw("a`b")); // "a\\`b"
+ * ```
+ */
 export function escapeRaw(value) {
     return value.replace(/\\/g, "\\\\").replace(/`/g, "\\`");
 }
-/** @internal */
+/**
+ * Renders a value in the given quoting style.
+ *
+ * @param value - The raw value.
+ * @returns The rendered, possibly quoted, value.
+ *
+ * @example
+ * ```ts
+ * import { renderValue } from "@neotales/dotenv/document";
+ *
+ * console.log(renderValue("hi", "double")); // '"hi"'
+ * ```
+ */
 export function renderValue(value, quote) {
     switch (quote) {
         case "single":
@@ -91,6 +174,7 @@ export class DotenvDocument {
     /**
      * Create an empty `DotenvDocument`.
      *
+     * @param args - Any supplied arguments; none are accepted.
      * @throws {TypeError} when any argument is supplied.
      *
      * @example
@@ -108,20 +192,54 @@ export class DotenvDocument {
         if (args.length > 0)
             throw new TypeError("DotenvDocument takes no arguments.");
     }
-    /** Number of nodes in this `DotenvDocument`. */
+    /**
+     * Number of nodes in this `DotenvDocument`.
+     *
+     * @returns The node count.
+     */
     get length() {
         return __classPrivateFieldGet(this, _DotenvDocument_nodes, "f").length;
     }
-    /** Original source string this `DotenvDocument` was parsed from. */
+    /**
+     * Original source string this `DotenvDocument` was parsed from.
+     *
+     * @returns The original source text.
+     */
     get source() {
         return __classPrivateFieldGet(this, _DotenvDocument_source, "f");
     }
-    /** @internal Attach parse source (called by `parseDocument`). */
+    /**
+     * Attach parse source (called by `parseDocument`).
+     *
+     * @param source - The original source text.
+     * @returns `this` for chaining.
+     *
+     * @example
+     * ```ts
+     * import { DotenvDocument } from "@neotales/dotenv";
+     *
+     * console.log(new DotenvDocument().setSource("A=1\n").source); // "A=1\n"
+     * ```
+     */
     setSource(source) {
         __classPrivateFieldSet(this, _DotenvDocument_source, source, "f");
         return this;
     }
-    /** @internal Append a parsed node (called by `parseDocument`). */
+    /**
+     * Append a parsed node (called by `parseDocument`).
+     *
+     * @param node - The node to append.
+     * @returns `this` for chaining.
+     *
+     * @example
+     * ```ts
+     * import { DotenvDocument } from "@neotales/dotenv/document";
+     *
+     * const doc = new DotenvDocument();
+     * doc.pushNode({ kind: "blank", span: { line: 0, column: 0, endLine: 0, endColumn: 0 } });
+     * console.log(doc.length); // 1
+     * ```
+     */
     pushNode(node) {
         __classPrivateFieldGet(this, _DotenvDocument_nodes, "f").push(node);
         return this;
@@ -541,40 +659,88 @@ export class DotenvDocument {
         return __classPrivateFieldGet(this, _DotenvDocument_nodes, "f")[Symbol.iterator]();
     }
     /**
+     * Append a blank line (legacy alias of `addBlank`).
+     *
      * @deprecated Use {@linkcode addBlank} instead.
      * @returns `this` for chaining.
+     *
+     * @example
+     * ```ts
+     * import { DotenvDocument } from "@neotales/dotenv";
+     *
+     * console.log(new DotenvDocument().addNewline().length); // 1
+     * ```
      */
     addNewline() {
         return this.addBlank();
     }
     /**
+     * Append a comment (legacy alias of `addComment`).
+     *
      * @deprecated Use {@linkcode addComment} instead.
      * @param value Comment text.
      * @returns `this` for chaining.
+     * @throws {TypeError} when `value` is not a string.
+     *
+     * @example
+     * ```ts
+     * import { DotenvDocument } from "@neotales/dotenv";
+     *
+     * console.log(new DotenvDocument().comment("note").toString()); // "# note"
+     * ```
      */
     comment(value) {
         return this.addComment(value);
     }
     /**
+     * Append a blank line (legacy alias of `addBlank`).
+     *
      * @deprecated Use {@linkcode addBlank} instead.
      * @returns `this` for chaining.
+     *
+     * @example
+     * ```ts
+     * import { DotenvDocument } from "@neotales/dotenv";
+     *
+     * console.log(new DotenvDocument().newline().length); // 1
+     * ```
      */
     newline() {
         return this.addBlank();
     }
     /**
+     * Append or update a variable (legacy alias of `addVariable`).
+     *
      * @deprecated Use {@linkcode addVariable} instead.
      * @param key Variable name.
      * @param value Variable value.
      * @returns `this` for chaining.
+     * @throws {TypeError} when `key` or `value` is not a string.
+     *
+     * @example
+     * ```ts
+     * import { DotenvDocument } from "@neotales/dotenv";
+     *
+     * console.log(new DotenvDocument().item("A", "1").toString()); // "A=1"
+     * ```
      */
     item(key, value) {
         return this.addVariable(key, value);
     }
     /**
+     * Append a legacy token (legacy alias dispatching on token kind).
+     *
      * @deprecated Use `addComment`/`addBlank`/`addVariable` instead.
      * @param token Legacy token to append.
      * @returns `this` for chaining.
+     * @throws {TypeError} when the token's value fields are not strings.
+     *
+     * @example
+     * ```ts
+     * import { DotenvDocument } from "@neotales/dotenv";
+     *
+     * console.log(new DotenvDocument().token({ kind: "comment", value: "note" }).toString()); // "# note"
+     * ```
      */
     token(token) {
         if (token.kind === "newline")
@@ -613,11 +779,40 @@ function compatibleQuote(previous, value) {
             return autoQuote(value);
     }
 }
-/** @internal */
+/**
+ * Creates an assignment node.
+ *
+ * @param key - Variable name.
+ * @param value - Variable value.
+ * @param exported - Whether the assignment uses an `export` prefix.
+ * @param inlineComment - Optional inline comment, or `null`.
+ * @param quote - Quoting style; defaults from `value`.
+ * @param span - Source span; defaults to the zero span.
+ * @returns The assignment node.
+ *
+ * @example
+ * ```ts
+ * import { assignmentNode } from "@neotales/dotenv/document";
+ *
+ * console.log(assignmentNode("A", "1", false, null).key); // "A"
+ * ```
+ */
 export function assignmentNode(key, value, exported, inlineComment, quote = autoQuote(value), span = EMPTY_SPAN) {
     return { kind: "assignment", exported, key, value, quote, inlineComment, span };
 }
-/** @internal */
+/**
+ * Renders one node as a dotenv line.
+ *
+ * @param node - The node to render.
+ * @returns The rendered line without a trailing newline.
+ *
+ * @example
+ * ```ts
+ * import { assignmentNode, renderNode } from "@neotales/dotenv/document";
+ *
+ * console.log(renderNode(assignmentNode("A", "1", false, null))); // "A=1"
+ * ```
+ */
 export function renderNode(node) {
     switch (node.kind) {
         case "blank":
@@ -636,6 +831,15 @@ export function renderNode(node) {
     }
 }
 /**
+ * Legacy alias of {@linkcode DotenvDocument}.
+ *
  * @deprecated Use {@linkcode DotenvDocument} instead.
+ *
+ * @example
+ * ```ts
+ * import { DotEnvDocument } from "@neotales/dotenv";
+ *
+ * console.log(new DotEnvDocument().addVariable("A", "1").toString()); // "A=1"
+ * ```
  */
 export { DotenvDocument as DotEnvDocument };

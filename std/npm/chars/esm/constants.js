@@ -537,7 +537,8 @@ export const CHAR_9 = 57; /* 9 */
  *
  * @example
  * ```ts
- * import { MAX_RUNE, isChar } from "@neotales/chars/constants";
+ * import { MAX_RUNE } from "@neotales/chars/constants";
+ * import { isChar } from "@neotales/chars/is-char";
  *
  * console.log(MAX_RUNE); // 1114111
  * console.log(isChar(MAX_RUNE)); // true

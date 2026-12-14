@@ -22,6 +22,7 @@ import { toFileUrl as windowsToFileUrl } from "./windows/to_file_url.js";
  *
  * @param path Path to convert to file URL.
  * @returns The file URL equivalent to the path.
+ * @throws {TypeError} When the path is not absolute.
  */
 export function toFileUrl(path) {
     return isWindows ? windowsToFileUrl(path) : posixToFileUrl(path);

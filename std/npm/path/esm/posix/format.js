@@ -21,6 +21,7 @@ import { assertArg, formatPath } from "../_common/format.js";
  *
  * @param pathObject The path object to format.
  * @returns The formatted path.
+ * @throws {TypeError} When `pathObject` is not an object.
  */
 export function format(pathObject) {
     assertArg(pathObject);

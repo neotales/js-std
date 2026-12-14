@@ -192,6 +192,16 @@ export {
   toUpper,
 };
 
+/**
+ * Default export aggregating the character helper functions.
+ *
+ * @example
+ * ```ts
+ * import chars from "@neotales/chars";
+ *
+ * console.log(chars.equalFold(0x41, 0x61)); // true
+ * ```
+ */
 export default {
   equalFold,
   isAscii,

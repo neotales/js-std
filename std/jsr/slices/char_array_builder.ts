@@ -30,7 +30,8 @@ export class CharArrayBuilder {
    *
    * const builder = new CharArrayBuilder(32);
    * ```
-   */
+    * @throws {RangeError} When `capacity` is negative.
+ */
   constructor(capacity = 16) {
     this.#length = 0;
     this.#buffer = new Uint32Array(capacity);
@@ -47,7 +48,8 @@ export class CharArrayBuilder {
    * builder.append("Hello");
    * console.log(builder.length); // Output: 5
    * ```
-   */
+    * @returns The number of characters in the builder.
+ */
   get length(): number {
     return this.#length;
   }
@@ -66,7 +68,8 @@ export class CharArrayBuilder {
    * builder.append("World!");
    * console.log(builder.toString()); // Output: "Hello, World!"
    * ```
-   */
+    * @throws {RangeError} When `value` is not a valid type.
+ */
   append(value: CharBuffer | number | Date | boolean | bigint): this {
     // deno-lint-ignore no-explicit-any
     const v = value as any;
@@ -116,7 +119,8 @@ export class CharArrayBuilder {
    * builder.appendChar(66); // Appends 'B'
    * console.log(builder.toString()); // Output: "AB"
    * ```
-   */
+    * @throws {Error} When `value` is not a valid Unicode character.
+ */
   appendChar(value: number): this {
     if (!Number.isInteger(value) || value < 0 || value > 0x10ffff) {
       throw new Error("Argument 'value' must be a valid Unicode character.");
@@ -209,7 +213,8 @@ export class CharArrayBuilder {
    * builder.appendLine("Hello, World!");
    * console.log(builder.toString()); // Output on Windows: "Hello, World!\r\n" | Output on Unix: "Hello, World!\n"
    * ```
-   */
+    * @throws {Error} From `appendChar` when a code point to append is invalid.
+ */
   appendLine(value?: CharBuffer): this {
     if (value !== undefined && value.length > 0) {
       this.appendSlice(value);
@@ -281,7 +286,8 @@ export class CharArrayBuilder {
    * builder.trimExcess();
    * console.log(builder.toString()); // Output: "Hello, World!"
    * ```
-   */
+    * @throws {RangeError} From `shrinkTo` when the capacity is negative.
+ */
   trimExcess(): this {
     this.shrinkTo(this.#length);
     return this;

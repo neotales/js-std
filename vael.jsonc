@@ -17,6 +17,10 @@
       "command": "vjs eng/scripts/check-action-pins.vts",
       "description": "Verify GitHub Action commit SHA pins"
     },
+    "check:jsdoc": {
+      "command": "vjs eng/scripts/check-jsdoc.vts",
+      "description": "Verify complete JSDoc and deno doc --lint across all 8 public packages"
+    },
     "check:readmes": {
       "command": "vjs test eng/scripts/readme-runtime-tables.test.vts",
       "description": "Verify publishable README runtime tables"
@@ -87,6 +91,7 @@
         "check:ende",
         "check:packages",
         "check:pins",
+        "check:jsdoc",
         "check:readmes",
         "test:types",
         "test:bun",

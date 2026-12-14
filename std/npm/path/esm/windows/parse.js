@@ -23,6 +23,7 @@ import { isPathSeparator, isWindowsDeviceRoot } from "./_util.js";
  *
  * @param path The path to parse.
  * @returns The `ParsedPath` object.
+ * @throws {TypeError} When a path argument is not a string or contains NUL bytes.
  */
 export function parse(path) {
     assertPath(path);

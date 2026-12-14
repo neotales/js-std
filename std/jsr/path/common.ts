@@ -30,6 +30,7 @@ import { vaelPath } from "./_vael.ts";
  *   equal(path, "./deno/std/");
  * }
  * ```
+ * @throws {TypeError} When a path argument is not a string or contains NUL bytes.
  */
 export function common(paths: string[]): string {
   if (vaelPath !== undefined && Array.isArray(paths) && paths.every((path) => typeof path === "string")) {

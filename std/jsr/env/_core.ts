@@ -44,6 +44,7 @@ export interface EnvBackend {
   getArgs(): string[];
 }
 
+/** Environment proxy mapping variable names to values (`undefined` when unset). */
 export type EnvProxy = Record<string, string | undefined>;
 
 export interface EnvApi {
@@ -208,6 +209,8 @@ export function createEnvApi(backend: EnvBackend): EnvApi {
    * @param template - The template string to expand.
    * @param options - Optional substitution options to customize expansion behavior.
    * @returns The expanded string with variables replaced.
+   * @throws {Error} On bad substitution or a missing required variable.
+   * @throws {UnpermittedCommandError} When command substitution is not permitted.
    *
    * @example Expand bash-style variables
    * ```ts
@@ -695,6 +698,15 @@ export function createEnvApi(backend: EnvBackend): EnvApi {
     return get("OS") ?? get("OSTYPE") ?? undefined;
   }
 
+  /**
+   * Asynchronously expands a template, awaiting async command substitution.
+   *
+   * @param template - The template string to expand.
+   * @param options - Async substitution options.
+   * @returns A promise for the expanded string.
+   * @throws {Error} On bad substitution or a missing required variable.
+   * @throws {UnpermittedCommandError} When command substitution is not permitted.
+   */
   async function expandAsync(template: string, options?: AsyncSubstitutionOptions): Promise<string> {
     return await expandAsyncBound(template, options);
   }

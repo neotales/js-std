@@ -67,10 +67,32 @@ export interface AsyncSubstitutionOptions extends SubstitutionOptions {
     /** Resolves URL-like expanded values before they are returned. */
     protocolHandler?: ProtocolHandler;
 }
-/** Thrown when a command substitution does not match `allowedCommands`. */
+/** Thrown when a command substitution does not match `allowedCommands`.
+ *
+ * @example
+ * ```ts
+ * import { UnpermittedCommandError } from "@neotales/env";
+ *
+ * const err = new UnpermittedCommandError("rm -rf /");
+ * console.log(err.name); // "UnpermittedCommandError"
+ * ```
+ */
 export declare class UnpermittedCommandError extends Error {
     /** The command that was rejected. */
     readonly command: string;
+    /**
+     * Creates an `UnpermittedCommandError` for a rejected command.
+     *
+     * @param command - The command that was rejected.
+     *
+     * @example
+     * ```ts
+     * import { UnpermittedCommandError } from "@neotales/env";
+     *
+     * const err = new UnpermittedCommandError("rm -rf /");
+     * console.log(err.command); // "rm -rf /"
+     * ```
+     */
     constructor(command: string);
 }
 export declare function commandFailure(code?: number | null, signal?: string | null): Error;

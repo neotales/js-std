@@ -20,5 +20,6 @@
  * @param suffix Suffix to remove from extracted name.
  *
  * @returns The basename of the path.
+ * @throws {TypeError} When a path argument is not a string or contains NUL bytes.
  */
 export declare function basename(path: string | URL, suffix?: string): string;

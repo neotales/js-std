@@ -33,6 +33,7 @@ import { fromFileUrl } from "./from_file_url.ts";
  *
  * @param path The path to get the directory from.
  * @returns The directory path.
+ * @throws {TypeError} When a path argument is not a string or contains NUL bytes.
  */
 export function dirname(path: string | URL): string {
   if (isUrl(path)) {

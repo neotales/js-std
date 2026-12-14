@@ -4,13 +4,13 @@
  * @param plural Overrides normal output with said String.(optional)
  * @returns Singular English language nouns are returned in plural form.
  * @example
+ * ```ts
+ * import { pluralize } from "@neotales/strings/inflect";
  *
- *     const inflection = require( 'inflection' );
- *
- *     inflection.pluralize( 'person' ); // === 'people'
- *     inflection.pluralize( 'octopus' ); // === 'octopuses'
- *     inflection.pluralize( 'Hat' ); // === 'Hats'
- *     inflection.pluralize( 'person', 'guys' ); // === 'guys'
+ * pluralize("person"); // "people"
+ * pluralize("Hat"); // "Hats"
+ * ```
+
  */
 export declare function pluralize(str: string, plural?: string): string;
 /**
@@ -19,13 +19,13 @@ export declare function pluralize(str: string, plural?: string): string;
  * @param singular Overrides normal output with said String.(optional)
  * @returns Plural English language nouns are returned in singular form.
  * @example
+ * ```ts
+ * import { singularize } from "@neotales/strings/inflect";
  *
- *     const inflection = require( 'inflection' );
- *
- *     inflection.singularize( 'people' ); // === 'person'
- *     inflection.singularize( 'octopuses' ); // === 'octopus'
- *     inflection.singularize( 'Hats' ); // === 'Hat'
- *     inflection.singularize( 'guys', 'person' ); // === 'person'
+ * singularize("people"); // "person"
+ * singularize("Hats"); // "Hat"
+ * ```
+
  */
 export declare function singularize(str: string, singular?: string): string;
 /**

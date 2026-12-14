@@ -24,11 +24,21 @@ import { equalFold } from "./equal.js";
  * tokens.addString("hello");
  * tokens.addString("world");
  * console.log(tokens.length); // 2
+ * ```
  */
 export class Tokens {
     /**
      * Creates a new instance of the `Tokens` class.
-     */
+      * @example
+   * ```ts
+   * import { Tokens } from "@neotales/slices/tokens";
+   * const tokens = new Tokens();
+   * tokens.addString("hello");
+   * console.log(tokens.length); // 1
+   * ```
+    * const tokens = new Tokens().addString("hello");
+   * for (const token of tokens) console.log(token.length); // 5
+   */
     constructor() {
         _Tokens_set.set(this, void 0);
         __classPrivateFieldSet(this, _Tokens_set, new Array(), "f");
@@ -36,13 +46,20 @@ export class Tokens {
     /**
      * Gets the tokens in the collection.
      * @returns An iterator that iterates over the tokens in the collection.
-     */
+      * @example
+   * ```ts
+   * import { Tokens } from "@neotales/slices/tokens";
+   * const tokens = new Tokens().addString("hello");
+   * for (const token of tokens) console.log(token.length); // 5
+   * ```
+   */
     [(_Tokens_set = new WeakMap(), Symbol.iterator)]() {
         return __classPrivateFieldGet(this, _Tokens_set, "f")[Symbol.iterator]();
     }
     /**
      * Gets the number of tokens in the collection.
-     */
+      * @returns The number of tokens in the collection.
+   */
     get length() {
         return __classPrivateFieldGet(this, _Tokens_set, "f").length;
     }
@@ -50,15 +67,29 @@ export class Tokens {
      * Adds a token to the collection.
      * @param word The word to add to the collection.
      * @returns The updated `Tokens` instance.
-     */
+      * @example
+   * ```ts
+   * import { Tokens } from "@neotales/slices/tokens";
+   * console.log(new Tokens().addString("hello").length); // 1
+   * ```
+   */
     addString(word) {
         this.add(toCharArray(word));
         return this;
     }
     /**
      * Gets the index of a token in the collection.
-     * @param word The word to add to the collection.
-     * @returns The updated `Tokens` instance.
+     * @param word The word to locate.
+     * @returns The index of the token, or `-1` if absent.
+   *
+   * @example
+   * ```ts
+   * import { Tokens } from "@neotales/slices/tokens";
+   * import { toCharArray } from "@neotales/slices/utils";
+   *
+   * const tokens = new Tokens().addString("hello");
+   * console.log(tokens.indexOf(toCharArray("hello"))); // 0
+   * ```
      */
     indexOf(word) {
         for (let i = 0; i < __classPrivateFieldGet(this, _Tokens_set, "f").length; i++) {
@@ -72,7 +103,14 @@ export class Tokens {
      * Adds a token to the collection.
      * @param word The word to add to the collection.
      * @returns The updated `Tokens` instance.
-     */
+      * @example
+   * ```ts
+   * import { Tokens } from "@neotales/slices/tokens";
+   * const tokens = new Tokens();
+   * tokens.add(new Uint32Array([104, 105]));
+   * console.log(tokens.length); // 1
+   * ```
+   */
     add(word) {
         if (this.indexOf(word) === -1) {
             __classPrivateFieldGet(this, _Tokens_set, "f").push(word);

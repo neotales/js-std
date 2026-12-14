@@ -19,5 +19,6 @@
  *
  * @param path Path to be normalized
  * @returns The normalized path.
+ * @throws {TypeError} When a path argument is not a string or contains NUL bytes.
  */
 export declare function normalize(path: string | URL): string;

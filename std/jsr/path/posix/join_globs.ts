@@ -23,6 +23,8 @@ export type { GlobOptions };
  * @param globs The globs to join.
  * @param options The options to use.
  * @returns The joined path.
+ * @throws {TypeError} When a glob is not a string or contains NUL bytes.
+ * @throws {Error} When a glob contains invalid characters.
  */
 export function joinGlobs(globs: string[], options: Pick<GlobOptions, "globstar"> = {}): string {
   const { globstar = false } = options;

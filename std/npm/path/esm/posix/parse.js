@@ -24,6 +24,7 @@ import { isPosixPathSeparator } from "./_util.js";
  *
  * @param path The path to parse.
  * @returns The parsed path object.
+ * @throws {TypeError} When a path argument is not a string or contains NUL bytes.
  */
 export function parse(path) {
     assertPath(path);

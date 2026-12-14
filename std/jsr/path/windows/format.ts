@@ -24,6 +24,7 @@ import type { ParsedPath } from "../types.ts";
  *
  * @param pathObject The path object to format.
  * @returns The formatted path.
+ * @throws {TypeError} When `pathObject` is not an object.
  */
 export function format(pathObject: Partial<ParsedPath>): string {
   assertArg(pathObject);

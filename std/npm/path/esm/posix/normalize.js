@@ -39,6 +39,7 @@ import { fromFileUrl } from "./from_file_url.js";
  *
  * @param path The path to normalize.
  * @returns The normalized path.
+ * @throws {TypeError} When a path argument is not a string or contains NUL bytes.
  */
 export function normalize(path) {
     if (isUrl(path)) {

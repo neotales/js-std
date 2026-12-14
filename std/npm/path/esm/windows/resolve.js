@@ -19,6 +19,7 @@ import { cwd } from "../_globals.js";
  *
  * @param pathSegments The path segments to process to path
  * @returns The resolved path
+ * @throws {TypeError} When a path argument is not a string or contains NUL bytes.
  */
 export function resolve(...pathSegments) {
     let resolvedDevice = "";

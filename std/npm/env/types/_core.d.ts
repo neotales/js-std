@@ -22,6 +22,7 @@ export interface EnvBackend {
     runAsync: ExpandRunners["runAsync"];
     getArgs(): string[];
 }
+/** Environment proxy mapping variable names to values (`undefined` when unset). */
 export type EnvProxy = Record<string, string | undefined>;
 export interface EnvApi {
     UnpermittedCommandError: typeof UnpermittedCommandError;

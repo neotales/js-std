@@ -6,7 +6,7 @@ import type { Char } from "./types.js";
  *
  * @example
  * ```ts
- * import { IsControl } from "@neotales/chars/is-control";
+ * import { isControl } from "@neotales/chars/is-control";
  *
  * console.log(isControl(0x10FFFF)); //  false
  * console.log(isControl(0.32)); //  false
@@ -27,11 +27,11 @@ export declare function isControl(char: unknown): boolean;
  *
  * @example
  * ```ts
- * import { IsControl } from "@neotales/chars/is-control";
+ * import { isControlUnsafe } from "@neotales/chars/is-control";
  *
- * console.log(isControl(0x10FFFF)); //  false
- * console.log(isControl(0.32)); //  false
- * console.log(isControl(10)); //  true
+ * console.log(isControlUnsafe(0x10FFFF)); //  false
+ * console.log(isControlUnsafe(0.32)); //  false
+ * console.log(isControlUnsafe(10)); //  true
  * ```
  */
 export declare function isControlUnsafe(char: Char): boolean;

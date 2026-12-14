@@ -39,6 +39,7 @@ export type { ParsedPath } from "./types.ts";
  *
  * @param path Path to process
  * @returns An object with the parsed path components.
+ * @throws {TypeError} When a path argument is not a string or contains NUL bytes.
  */
 export function parse(path: string): ParsedPath {
   if (vaelPath !== undefined) return vaelPath.parse(path);

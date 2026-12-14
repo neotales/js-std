@@ -23,6 +23,7 @@ import { dirname as windowsDirname } from "./windows/dirname.ts";
  *
  * @param path Path to extract the directory from.
  * @returns The directory path.
+ * @throws {TypeError} When a path argument is not a string or contains NUL bytes.
  */
 export function dirname(path: string | URL): string {
   if (typeof path === "string" && vaelPath !== undefined) return vaelPath.dirname(path);

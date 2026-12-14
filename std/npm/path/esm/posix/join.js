@@ -31,6 +31,7 @@ import { fromFileUrl } from "./from_file_url.js";
  *
  * @param paths The paths to join.
  * @returns The joined path.
+ * @throws {TypeError} When a path argument is not a string or contains NUL bytes.
  */
 export function join(path, ...paths) {
     if (path === undefined)

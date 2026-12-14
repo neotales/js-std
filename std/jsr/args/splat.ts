@@ -135,6 +135,7 @@ export interface SplatOptions extends Record<string, unknown> {
  * ```
  */
 export interface SplatObject extends Record<string | symbol | number, unknown> {
+  /** Options applied to this object, merged under any explicit `splat` options argument. */
   splat?: SplatOptions;
 }
 
@@ -198,6 +199,7 @@ const match = (array: unknown[], value: string) =>
  * @param object The object to convert.
  * @param options The {@linkcode SplatOptions} to use for the conversion.
  * @returns An array of command line arguments.
+ * @throws {TypeError} When the `--` or `_` key is present but is not an array.
  * @example
  * ```ts
  * let args = splat({ foo: "bar" });

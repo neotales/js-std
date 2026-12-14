@@ -21,6 +21,7 @@ import { fromFileUrl } from "./from_file_url.ts";
  *
  * @param path The path to get the extension from.
  * @returns The extension of the `path`.
+ * @throws {TypeError} When a path argument is not a string or contains NUL bytes.
  */
 export function extname(path: string | URL): string {
   if (isUrl(path)) {

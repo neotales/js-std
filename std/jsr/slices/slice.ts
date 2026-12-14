@@ -122,7 +122,11 @@ function assertIndex(index: number, length: number): number {
  * console.log(view.at(0), view.length); // 20 2
  * ```
  */
-/** @internal Pure-JS mutable slice implementation. */
+/**
+ * Pure-JS mutable slice implementation.
+ *
+ * @internal
+ */
 export class SliceImpl<T extends SliceTarget = SliceTarget> implements Iterable<SliceElement<T>> {
   #target: T;
   #start: number;
@@ -153,12 +157,20 @@ export class SliceImpl<T extends SliceTarget = SliceTarget> implements Iterable<
     this.#end = to;
   }
 
-  /** Fixed number of elements in the view. */
+  /**
+   * Fixed number of elements in the view.
+   *
+   * @returns The number of elements in the view.
+   */
   get length(): number {
     return this.#end - this.#start;
   }
 
-  /** Whether `length === 0`. */
+  /**
+   * Whether `length === 0`.
+   *
+   * @returns `true` if the view is empty.
+   */
   get isEmpty(): boolean {
     return this.length === 0;
   }
@@ -451,7 +463,11 @@ export class SliceImpl<T extends SliceTarget = SliceTarget> implements Iterable<
  * console.log(ro.length, ro.at(1)); // 2 20
  * ```
  */
-/** @internal Pure-JS read-only slice implementation. */
+/**
+ * Pure-JS read-only slice implementation.
+ *
+ * @internal
+ */
 export class ReadOnlySliceImpl<T extends SliceTarget = SliceTarget> implements Iterable<SliceElement<T>> {
   #target: T;
   #start: number;
@@ -481,12 +497,20 @@ export class ReadOnlySliceImpl<T extends SliceTarget = SliceTarget> implements I
     this.#end = to;
   }
 
-  /** Fixed number of elements in the view. */
+  /**
+   * Fixed number of elements in the view.
+   *
+   * @returns The number of elements in the view.
+   */
   get length(): number {
     return this.#end - this.#start;
   }
 
-  /** Whether `length === 0`. */
+  /**
+   * Whether `length === 0`.
+   *
+   * @returns `true` if the view is empty.
+   */
   get isEmpty(): boolean {
     return this.length === 0;
   }

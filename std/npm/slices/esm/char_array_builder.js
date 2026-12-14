@@ -38,7 +38,8 @@ export class CharArrayBuilder {
      *
      * const builder = new CharArrayBuilder(32);
      * ```
-     */
+      * @throws {RangeError} When `capacity` is negative.
+   */
     constructor(capacity = 16) {
         _CharArrayBuilder_buffer.set(this, void 0);
         _CharArrayBuilder_length.set(this, void 0);
@@ -56,7 +57,8 @@ export class CharArrayBuilder {
      * builder.append("Hello");
      * console.log(builder.length); // Output: 5
      * ```
-     */
+      * @returns The number of characters in the builder.
+   */
     get length() {
         return __classPrivateFieldGet(this, _CharArrayBuilder_length, "f");
     }
@@ -74,7 +76,8 @@ export class CharArrayBuilder {
      * builder.append("World!");
      * console.log(builder.toString()); // Output: "Hello, World!"
      * ```
-     */
+      * @throws {RangeError} When `value` is not a valid type.
+   */
     append(value) {
         // deno-lint-ignore no-explicit-any
         const v = value;
@@ -124,7 +127,8 @@ export class CharArrayBuilder {
      * builder.appendChar(66); // Appends 'B'
      * console.log(builder.toString()); // Output: "AB"
      * ```
-     */
+      * @throws {Error} When `value` is not a valid Unicode character.
+   */
     appendChar(value) {
         var _a;
         if (!Number.isInteger(value) || value < 0 || value > 0x10ffff) {
@@ -211,7 +215,8 @@ export class CharArrayBuilder {
      * builder.appendLine("Hello, World!");
      * console.log(builder.toString()); // Output on Windows: "Hello, World!\r\n" | Output on Unix: "Hello, World!\n"
      * ```
-     */
+      * @throws {Error} From `appendChar` when a code point to append is invalid.
+   */
     appendLine(value) {
         if (value !== undefined && value.length > 0) {
             this.appendSlice(value);
@@ -277,7 +282,8 @@ export class CharArrayBuilder {
      * builder.trimExcess();
      * console.log(builder.toString()); // Output: "Hello, World!"
      * ```
-     */
+      * @throws {RangeError} From `shrinkTo` when the capacity is negative.
+   */
     trimExcess() {
         this.shrinkTo(__classPrivateFieldGet(this, _CharArrayBuilder_length, "f"));
         return this;

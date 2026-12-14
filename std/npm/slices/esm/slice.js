@@ -84,7 +84,11 @@ function assertIndex(index, length) {
  * console.log(view.at(0), view.length); // 20 2
  * ```
  */
-/** @internal Pure-JS mutable slice implementation. */
+/**
+ * Pure-JS mutable slice implementation.
+ *
+ * @internal
+ */
 export class SliceImpl {
     /**
      * Construct a mutable live view over `target[start, end)`.
@@ -113,11 +117,19 @@ export class SliceImpl {
         __classPrivateFieldSet(this, _SliceImpl_start, from, "f");
         __classPrivateFieldSet(this, _SliceImpl_end, to, "f");
     }
-    /** Fixed number of elements in the view. */
+    /**
+     * Fixed number of elements in the view.
+     *
+     * @returns The number of elements in the view.
+     */
     get length() {
         return __classPrivateFieldGet(this, _SliceImpl_end, "f") - __classPrivateFieldGet(this, _SliceImpl_start, "f");
     }
-    /** Whether `length === 0`. */
+    /**
+     * Whether `length === 0`.
+     *
+     * @returns `true` if the view is empty.
+     */
     get isEmpty() {
         return this.length === 0;
     }
@@ -402,7 +414,11 @@ export class SliceImpl {
  * console.log(ro.length, ro.at(1)); // 2 20
  * ```
  */
-/** @internal Pure-JS read-only slice implementation. */
+/**
+ * Pure-JS read-only slice implementation.
+ *
+ * @internal
+ */
 export class ReadOnlySliceImpl {
     /**
      * Construct a read-only live view over `target[start, end)`.
@@ -430,11 +446,19 @@ export class ReadOnlySliceImpl {
         __classPrivateFieldSet(this, _ReadOnlySliceImpl_start, from, "f");
         __classPrivateFieldSet(this, _ReadOnlySliceImpl_end, to, "f");
     }
-    /** Fixed number of elements in the view. */
+    /**
+     * Fixed number of elements in the view.
+     *
+     * @returns The number of elements in the view.
+     */
     get length() {
         return __classPrivateFieldGet(this, _ReadOnlySliceImpl_end, "f") - __classPrivateFieldGet(this, _ReadOnlySliceImpl_start, "f");
     }
-    /** Whether `length === 0`. */
+    /**
+     * Whether `length === 0`.
+     *
+     * @returns `true` if the view is empty.
+     */
     get isEmpty() {
         return this.length === 0;
     }

@@ -60,7 +60,11 @@ export type SliceCopy<T extends SliceTarget> = T extends readonly (infer E)[] ? 
  * console.log(view.at(0), view.length); // 20 2
  * ```
  */
-/** @internal Pure-JS mutable slice implementation. */
+/**
+ * Pure-JS mutable slice implementation.
+ *
+ * @internal
+ */
 export declare class SliceImpl<T extends SliceTarget = SliceTarget> implements Iterable<SliceElement<T>> {
     #private;
     /**
@@ -81,9 +85,17 @@ export declare class SliceImpl<T extends SliceTarget = SliceTarget> implements I
      * ```
      */
     constructor(target: T, start?: number, end?: number);
-    /** Fixed number of elements in the view. */
+    /**
+     * Fixed number of elements in the view.
+     *
+     * @returns The number of elements in the view.
+     */
     get length(): number;
-    /** Whether `length === 0`. */
+    /**
+     * Whether `length === 0`.
+     *
+     * @returns `true` if the view is empty.
+     */
     get isEmpty(): boolean;
     /**
      * Read the element at view index `index`.
@@ -286,7 +298,11 @@ export declare class SliceImpl<T extends SliceTarget = SliceTarget> implements I
  * console.log(ro.length, ro.at(1)); // 2 20
  * ```
  */
-/** @internal Pure-JS read-only slice implementation. */
+/**
+ * Pure-JS read-only slice implementation.
+ *
+ * @internal
+ */
 export declare class ReadOnlySliceImpl<T extends SliceTarget = SliceTarget> implements Iterable<SliceElement<T>> {
     #private;
     /**
@@ -306,9 +322,17 @@ export declare class ReadOnlySliceImpl<T extends SliceTarget = SliceTarget> impl
      * ```
      */
     constructor(target: T, start?: number, end?: number);
-    /** Fixed number of elements in the view. */
+    /**
+     * Fixed number of elements in the view.
+     *
+     * @returns The number of elements in the view.
+     */
     get length(): number;
-    /** Whether `length === 0`. */
+    /**
+     * Whether `length === 0`.
+     *
+     * @returns `true` if the view is empty.
+     */
     get isEmpty(): boolean;
     /**
      * Read the element at view index `index`.

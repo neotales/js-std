@@ -16,6 +16,7 @@ import { assertArg } from "../_common/from_file_url.ts";
  *
  * @param url The file URL to convert.
  * @returns The path string.
+ * @throws {TypeError} When the URL is not a file URL.
  */
 export function fromFileUrl(url: URL | string): string {
   url = assertArg(url);

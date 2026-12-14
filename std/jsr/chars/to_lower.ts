@@ -9,6 +9,8 @@ import { MAX_RUNE } from "./constants.ts";
  *
  * @param char - The Unicode code point to convert to lowercase.
  * @returns The lowercase equivalent of the given Unicode code point.
+ * @throws {TypeError} When `char` is not a number.
+ * @throws {RangeError} When `char` is not an integer code point in `0..0x10FFFF` excluding surrogates.
  *
  * @example
  * ```typescript
@@ -72,10 +74,11 @@ export function toLower(char: Char): Char {
  * @param value - The string value.
  * @param index - The index of the character
  * @returns The lowercase equivalent of the given Unicode code point.
+ * @throws {RangeError} When the character at `index` is a lone surrogate.
  *
  * @example
  * ```typescript
- * import { toLowerAt } from '@neotales/chars';
+ * import { toLowerAt } from '@neotales/chars/to-lower';
  *
  * const str = "HELLO"
  *

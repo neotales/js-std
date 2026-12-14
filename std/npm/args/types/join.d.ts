@@ -40,6 +40,7 @@ import "./_dnt.polyfills.js";
  *
  * @param args - The command arguments to join.
  * @returns A properly escaped Windows command string.
+ * @throws {TypeError} When an argument contains a NUL byte.
  *
  * @example Basic usage
  * ```ts
@@ -63,6 +64,7 @@ export declare function windowsJoin(args: string[]): string;
  *
  * @param args - The command arguments to join.
  * @returns A properly escaped Unix command string.
+ * @throws {TypeError} When an argument contains a NUL byte.
  *
  * @example Basic usage
  * ```ts
@@ -85,6 +87,7 @@ export declare function unixJoin(args: string[]): string;
  *
  * @param args - The command arguments to join.
  * @returns A properly escaped command string for the current platform.
+ * @throws {TypeError} When an argument contains a NUL byte.
  *
  * @example Basic usage
  * ```ts

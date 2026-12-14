@@ -7,6 +7,7 @@ import "./_dnt.polyfills.js";
  *
  * @param source - The dotenv-formatted string to parse.
  * @returns A record where keys are variable names and values are their string values.
+ * @throws {TypeError} when `source` is not a string.
  *
  * @example Parse a dotenv string
  * ```ts

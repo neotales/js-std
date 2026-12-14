@@ -21,6 +21,7 @@ import { fromFileUrl } from "./from_file_url.ts";
  *
  * @param paths The paths to join.
  * @returns The joined path.
+ * @throws {TypeError} When a path argument is not a string or contains NUL bytes.
  */
 export function join(path?: URL | string, ...paths: string[]): string {
   if (path !== undefined && isUrl(path)) {

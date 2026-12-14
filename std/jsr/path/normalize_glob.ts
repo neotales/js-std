@@ -32,6 +32,7 @@ export type { GlobOptions };
  * @param glob Glob string to normalize.
  * @param options Glob options.
  * @returns The normalized glob string.
+ * @throws {Error} When the glob contains invalid characters.
  */
 export function normalizeGlob(glob: string, options: GlobOptions = {}): string {
   return isWindows ? windowsNormalizeGlob(glob, options) : posixNormalizeGlob(glob, options);

@@ -1,10 +1,36 @@
 import { history } from "./history.js";
 /**
  * Error thrown when there is an error changing the directory.
+ *
+ * @example
+ * ```ts
+ * import { chdir, ChangeDirectoryError } from "@neotales/process";
+ *
+ * try {
+ *   chdir("/nonexistent/path");
+ * } catch (error) {
+ *   if (error instanceof ChangeDirectoryError) console.error(error.message);
+ * }
+ * ```
  */
 export class ChangeDirectoryError extends Error {
+    /**
+     * Creates a `ChangeDirectoryError`.
+     *
+     * @param message - The error message.
+     * @param options - Optional options carrying the underlying `cause`.
+     *
+     * @example
+     * ```ts
+     * import { ChangeDirectoryError } from "@neotales/process";
+     *
+     * const err = new ChangeDirectoryError("no such directory", { cause: new Error("ENOENT") });
+     * console.log(err.name); // "ChangeDirectoryError"
+     * ```
+     */
     constructor(message, options) {
         super(message);
+        /** The underlying cause, when available. */
         Object.defineProperty(this, "cause", {
             enumerable: true,
             configurable: true,
@@ -17,7 +43,19 @@ export class ChangeDirectoryError extends Error {
 }
 let cachedDecoder;
 let cachedEncoder;
-/** Encodes a string chunk as UTF-8 bytes (with a pure-JS fallback). */
+/**
+ * Encodes a string chunk as UTF-8 bytes (with a pure-JS fallback).
+ *
+ * @param value - The string to encode.
+ * @returns The UTF-8 bytes.
+ *
+ * @example
+ * ```ts
+ * import { encodeChunk } from "@neotales/process";
+ *
+ * console.log(encodeChunk("hi")); // Uint8Array [104, 105]
+ * ```
+ */
 export function encodeChunk(value) {
     if (typeof TextEncoder !== "undefined") {
         cachedEncoder ??= new TextEncoder();
@@ -260,6 +298,12 @@ export function createProcessApi(backend) {
     function cwd() {
         return backend.cwd();
     }
+    /**
+     * Changes directory.
+     *
+     * @param directory - Directory to enter.
+     * @throws {ChangeDirectoryError} When the directory cannot be entered.
+     */
     function chdir(directory) {
         if (backend.isBrowser)
             return;
@@ -275,6 +319,12 @@ export function createProcessApi(backend) {
             throw new ChangeDirectoryError(e.message, { cause: e });
         }
     }
+    /**
+     * Pushes the current directory and changes directory.
+     *
+     * @param directory - Directory to enter.
+     * @throws {ChangeDirectoryError} When the directory cannot be entered.
+     */
     function pushd(directory) {
         if (backend.isBrowser)
             return;
@@ -282,6 +332,12 @@ export function createProcessApi(backend) {
         chdir(directory);
         history.push(previous);
     }
+    /**
+     * Pops the directory stack.
+     *
+     * @returns The directory returned to, or `undefined` if empty.
+     * @throws {ChangeDirectoryError} When the popped directory cannot be entered.
+     */
     function popd() {
         if (backend.isBrowser || history.length === 0)
             return undefined;
@@ -303,6 +359,12 @@ export function createProcessApi(backend) {
         }
         return cachedExecPath;
     }
+    /**
+     * Exits the process.
+     *
+     * @param code - Optional exit code.
+     * @throws {Error} On hosts that cannot exit.
+     */
     function exit(code) {
         backend.exit(code);
     }

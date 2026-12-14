@@ -1,2 +1,15 @@
-/** Node.js-compatible alias for {@linkcode match}. */
+/**
+ * Tests whether a path matches a glob pattern (Node.js-compatible alias of `match`).
+ *
+ * @param path - The path to test.
+ * @param pattern - The glob pattern.
+ * @returns `true` when the path matches the pattern.
+ *
+ * @example
+ * ```ts
+ * import { matchesGlob } from "@neotales/path/posix/matches-glob";
+ *
+ * console.log(matchesGlob("src/main.ts", "src/*.ts")); // true
+ * ```
+ */
 export { match as matchesGlob } from "./match.ts";

@@ -18,6 +18,8 @@ import { codePointsToString, decodeUtf8 } from "@neotales/slices/utils";
  *
  * split("a,b,c", ","); // ["a", "b", "c"]
  * ```
+  * @throws {RangeError} When a `Uint32Array` contains a code point outside `0..0x10FFFF`.
+ * @throws {TypeError} When `str` is not a string, `Uint8Array`, or `Uint32Array`.
  */
 export function split(
   str: string | Uint8Array | Uint32Array,

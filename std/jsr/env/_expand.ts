@@ -144,11 +144,33 @@ export interface AsyncSubstitutionOptions extends SubstitutionOptions {
   protocolHandler?: ProtocolHandler;
 }
 
-/** Thrown when a command substitution does not match `allowedCommands`. */
+/** Thrown when a command substitution does not match `allowedCommands`.
+ *
+ * @example
+ * ```ts
+ * import { UnpermittedCommandError } from "@neotales/env";
+ *
+ * const err = new UnpermittedCommandError("rm -rf /");
+ * console.log(err.name); // "UnpermittedCommandError"
+ * ```
+ */
 export class UnpermittedCommandError extends Error {
   /** The command that was rejected. */
   readonly command!: string;
 
+  /**
+   * Creates an `UnpermittedCommandError` for a rejected command.
+   *
+   * @param command - The command that was rejected.
+   *
+   * @example
+   * ```ts
+   * import { UnpermittedCommandError } from "@neotales/env";
+   *
+   * const err = new UnpermittedCommandError("rm -rf /");
+   * console.log(err.command); // "rm -rf /"
+   * ```
+   */
   constructor(command: string) {
     // The command text can contain a secret, so it is not repeated in the
     // message and is non-enumerable (JSON.stringify / console dumps must not leak it).

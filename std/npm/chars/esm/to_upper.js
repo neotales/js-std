@@ -6,6 +6,8 @@ import { MAX_RUNE } from "./constants.js";
  * otherwise, returns the character as-is.
  * @param char - The Unicode value of the character to convert.
  * @returns The Unicode value of the uppercase character.
+ * @throws {TypeError} When `char` is not a number.
+ * @throws {RangeError} When `char` is not an integer code point in `0..0x10FFFF` excluding surrogates.
  *
  * @example
  * ```typescript
@@ -61,11 +63,12 @@ export function toUpper(char) {
  *
  * @param value - The string value.
  * @param index - The index of the character
- * @returns The lowercase equivalent of the given Unicode code point.
+ * @returns The uppercase equivalent of the given Unicode code point.
+ * @throws {RangeError} When the character at `index` is a lone surrogate.
  *
  * @example
  * ```typescript
- * import { toUpperAt } from '@neotales/chars';
+ * import { toUpperAt } from '@neotales/chars/to-upper';
  *
  * const str = "hello"
  *

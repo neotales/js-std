@@ -7,6 +7,7 @@ import { AsciiFold, CaseOrbit } from "./tables/case.js";
  *
  * If the character like digits 0-1 cannot be folded, the original character is returned.
  * A value that is not an integer Unicode code point is also returned unchanged.
+ * This function does not throw.
  *
  * @param char The character to fold.
  * @returns The folded character, or the input when it cannot be folded or is

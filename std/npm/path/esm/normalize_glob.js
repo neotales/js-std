@@ -27,6 +27,7 @@ import { normalizeGlob as windowsNormalizeGlob } from "./windows/normalize_glob.
  * @param glob Glob string to normalize.
  * @param options Glob options.
  * @returns The normalized glob string.
+ * @throws {Error} When the glob contains invalid characters.
  */
 export function normalizeGlob(glob, options = {}) {
     return isWindows ? windowsNormalizeGlob(glob, options) : posixNormalizeGlob(glob, options);

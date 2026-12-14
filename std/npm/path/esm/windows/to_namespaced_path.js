@@ -3,6 +3,7 @@
 import { CHAR_BACKWARD_SLASH, CHAR_COLON, CHAR_DOT, CHAR_QUESTION_MARK, } from "@neotales/chars/constants";
 import { isWindowsDeviceRoot } from "./_util.js";
 import { resolve } from "./resolve.js";
+import { assertPath } from "../_common/assert_path.js";
 /**
  * Resolves path to a namespace path
  *
@@ -17,8 +18,8 @@ import { resolve } from "./resolve.js";
  *
  * @param path The path to resolve to namespaced path
  * @returns The resolved namespaced path
+ * @throws {TypeError} When the path is not a string or contains NUL bytes.
  */
-import { assertPath } from "../_common/assert_path.js";
 export function toNamespacedPath(path) {
     assertPath(path);
     if (path.length === 0)

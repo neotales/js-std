@@ -172,6 +172,16 @@ import { toLower } from "./to_lower.js";
 import { toUpper } from "./to_upper.js";
 export * from "./types.js";
 export { equalFold, isAscii, isChar, isControl, isDigit, isLatin1, isLetter, isLetterOrDigit, isLower, isPunc, isSpace, isSymbol, isUpper, simpleFold, toLower, toUpper, };
+/**
+ * Default export aggregating the character helper functions.
+ *
+ * @example
+ * ```ts
+ * import chars from "@neotales/chars";
+ *
+ * console.log(chars.equalFold(0x41, 0x61)); // true
+ * ```
+ */
 export default {
     equalFold,
     isAscii,

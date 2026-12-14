@@ -403,6 +403,7 @@ export function trimStartSlice(buffer: CharBuffer, prefix: CharBuffer): Uint32Ar
  * // Remove set of characters
  * String.fromCodePoint(...trimStart("!?!hello", "!?")); // "hello"
  * ```
+  * @throws {RangeError} If the prefix is not a valid Unicode code point.
  */
 export function trimStart(buffer: CharBuffer, prefix?: CharBuffer): Uint32Array {
   if (prefix === undefined) {
@@ -644,6 +645,7 @@ export function trimSlice(buffer: CharBuffer, chars: CharBuffer): Uint32Array {
  * // Remove set of characters
  * String.fromCodePoint(...trim("!?hello!?", "!?")); // "hello"
  * ```
+  * @throws {RangeError} If a character to trim is not a valid Unicode code point.
  */
 export function trim(buffer: CharBuffer, chars?: CharBuffer): Uint32Array {
   if (chars === undefined) {

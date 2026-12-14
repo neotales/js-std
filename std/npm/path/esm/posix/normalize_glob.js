@@ -1,6 +1,22 @@
 // Copyright 2018-2025 the Deno authors. MIT license.
 // This module is browser compatible.
 import { normalize } from "./normalize.js";
+/**
+ * Normalizes a glob string.
+ *
+ * @param glob - The glob to normalize.
+ * @param options - Glob options; only `globstar` is used.
+ * @returns The normalized glob.
+ * @throws {Error} When the glob contains invalid characters.
+ * @throws {TypeError} When the glob is not a string or contains NUL bytes.
+ *
+ * @example
+ * ```ts
+ * import { normalizeGlob } from "@neotales/path/posix/normalize-glob";
+ *
+ * console.log(normalizeGlob("foo/bar/../baz")); // "foo/baz"
+ * ```
+ */
 export function normalizeGlob(glob, options = {}) {
     const { globstar = false } = options;
     if (glob.includes("\0") || glob.includes("\uE000NEOTALESDOTDOT\uE001")) {

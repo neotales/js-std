@@ -34,6 +34,7 @@ import { parse as windowsParse } from "./windows/parse.js";
  *
  * @param path Path to process
  * @returns An object with the parsed path components.
+ * @throws {TypeError} When a path argument is not a string or contains NUL bytes.
  */
 export function parse(path) {
     if (vaelPath !== undefined)

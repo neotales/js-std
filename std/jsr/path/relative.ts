@@ -27,6 +27,7 @@ import { relative as windowsRelative } from "./windows/relative.ts";
  * @param from Path in current working directory.
  * @param to Path in current working directory.
  * @returns The relative path from `from` to `to`.
+ * @throws {TypeError} When a path argument is not a string or contains NUL bytes.
  */
 export function relative(from: string, to: string): string {
   if (vaelPath !== undefined) return vaelPath.relative(from, to);

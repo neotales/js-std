@@ -599,13 +599,13 @@ function applyRules(
  * @param plural Overrides normal output with said String.(optional)
  * @returns Singular English language nouns are returned in plural form.
  * @example
+ * ```ts
+ * import { pluralize } from "@neotales/strings/inflect";
  *
- *     const inflection = require( 'inflection' );
- *
- *     inflection.pluralize( 'person' ); // === 'people'
- *     inflection.pluralize( 'octopus' ); // === 'octopuses'
- *     inflection.pluralize( 'Hat' ); // === 'Hats'
- *     inflection.pluralize( 'person', 'guys' ); // === 'guys'
+ * pluralize("person"); // "people"
+ * pluralize("Hat"); // "Hats"
+ * ```
+
  */
 export function pluralize(str: string, plural?: string): string {
   return applyRules(str, pluralRules, uncountableWords, plural);
@@ -617,13 +617,13 @@ export function pluralize(str: string, plural?: string): string {
  * @param singular Overrides normal output with said String.(optional)
  * @returns Plural English language nouns are returned in singular form.
  * @example
+ * ```ts
+ * import { singularize } from "@neotales/strings/inflect";
  *
- *     const inflection = require( 'inflection' );
- *
- *     inflection.singularize( 'people' ); // === 'person'
- *     inflection.singularize( 'octopuses' ); // === 'octopus'
- *     inflection.singularize( 'Hats' ); // === 'Hat'
- *     inflection.singularize( 'guys', 'person' ); // === 'person'
+ * singularize("people"); // "person"
+ * singularize("Hats"); // "Hat"
+ * ```
+
  */
 export function singularize(str: string, singular?: string): string {
   return applyRules(str, singularRules, uncountableWords, singular);

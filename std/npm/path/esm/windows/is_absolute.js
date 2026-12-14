@@ -17,6 +17,7 @@ import { isPathSeparator, isWindowsDeviceRoot } from "./_util.js";
  *
  * @param path The path to verify.
  * @returns `true` if the path is absolute, `false` otherwise.
+ * @throws {TypeError} When a path argument is not a string or contains NUL bytes.
  */
 export function isAbsolute(path) {
     assertPath(path);

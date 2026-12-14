@@ -25,7 +25,8 @@ export declare class CharArrayBuilder {
      *
      * const builder = new CharArrayBuilder(32);
      * ```
-     */
+      * @throws {RangeError} When `capacity` is negative.
+   */
     constructor(capacity?: number);
     /**
      * Gets the length of the char or string builder.
@@ -38,7 +39,8 @@ export declare class CharArrayBuilder {
      * builder.append("Hello");
      * console.log(builder.length); // Output: 5
      * ```
-     */
+      * @returns The number of characters in the builder.
+   */
     get length(): number;
     /**
      * Appends a value to the string builder.
@@ -54,7 +56,8 @@ export declare class CharArrayBuilder {
      * builder.append("World!");
      * console.log(builder.toString()); // Output: "Hello, World!"
      * ```
-     */
+      * @throws {RangeError} When `value` is not a valid type.
+   */
     append(value: CharBuffer | number | Date | boolean | bigint): this;
     /**
      * Appends a Unicode character to the string builder.
@@ -70,7 +73,8 @@ export declare class CharArrayBuilder {
      * builder.appendChar(66); // Appends 'B'
      * console.log(builder.toString()); // Output: "AB"
      * ```
-     */
+      * @throws {Error} When `value` is not a valid Unicode character.
+   */
     appendChar(value: number): this;
     /**
      * Appends a char slice to the string builder.
@@ -132,7 +136,8 @@ export declare class CharArrayBuilder {
      * builder.appendLine("Hello, World!");
      * console.log(builder.toString()); // Output on Windows: "Hello, World!\r\n" | Output on Unix: "Hello, World!\n"
      * ```
-     */
+      * @throws {Error} From `appendChar` when a code point to append is invalid.
+   */
     appendLine(value?: CharBuffer): this;
     /**
      * Shrinks the capacity of the string builder to the specified value.
@@ -179,7 +184,8 @@ export declare class CharArrayBuilder {
      * builder.trimExcess();
      * console.log(builder.toString()); // Output: "Hello, World!"
      * ```
-     */
+      * @throws {RangeError} From `shrinkTo` when the capacity is negative.
+   */
     trimExcess(): this;
     /**
      * Converts the string builder to an array of characters.

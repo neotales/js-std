@@ -18,5 +18,6 @@
  * @param from The path from which to calculate the relative path
  * @param to The path to which to calculate the relative path
  * @returns The relative path from `from` to `to`
+ * @throws {TypeError} When a path argument is not a string or contains NUL bytes.
  */
 export declare function relative(from: string, to: string): string;

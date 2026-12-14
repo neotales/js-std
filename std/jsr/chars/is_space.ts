@@ -59,7 +59,7 @@ export function isSpace(char: unknown): boolean {
  *
  * @example
  * ```typescript
- * import { isSpaceUnsafe } from "@neotales/chars";
+ * import { isSpaceUnsafe } from "@neotales/chars/is-space";
  *
  * console.log(isSpaceUnsafe(0x20)); // true
  * console.log(isSpaceUnsafe(0x41)); // false
@@ -97,7 +97,7 @@ export function isSpaceUnsafe(char: Char): boolean {
  *
  * @example
  * ```typescript
- * import { isWhiteSpaceAt } from "@neotales/chars";
+ * import { isSpaceAt } from "@neotales/chars/is-space";
  *
  * const str = "Hello, world!";
  * console.log(isSpaceAt(str, 4)); //  false

@@ -17,5 +17,6 @@ import type { ParsedPath } from "./types.js";
  *
  * @param pathObject Object with path components.
  * @returns The formatted path.
+ * @throws {TypeError} When `pathObject` is not an object.
  */
 export declare function format(pathObject: Partial<ParsedPath>): string;

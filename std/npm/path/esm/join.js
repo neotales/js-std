@@ -21,6 +21,7 @@ import { join as windowsJoin } from "./windows/join.js";
  *
  * @param paths Paths to be joined and normalized.
  * @returns The joined and normalized path.
+ * @throws {TypeError} When a path argument is not a string or contains NUL bytes.
  */
 export function join(path, ...paths) {
     if (typeof path === "string" && vaelPath !== undefined)

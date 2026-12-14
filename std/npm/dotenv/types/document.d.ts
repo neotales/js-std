@@ -70,19 +70,28 @@ export interface Token extends Record<string, string> {
     /** Legacy token kind. */
     kind: "comment" | "newline" | "item";
 }
-/** @deprecated Use {@linkcode DotenvNode} instead. */
+/** Legacy comment token.
+ *
+ * @deprecated Use {@linkcode DotenvNode} instead.
+ */
 export interface CommentToken extends Token {
     /** Legacy comment token kind. */
     kind: "comment";
     /** Comment text without the leading `#`. */
     value: string;
 }
-/** @deprecated Use {@linkcode DotenvNode} instead. */
+/** Legacy newline token.
+ *
+ * @deprecated Use {@linkcode DotenvNode} instead.
+ */
 export interface NewlineToken extends Token {
     /** Legacy newline token kind. */
     kind: "newline";
 }
-/** @deprecated Use {@linkcode DotenvNode} instead. */
+/** Legacy item token.
+ *
+ * @deprecated Use {@linkcode DotenvNode} instead.
+ */
 export interface ItemToken extends Token {
     /** Legacy item token kind. */
     kind: "item";
@@ -91,23 +100,109 @@ export interface ItemToken extends Token {
     /** Variable value. */
     value: string;
 }
-/** @deprecated Use {@linkcode DotenvNode} instead. */
+/** Legacy dotenv token union.
+ *
+ * @deprecated Use {@linkcode DotenvNode} instead.
+ */
 export type DocumentToken = CommentToken | ItemToken | NewlineToken;
-/** @internal */
+/**
+ * Zero span used for programmatically added nodes.
+ *
+ * @example
+ * ```ts
+ * import { EMPTY_SPAN } from "@neotales/dotenv/document";
+ *
+ * console.log(EMPTY_SPAN.line); // 0
+ * ```
+ */
 export declare const EMPTY_SPAN: DotenvSpan;
-/** @internal */
+/**
+ * Whether a node is an assignment node.
+ *
+ * @param node - The node to test.
+ * @returns `true` for assignment nodes.
+ *
+ * @example
+ * ```ts
+ * import { isAssignment } from "@neotales/dotenv/document";
+ * import { parseDocument } from "@neotales/dotenv";
+ *
+ * console.log(isAssignment(parseDocument("A=1\n").at(0)!)); // true
+ * ```
+ */
 export declare function isAssignment(node: DotenvNode): node is Extract<DotenvNode, {
     kind: "assignment";
 }>;
-/** @internal */
+/**
+ * Picks a quoting style for a value.
+ *
+ * @param value - The value to possibly quote.
+ * @returns `"unquoted"` when safe, otherwise `"double"`.
+ *
+ * @example
+ * ```ts
+ * import { autoQuote } from "@neotales/dotenv/document";
+ *
+ * console.log(autoQuote("hello")); // "unquoted"
+ * console.log(autoQuote("hello world")); // "unquoted"
+ * ```
+ */
 export declare function autoQuote(value: string): DotenvQuoteStyle;
-/** @internal */
+/**
+ * Escapes a value for double quoting.
+ *
+ * @param value - The raw value.
+ * @returns The escaped value.
+ *
+ * @example
+ * ```ts
+ * import { escapeDouble } from "@neotales/dotenv/document";
+ *
+ * console.log(escapeDouble('say "hi"')); // 'say \\"hi\\"'
+ * ```
+ */
 export declare function escapeDouble(value: string): string;
-/** @internal */
+/**
+ * Escapes a value for single quoting.
+ *
+ * @param value - The raw value.
+ * @returns The escaped value.
+ *
+ * @example
+ * ```ts
+ * import { escapeSingle } from "@neotales/dotenv/document";
+ *
+ * console.log(escapeSingle("it's")); // "it\\'s"
+ * ```
+ */
 export declare function escapeSingle(value: string): string;
-/** @internal */
+/**
+ * Escapes a value for raw (backtick) quoting.
+ *
+ * @param value - The raw value.
+ * @returns The escaped value.
+ *
+ * @example
+ * ```ts
+ * import { escapeRaw } from "@neotales/dotenv/document";
+ *
+ * console.log(escapeRaw("a`b")); // "a\\`b"
+ * ```
+ */
 export declare function escapeRaw(value: string): string;
-/** @internal */
+/**
+ * Renders a value in the given quoting style.
+ *
+ * @param value - The raw value.
+ * @returns The rendered, possibly quoted, value.
+ *
+ * @example
+ * ```ts
+ * import { renderValue } from "@neotales/dotenv/document";
+ *
+ * console.log(renderValue("hi", "double")); // '"hi"'
+ * ```
+ */
 export declare function renderValue(value: string, quote: DotenvQuoteStyle): string;
 /**
  * Source-preserving `DotenvDocument` keeping original order, blank lines,
@@ -127,6 +222,7 @@ export declare class DotenvDocument implements Iterable<DotenvNode> {
     /**
      * Create an empty `DotenvDocument`.
      *
+     * @param args - Any supplied arguments; none are accepted.
      * @throws {TypeError} when any argument is supplied.
      *
      * @example
@@ -138,13 +234,47 @@ export declare class DotenvDocument implements Iterable<DotenvNode> {
      * ```
      */
     constructor(...args: unknown[]);
-    /** Number of nodes in this `DotenvDocument`. */
+    /**
+     * Number of nodes in this `DotenvDocument`.
+     *
+     * @returns The node count.
+     */
     get length(): number;
-    /** Original source string this `DotenvDocument` was parsed from. */
+    /**
+     * Original source string this `DotenvDocument` was parsed from.
+     *
+     * @returns The original source text.
+     */
     get source(): string;
-    /** @internal Attach parse source (called by `parseDocument`). */
+    /**
+     * Attach parse source (called by `parseDocument`).
+     *
+     * @param source - The original source text.
+     * @returns `this` for chaining.
+     *
+     * @example
+     * ```ts
+     * import { DotenvDocument } from "@neotales/dotenv";
+     *
+     * console.log(new DotenvDocument().setSource("A=1\n").source); // "A=1\n"
+     * ```
+     */
     setSource(source: string): this;
-    /** @internal Append a parsed node (called by `parseDocument`). */
+    /**
+     * Append a parsed node (called by `parseDocument`).
+     *
+     * @param node - The node to append.
+     * @returns `this` for chaining.
+     *
+     * @example
+     * ```ts
+     * import { DotenvDocument } from "@neotales/dotenv/document";
+     *
+     * const doc = new DotenvDocument();
+     * doc.pushNode({ kind: "blank", span: { line: 0, column: 0, endLine: 0, endColumn: 0 } });
+     * console.log(doc.length); // 1
+     * ```
+     */
     pushNode(node: DotenvNode): this;
     /**
      * Return the node at zero-based `index`, or `undefined` when out of bounds.
@@ -437,42 +567,128 @@ export declare class DotenvDocument implements Iterable<DotenvNode> {
      */
     [Symbol.iterator](): IterableIterator<DotenvNode>;
     /**
+     * Append a blank line (legacy alias of `addBlank`).
+     *
      * @deprecated Use {@linkcode addBlank} instead.
      * @returns `this` for chaining.
+     *
+     * @example
+     * ```ts
+     * import { DotenvDocument } from "@neotales/dotenv";
+     *
+     * console.log(new DotenvDocument().addNewline().length); // 1
+     * ```
      */
     addNewline(): this;
     /**
+     * Append a comment (legacy alias of `addComment`).
+     *
      * @deprecated Use {@linkcode addComment} instead.
      * @param value Comment text.
      * @returns `this` for chaining.
+     * @throws {TypeError} when `value` is not a string.
+     *
+     * @example
+     * ```ts
+     * import { DotenvDocument } from "@neotales/dotenv";
+     *
+     * console.log(new DotenvDocument().comment("note").toString()); // "# note"
+     * ```
      */
     comment(value: string): this;
     /**
+     * Append a blank line (legacy alias of `addBlank`).
+     *
      * @deprecated Use {@linkcode addBlank} instead.
      * @returns `this` for chaining.
+     *
+     * @example
+     * ```ts
+     * import { DotenvDocument } from "@neotales/dotenv";
+     *
+     * console.log(new DotenvDocument().newline().length); // 1
+     * ```
      */
     newline(): this;
     /**
+     * Append or update a variable (legacy alias of `addVariable`).
+     *
      * @deprecated Use {@linkcode addVariable} instead.
      * @param key Variable name.
      * @param value Variable value.
      * @returns `this` for chaining.
+     * @throws {TypeError} when `key` or `value` is not a string.
+     *
+     * @example
+     * ```ts
+     * import { DotenvDocument } from "@neotales/dotenv";
+     *
+     * console.log(new DotenvDocument().item("A", "1").toString()); // "A=1"
+     * ```
      */
     item(key: string, value: string): this;
     /**
+     * Append a legacy token (legacy alias dispatching on token kind).
+     *
      * @deprecated Use `addComment`/`addBlank`/`addVariable` instead.
      * @param token Legacy token to append.
      * @returns `this` for chaining.
+     * @throws {TypeError} when the token's value fields are not strings.
+     *
+     * @example
+     * ```ts
+     * import { DotenvDocument } from "@neotales/dotenv";
+     *
+     * console.log(new DotenvDocument().token({ kind: "comment", value: "note" }).toString()); // "# note"
+     * ```
      */
     token(token: Token): this;
 }
-/** @internal */
+/**
+ * Creates an assignment node.
+ *
+ * @param key - Variable name.
+ * @param value - Variable value.
+ * @param exported - Whether the assignment uses an `export` prefix.
+ * @param inlineComment - Optional inline comment, or `null`.
+ * @param quote - Quoting style; defaults from `value`.
+ * @param span - Source span; defaults to the zero span.
+ * @returns The assignment node.
+ *
+ * @example
+ * ```ts
+ * import { assignmentNode } from "@neotales/dotenv/document";
+ *
+ * console.log(assignmentNode("A", "1", false, null).key); // "A"
+ * ```
+ */
 export declare function assignmentNode(key: string, value: string, exported: boolean, inlineComment: string | null, quote?: DotenvQuoteStyle, span?: DotenvSpan): Extract<DotenvNode, {
     kind: "assignment";
 }>;
-/** @internal */
+/**
+ * Renders one node as a dotenv line.
+ *
+ * @param node - The node to render.
+ * @returns The rendered line without a trailing newline.
+ *
+ * @example
+ * ```ts
+ * import { assignmentNode, renderNode } from "@neotales/dotenv/document";
+ *
+ * console.log(renderNode(assignmentNode("A", "1", false, null))); // "A=1"
+ * ```
+ */
 export declare function renderNode(node: DotenvNode): string;
 /**
+ * Legacy alias of {@linkcode DotenvDocument}.
+ *
  * @deprecated Use {@linkcode DotenvDocument} instead.
+ *
+ * @example
+ * ```ts
+ * import { DotEnvDocument } from "@neotales/dotenv";
+ *
+ * console.log(new DotEnvDocument().addVariable("A", "1").toString()); // "A=1"
+ * ```
  */
 export { DotenvDocument as DotEnvDocument };

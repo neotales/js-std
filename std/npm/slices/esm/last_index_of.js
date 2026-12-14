@@ -22,6 +22,11 @@ function matches(s, t, start, fold) {
  * @param test Substring or character buffer to locate.
  * @param index Optional code-point bound.
  * @returns Code-point index of the last match, or `-1`.
+  * @example
+ * ```ts
+ * import { lastIndexOfFold } from "@neotales/slices/last-index-of";
+ * console.log(lastIndexOfFold("hello HELLO", "hello")); // 6
+ * ```
  */
 export function lastIndexOfFold(value, test, index = Infinity) {
     const s = toCharSliceLike(value);
@@ -41,6 +46,11 @@ export function lastIndexOfFold(value, test, index = Infinity) {
  * @param test Substring or character buffer to locate.
  * @param index Optional code-point bound.
  * @returns Code-point index of the last match, or `-1`.
+  * @example
+ * ```ts
+ * import { lastIndexOf } from "@neotales/slices/last-index-of";
+ * console.log(lastIndexOf("hello hello", "hello")); // 6
+ * ```
  */
 export function lastIndexOf(value, test, index = Infinity) {
     const s = toCharSliceLike(value);

@@ -559,6 +559,15 @@ export function createEnvApi(backend) {
     function os() {
         return get("OS") ?? get("OSTYPE") ?? undefined;
     }
+    /**
+     * Asynchronously expands a template, awaiting async command substitution.
+     *
+     * @param template - The template string to expand.
+     * @param options - Async substitution options.
+     * @returns A promise for the expanded string.
+     * @throws {Error} On bad substitution or a missing required variable.
+     * @throws {UnpermittedCommandError} When command substitution is not permitted.
+     */
     async function expandAsync(template, options) {
         return await expandAsyncBound(template, options);
     }
