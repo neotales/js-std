@@ -51,7 +51,7 @@ vjs release:notes
 ```
 
 - `vjs check` — Ende/manifest drift (`check:ende`, `check:packages`,
-  `check:pins`, `check:readmes`), typecheck, and the Bun/Node/Deno/VaelJS
+  `check:pins`, `check:readmes`), typecheck, and the Bun/Node/Deno/async/VaelJS
   runtime lanes (compat, native, Lite, Lite-native).
 - `vjs release:preflight` — live preflight against npm and JSR. The task
   passes `--allow-missing-tag`, so no git tag needs to exist yet: manifest

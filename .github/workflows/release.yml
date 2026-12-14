@@ -98,6 +98,16 @@ jobs:
           vjs check:packages
           vjs check:pins
 
+      - name: Typecheck JSR source graph (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: vjs test:types
+
+      - name: Async regression lane (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: vjs test:async
+
       - name: Bun test gate
         shell: bash
         run: bun run test

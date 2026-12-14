@@ -1,9 +1,10 @@
 // Fast standalone repository consistency gate; performs no network access.
 // Verifies all 8 public std JSR/npm pairs, license, repository url/dir,
 // publish.exclude completeness, and reports (does not fail on) family
-// version drift between pairs.
+// version drift between pairs. Also statically rejects `vael:*` imports in
+// std/jsr sources so `deno publish` compatibility is gated before release.
 import { isNotFoundError, readTextFileSync, readdirSync, statSync } from "vael:fs";
-import { join } from "vael:path";
+import { join, relative } from "vael:path";
 
 const root = join((import.meta as { dirname: string }).dirname, "../..");
 const REPOSITORY_URL = "git+https://github.com/neotales/js-std.git";
@@ -49,6 +50,35 @@ function exists(path: string): boolean {
   } catch (error) {
     if (isNotFoundError(error)) return false;
     throw error;
+  }
+}
+
+// Static `vael:*` specifiers are a JSR/Deno publish error; Vael access in
+// shipped sources must stay capability-probed. Comments are ignored so the
+// guard does not trip on prose; test files are excluded by the scanner.
+const STATIC_VAEL_SPECIFIER =
+  /(?:\bfrom\s*["']vael:|\bimport\s*\(\s*["']vael:|\bimport\s+["']vael:|\brequire\s*\(\s*["']vael:)/;
+
+export function hasStaticVaelImport(source: string): boolean {
+  const code = source
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/\/\/.*$/gm, "");
+  return STATIC_VAEL_SPECIFIER.test(code);
+}
+
+function scanStaticVaelImports(dir: string, violations: string[]): void {
+  for (const entry of readdirSync(dir)) {
+    if (entry.name === "test" || entry.name === "node_modules" || entry.name === ".build") continue;
+    const path = join(dir, entry.name);
+    if (entry.isDirectory) {
+      scanStaticVaelImports(path, violations);
+      continue;
+    }
+    if (!entry.isFile || !/\.(?:ts|mts|cts|js|mjs|cjs)$/.test(entry.name)) continue;
+    if (/(?:\.|_)(?:test|spec)\.[^/]+$/.test(entry.name)) continue;
+    if (hasStaticVaelImport(readTextFileSync(path))) {
+      violations.push(relative(root, path).replaceAll("\\", "/"));
+    }
   }
 }
 
@@ -129,6 +159,12 @@ function mainIfRun(): void {
     if (entry.isDirectory && !(PUBLIC_PACKAGES as readonly string[]).includes(entry.name)) {
       failures.push(`${entry.name}: generated npm twin has no public JSR package`);
     }
+  }
+
+  const staticImports: string[] = [];
+  scanStaticVaelImports(join(root, "std/jsr"), staticImports);
+  for (const path of staticImports) {
+    failures.push(`${path}: static vael: import is not deno publish compatible`);
   }
 
   const distinct = [...new Set(versions.values())].sort();

@@ -41,6 +41,10 @@
       "command": "bun eng/scripts/test-lane.ts deno",
       "description": "Run std test suites on Deno"
     },
+    "test:async": {
+      "command": "bun eng/scripts/test-lane.ts async",
+      "description": "Run std async regression suites on Bun (async stdin/stdout and command-substitution timeout/cap tests)"
+    },
     "test:vaeljs": {
       "command": "bun eng/scripts/test-lane.ts vaeljs",
       "description": "Run std test suites on VaelJS compatibility profile"
@@ -88,6 +92,7 @@
         "test:bun",
         "test:node",
         "test:deno",
+        "test:async",
         "test:vaeljs",
         "test:vaeljs-native",
         "test:vaeljs-lite",

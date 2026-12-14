@@ -75,6 +75,10 @@ jobs:
           vjs check:pins
           vjs check:readmes
 
+      - name: Typecheck JSR source graph
+        shell: bash
+        run: vjs test:types
+
       - name: Bun test gate
         shell: bash
         run: vjs test:bun
@@ -99,3 +103,7 @@ jobs:
       - name: Deno portability lane
         shell: bash
         run: vjs test:deno
+
+      - name: Async regression lane
+        shell: bash
+        run: vjs test:async

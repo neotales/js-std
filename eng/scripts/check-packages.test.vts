@@ -1,0 +1,18 @@
+import assert from "vael:assert";
+import test, { run } from "vael:test";
+import { hasStaticVaelImport } from "./check-packages.vts";
+
+test("rejects static vael: imports", () => {
+  assert.strictEquals(hasStaticVaelImport('import { readFileSync } from "vael:fs";'), true);
+  assert.strictEquals(hasStaticVaelImport('export * from "vael:path";'), true);
+  assert.strictEquals(hasStaticVaelImport('await import("vael:env");'), true);
+});
+
+test("ignores comments and non-vael specifiers", () => {
+  assert.strictEquals(hasStaticVaelImport('// import { x } from "vael:fs";'), false);
+  assert.strictEquals(hasStaticVaelImport('/* from "vael:path" */'), false);
+  assert.strictEquals(hasStaticVaelImport('import { join } from "./join.ts";'), false);
+  assert.strictEquals(hasStaticVaelImport('import { get } from "node:process";'), false);
+});
+
+if ((import.meta as { main?: boolean }).main) await run();

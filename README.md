@@ -24,7 +24,7 @@ Automation runs on VaelJS (`vjs`, pinned `0.0.0-alpha.16`); tasks live in
 
 ```sh
 vjs tasks              # list all tasks
-vjs check              # manifest drift, pins, readmes, types, Bun/Node/Deno/VaelJS+Lite lanes
+vjs check              # manifest drift, pins, readmes, types, Bun/Node/Deno/async/VaelJS+Lite lanes
 vjs bench              # multi-runtime benchmarks -> docs/benchmarks.md (.build/bench.json)
 vjs release:preflight  # pre-tag gate: lockstep manifests, packing, and registry state (--allow-missing-tag, or a release tag)
 vjs release:notes      # preview release notes from git history since the previous SemVer tag
@@ -38,8 +38,11 @@ The `test:vaeljs` lane runs the source suite after workspace imports are
 rewritten, with `vael:*` builtins and Node compatibility enabled. The
 `test:vaeljs-native` lane uses the same suites with Node compatibility and
 Node globals disabled. VaelJS Lite profiles use `vjs-lite`; CI focuses those
-lanes on `std/process`. All profiles disable config discovery, remote loading,
-and npm resolution; profile probes verify the mode before package tests run.
+lanes on `std/process`. The `test:async` lane runs the Bun suites with async
+I/O enabled, including the `env` command-substitution timeout/cap
+regressions; `vjs check` and CI run it. All profiles disable config
+discovery, remote loading, and npm resolution; profile probes verify the mode
+before package tests run.
 Process streams use `vael:stdio` when available, then Node process writers when
 available; native Lite, which provides neither, reports stream operations as
 unsupported.
