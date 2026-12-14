@@ -8,6 +8,30 @@ procedure.
 
 ## [0.1.0-alpha.1] - Unreleased
 
+### Multi-runtime dispatch: bind-once universal entrypoints and isolated runtime subpaths
+
+- `@neotales/env` and `@neotales/process` now use **bind-once dispatch**: the
+  universal entrypoint detects the host once at module initialization and
+  binds functions directly, eliminating per-call `if (Vael/Deno/Bun/process)`
+  chains and repeated `Vael.getBuiltInModule(...)` lookups. `@neotales/path`
+  binds its `cwd` backend and `isWindows` once in `_globals.ts`.
+- New true decoupled single-runtime subpaths for `env` and `process`:
+  `./vael`, `./bun`, `./deno`, `./node`, `./txiki`. Each imports only pure
+  shared core plus its own adapter (zero static `vael:*` imports; the H-9
+  capability-denial guard is preserved) and exports the identical public API
+  with explicit types and `@module` headers. A static import-graph gate in
+  `eng/scripts/check-packages.vts` fails the build if a runtime entrypoint
+  can transitively reach `mod.ts` or a sibling runtime entrypoint.
+- Generated npm twins for `env`/`process` rewrite `exports["."]` to WinterCG
+  conditional exports in strict order `vael`, `bun`, `deno`, `node`, `import`,
+  `default` (with `"types"` first per condition); all explicit subpaths are
+  preserved.
+- **ClearScript support is retired** (host project, `test:clearscript` lane,
+  npm keyword, and runtime-table rows removed) in favor of VaelJS .NET
+  embedding support. Pure-JS fallbacks (UTF-8, zero-TLA, `file://`) remain for
+  QuickJS-ng / JerryScript.
+
+
 ### ⚠️ Pre-1.0 Breaking Changes & Migration Guide
 
 > **Read this before upgrading.** These packages are pre-1.0. SemVer

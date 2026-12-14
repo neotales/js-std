@@ -43,7 +43,6 @@ The module README table is the support claim.
 | QuickJS-ng | ✅ | one ESM bundle |
 | workerd | ✅ | one ESM bundle, imported from the worker |
 | txiki.js | ✅ | one ESM bundle, run with `tjs run` |
-| ClearScript | ✅ | TypeScript graph transpiled to .js, then loaded by the host |
 | browsers | ✅ | one ESM bundle, no syntax rewrite |
 | JerryScript | ✅ | IIFE, ES2020 pass, then console mapped to print |
 

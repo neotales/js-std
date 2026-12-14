@@ -197,13 +197,19 @@
  * @module
  */
 import "./_dnt.polyfills.js";
-export * from "./args.js";
-export * from "./chdir.js";
-export * from "./cwd.js";
-export * from "./exec_path.js";
-export * from "./exit.js";
-export * from "./pid.js";
-export * from "./ppid.js";
-export * from "./popd.js";
-export * from "./pushd.js";
-export * from "./streams.js";
+import { type ProcessApi } from "./_core.js";
+export declare const args: ProcessApi["args"];
+export declare const pid: ProcessApi["pid"];
+export declare const ppid: ProcessApi["ppid"];
+export declare const cwd: ProcessApi["cwd"];
+export declare const chdir: ProcessApi["chdir"];
+export declare const pushd: ProcessApi["pushd"];
+export declare const popd: ProcessApi["popd"];
+export declare const execPath: ProcessApi["execPath"];
+export declare const exit: ProcessApi["exit"];
+export declare const stdin: ProcessApi["stdin"];
+export declare const stdout: ProcessApi["stdout"];
+export declare const stderr: ProcessApi["stderr"];
+export declare const ChangeDirectoryError: ProcessApi["ChangeDirectoryError"];
+export declare const encodeChunk: ProcessApi["encodeChunk"];
+export type { StdReader, StdWriter } from "./_core.js";

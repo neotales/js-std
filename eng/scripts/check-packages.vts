@@ -86,9 +86,190 @@ interface Manifest {
   name?: string;
   version?: string;
   license?: string;
+  exports?: Record<string, string>;
   repository?: { url?: string; directory?: string };
   publish?: false | { exclude?: string[] };
 }
+
+export const RUNTIME_SUBPATHS = ["vael", "bun", "deno", "node", "txiki"] as const;
+export const CONDITIONAL_EXPORT_ORDER = ["vael", "bun", "deno", "node", "import", "default"] as const;
+
+function stripComments(source: string): string {
+  return source
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/\/\/.*$/gm, "");
+}
+
+/** Extracts static import / export-from specifiers (relative or bare). */
+export function staticImportSpecifiers(source: string): string[] {
+  const code = stripComments(source);
+  const out: string[] = [];
+  const patterns: RegExp[] = [
+    /\bexport\s[^;"']*?\bfrom\s*["']([^"']+)["']/g,
+    /\bimport\s+(?:[^;"']*?\bfrom\s*)?["']([^"']+)["']/g,
+    /\bimport\s*\(\s*["']([^"']+)["']\s*\)/g,
+  ];
+  for (const pattern of patterns) {
+    let match: RegExpExecArray | null;
+    while ((match = pattern.exec(code)) !== null) out.push(match[1]!);
+  }
+  return out;
+}
+
+function normalizePackagePath(path: string): string {
+  const parts: string[] = [];
+  for (const part of path.split("/")) {
+    if (part === "" || part === ".") continue;
+    if (part === "..") parts.pop();
+    else parts.push(part);
+  }
+  return parts.join("/");
+}
+
+function resolveRelative(fromFile: string, specifier: string): string | undefined {
+  if (!specifier.startsWith(".")) return undefined;
+  const dir = fromFile.includes("/") ? fromFile.slice(0, fromFile.lastIndexOf("/")) : "";
+  const joined = normalizePackagePath(dir ? `${dir}/${specifier}` : specifier);
+  return joined;
+}
+
+/**
+ * Walks static relative import edges from `entry` over an in-memory file map
+ * (package-relative posix paths) and reports any forbidden file reached.
+ */
+export function findForbiddenImports(
+  entry: string,
+  files: ReadonlyMap<string, string>,
+  forbidden: ReadonlySet<string>,
+): string[] {
+  const violations: string[] = [];
+  const visited: string[] = [];
+  const stack: string[] = [entry];
+  const seen = new Set<string>();
+  while (stack.length > 0) {
+    const current: string = stack.pop()!;
+    if (seen.has(current)) continue;
+    seen.add(current);
+    visited.push(current);
+    if (forbidden.has(current)) {
+      violations.push(`${entry} transitively imports forbidden ${current}`);
+      continue;
+    }
+    const source: string | undefined = files.get(current);
+    if (source === undefined) continue;
+    for (const specifier of staticImportSpecifiers(source)) {
+      const resolved: string | undefined = resolveRelative(current, specifier);
+      if (resolved === undefined) continue;
+      const candidates: string[] = [resolved];
+      if (!/\.[a-z]+$/i.test(resolved)) {
+        candidates.push(`${resolved}.ts`, `${resolved}/mod.ts`, `${resolved}/index.ts`);
+      }
+      for (const candidate of candidates) {
+        if (files.has(candidate) || forbidden.has(candidate)) {
+          stack.push(candidate);
+          break;
+        }
+        if (candidate === resolved) stack.push(candidate);
+      }
+    }
+  }
+  return violations;
+}
+
+/**
+ * Verifies npm conditional "." exports: exact condition order, "types" first
+ * in each nested object, and referenced files present (via `exists`).
+ */
+export function conditionalExportsViolations(
+  exportsDot: unknown,
+  exists: (relativePath: string) => boolean,
+): string[] {
+  const violations: string[] = [];
+  if (typeof exportsDot !== "object" || exportsDot === null) {
+    return ['exports "." must be a conditional exports object'];
+  }
+  const conditions: string[] = Object.keys(exportsDot as Record<string, unknown>);
+  const expected: string[] = [...CONDITIONAL_EXPORT_ORDER];
+  if (conditions.length !== expected.length || conditions.some((c, i) => c !== expected[i])) {
+    violations.push(
+      `exports "." condition order must be ${expected.join(", ")}, got ${conditions.join(", ")}`,
+    );
+  }
+  for (const condition of expected) {
+    const value: unknown = (exportsDot as Record<string, unknown>)[condition];
+    if (typeof value !== "object" || value === null) {
+      violations.push(`exports "." condition "${condition}" must be an object`);
+      continue;
+    }
+    const keys: string[] = Object.keys(value as Record<string, unknown>);
+    if (keys[0] !== "types") {
+      violations.push(`exports "." condition "${condition}" must list "types" first`);
+    }
+    for (const key of ["types", "default"] as const) {
+      const target: unknown = (value as Record<string, unknown>)[key];
+      if (typeof target !== "string" || !target.startsWith("./")) {
+        violations.push(`exports "." condition "${condition}" ${key} must be a ./ path`);
+        continue;
+      }
+      if (!exists(target)) {
+        violations.push(`exports "." condition "${condition}" ${key} target missing: ${target}`);
+      }
+    }
+  }
+  return violations;
+}
+
+function collectPackageFiles(dir: string, base: string, out: Map<string, string>): void {
+  for (const entry of readdirSync(dir)) {
+    if (entry.name === "node_modules" || entry.name === ".git") continue;
+    const path: string = join(dir, entry.name);
+    const rel: string = base ? `${base}/${entry.name}` : entry.name;
+    if (entry.isDirectory) {
+      collectPackageFiles(path, rel, out);
+      continue;
+    }
+    if (!entry.isFile || !/\.(?:ts|mts|cts)$/.test(entry.name)) continue;
+    if (/(?:\.|_)(?:test|spec)\.[^/]+$/.test(entry.name)) continue;
+    out.set(rel.replaceAll("\\", "/"), readTextFileSync(path));
+  }
+}
+
+function checkRuntimeIsolation(name: string, manifest: Manifest, failures: string[]): void {
+  const jsrExports: Record<string, string> = manifest.exports ?? {};
+  const hasRuntimeCondition: boolean = ["./vael", "./bun", "./deno", "./node"]
+    .every((key) => typeof jsrExports[key] === "string");
+  if (!hasRuntimeCondition) return;
+  const pkgDir: string = join(root, "std/jsr", name);
+  const files: Map<string, string> = new Map();
+  collectPackageFiles(pkgDir, "", files);
+  const entryFiles: string[] = Object.values(jsrExports)
+    .map((v: string) => v.replace(/^\.\//, ""));
+  for (const runtime of RUNTIME_SUBPATHS) {
+    const entryFile: string | undefined = jsrExports[`./${runtime}`]?.replace(/^\.\//, "");
+    if (!entryFile) continue;
+    const forbidden: Set<string> = new Set<string>([
+      "mod.ts",
+      "core.ts",
+      ...entryFiles.filter((f: string) => f !== entryFile),
+    ]);
+    for (const violation of findForbiddenImports(entryFile, files, forbidden)) {
+      failures.push(`${name}: ${violation}`);
+    }
+  }
+  const npmPkgPath: string = join(root, "std/npm", name, "package.json");
+  if (exists(npmPkgPath)) {
+    const twin: { exports?: Record<string, unknown> } = JSON.parse(readTextFileSync(npmPkgPath)) as {
+      exports?: Record<string, unknown>;
+    };
+    const npmDir: string = join(root, "std/npm", name);
+    for (const violation of conditionalExportsViolations(twin.exports?.["."], (relativePath: string) =>
+      exists(join(npmDir, relativePath.replace(/^\.\//, "")))
+    )) {
+      failures.push(`${name}: ${violation}`);
+    }
+  }
+}
+
 
 function mainIfRun(): void {
   if (!(import.meta as { main?: boolean }).main) return;
@@ -141,6 +322,7 @@ function mainIfRun(): void {
     if (twin.repository?.directory !== `std/npm/${name}`) {
       failures.push(`${name}: npm repository directory is incorrect`);
     }
+    checkRuntimeIsolation(name, manifest, failures);
   }
 
   // Private harness members stay unpublished and unversioned, with no twin.

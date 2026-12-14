@@ -1,6 +1,11 @@
 import assert from "vael:assert";
 import test, { run } from "vael:test";
-import { hasStaticVaelImport } from "./check-packages.vts";
+import {
+  conditionalExportsViolations,
+  findForbiddenImports,
+  hasStaticVaelImport,
+  staticImportSpecifiers,
+} from "./check-packages.vts";
 
 test("rejects static vael: imports", () => {
   assert.strictEquals(hasStaticVaelImport('import { readFileSync } from "vael:fs";'), true);
@@ -13,6 +18,86 @@ test("ignores comments and non-vael specifiers", () => {
   assert.strictEquals(hasStaticVaelImport('/* from "vael:path" */'), false);
   assert.strictEquals(hasStaticVaelImport('import { join } from "./join.ts";'), false);
   assert.strictEquals(hasStaticVaelImport('import { get } from "node:process";'), false);
+});
+
+test("extracts static import and export-from specifiers", () => {
+  const specs = staticImportSpecifiers(
+    'import { a } from "./_core.ts";\nexport * from "./mod.ts";\nimport "@neotales/chars/simple-fold";\n// import { x } from "./gone.ts";\n',
+  );
+  assert.ok(specs.includes("./_core.ts"));
+  assert.ok(specs.includes("./mod.ts"));
+  assert.ok(specs.includes("@neotales/chars/simple-fold"));
+  assert.strictEquals(specs.includes("./gone.ts"), false);
+});
+
+test("runtime graph isolation rejects reaching mod.ts or a sibling entrypoint", () => {
+  const files = new Map<string, string>([
+    ["vael.ts", 'import { create } from "./_core.ts";'],
+    ["_core.ts", 'import { x } from "./mod.ts";'],
+    ["mod.ts", "export const x = 1;"],
+    ["bun.ts", "export const y = 2;"],
+    ["deno.ts", 'import { create } from "./_core.ts";'],
+  ]);
+  const violations = findForbiddenImports("vael.ts", files, new Set(["mod.ts", "bun.ts", "deno.ts"]));
+  assert.ok(violations.some((v) => v.includes("mod.ts")), violations.join("; "));
+  const clean = new Map<string, string>([
+    ["vael.ts", 'import { create } from "./_core.ts";'],
+    ["_core.ts", "export const create = 1;"],
+    ["mod.ts", "export const x = 1;"],
+    ["bun.ts", "export const y = 2;"],
+  ]);
+  assert.strictEquals(
+    findForbiddenImports("vael.ts", clean, new Set(["mod.ts", "bun.ts"])).length,
+    0,
+  );
+});
+
+test("runtime graph isolation rejects a sibling runtime entrypoint", () => {
+  const files = new Map<string, string>([
+    ["bun.ts", 'import { z } from "./deno.ts";'],
+    ["deno.ts", "export const z = 1;"],
+  ]);
+  const violations = findForbiddenImports("bun.ts", files, new Set(["deno.ts", "mod.ts"]));
+  assert.ok(violations.some((v) => v.includes("deno.ts")), violations.join("; "));
+});
+
+function goodDot(): Record<string, unknown> {
+  const cond = (base: string): Record<string, string> => ({
+    types: `./types/${base}.d.ts`,
+    default: `./esm/${base}.js`,
+  });
+  return {
+    vael: cond("vael"),
+    bun: cond("bun"),
+    deno: cond("deno"),
+    node: cond("node"),
+    import: cond("mod"),
+    default: cond("mod"),
+  };
+}
+
+test("conditional exports accept exact order, types-first, existing files", () => {
+  assert.strictEquals(conditionalExportsViolations(goodDot(), () => true).length, 0);
+});
+
+test("conditional exports reject wrong order and non-types-first", () => {
+  const bad = goodDot();
+  const reordered: Record<string, unknown> = {
+    node: bad["node"],
+    vael: { default: "./esm/vael.js", types: "./types/vael.d.ts" },
+    bun: bad["bun"],
+    deno: bad["deno"],
+    import: bad["import"],
+    default: bad["default"],
+  };
+  const violations = conditionalExportsViolations(reordered, () => true);
+  assert.ok(violations.some((v) => v.includes("condition order")), violations.join("; "));
+  assert.ok(violations.some((v) => v.includes('"types" first')), violations.join("; "));
+});
+
+test("conditional exports reject missing referenced files", () => {
+  const violations = conditionalExportsViolations(goodDot(), (rel: string) => rel !== "./esm/vael.js");
+  assert.ok(violations.some((v) => v.includes("./esm/vael.js")), violations.join("; "));
 });
 
 if ((import.meta as { main?: boolean }).main) await run();

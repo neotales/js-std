@@ -1,15 +1,2 @@
-import { runtimeArgs } from "./_globals.ts";
-
-const a = runtimeArgs();
-
-/**
- * The current process arguments. The arguments do not include the
- * executable path or the script path.
- * @example
- * ```typescript
- * import { args } from '@neotales/process/args';
- *
- * console.log(args);
- * ```
- */
-export const args: ReadonlyArray<string> = a;
+/** Universal (bind-once) re-export for `./args.ts` importers. */
+export { args } from "./mod.ts";

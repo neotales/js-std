@@ -34,7 +34,6 @@ expansion are pure JavaScript and run on every lane.
 | QuickJS-ng | ✅ | one ESM bundle |
 | workerd | ✅ | one ESM bundle |
 | txiki.js | ✅ | one ESM bundle |
-| ClearScript | ✅ | TypeScript graph |
 | browsers | ✅ | one ESM bundle |
 | JerryScript | ✅ | IIFE bundle; the ES2020 pass rewrites private fields |
 

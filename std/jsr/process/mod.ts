@@ -196,13 +196,49 @@
  *
  * @module
  */
-export * from "./args.ts";
-export * from "./chdir.ts";
-export * from "./cwd.ts";
-export * from "./exec_path.ts";
-export * from "./exit.ts";
-export * from "./pid.ts";
-export * from "./ppid.ts";
-export * from "./popd.ts";
-export * from "./pushd.ts";
-export * from "./streams.ts";
+import { createProcessApi, type ProcessApi, type ProcessBackend } from "./_core.ts";
+import { vaelProcessBackend } from "./_vael.ts";
+import { denoProcessBackend } from "./_deno.ts";
+import { bunProcessBackend } from "./_bun.ts";
+import { nodeProcessBackend } from "./_node.ts";
+import { txikiProcessBackend } from "./_txiki.ts";
+import { fallbackProcessBackend } from "./_fallback.ts";
+
+type HostGlobals = {
+  Vael?: { getBuiltInModule?(specifier: string): unknown };
+  Deno?: unknown;
+  Bun?: unknown;
+  process?: unknown;
+  tjs?: unknown;
+};
+const host: HostGlobals = globalThis as HostGlobals;
+
+// Bind-once dispatch: detect the host once at module initialization.
+const selectedBackend: ProcessBackend = host.Vael
+  ? vaelProcessBackend
+  : host.Deno
+    ? denoProcessBackend
+    : host.Bun
+      ? bunProcessBackend
+      : host.process
+        ? nodeProcessBackend
+        : host.tjs
+          ? txikiProcessBackend
+          : fallbackProcessBackend;
+const api: ProcessApi = createProcessApi(selectedBackend);
+
+export const args: ProcessApi["args"] = api.args;
+export const pid: ProcessApi["pid"] = api.pid;
+export const ppid: ProcessApi["ppid"] = api.ppid;
+export const cwd: ProcessApi["cwd"] = api.cwd;
+export const chdir: ProcessApi["chdir"] = api.chdir;
+export const pushd: ProcessApi["pushd"] = api.pushd;
+export const popd: ProcessApi["popd"] = api.popd;
+export const execPath: ProcessApi["execPath"] = api.execPath;
+export const exit: ProcessApi["exit"] = api.exit;
+export const stdin: ProcessApi["stdin"] = api.stdin;
+export const stdout: ProcessApi["stdout"] = api.stdout;
+export const stderr: ProcessApi["stderr"] = api.stderr;
+export const ChangeDirectoryError: ProcessApi["ChangeDirectoryError"] = api.ChangeDirectoryError;
+export const encodeChunk: ProcessApi["encodeChunk"] = api.encodeChunk;
+export type { StdReader, StdWriter } from "./_core.ts";

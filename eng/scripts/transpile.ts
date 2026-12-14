@@ -76,6 +76,7 @@ async function transpile(area: string, name: string): Promise<void> {
     Deno.chdir(previous);
   }
   await removeNodeModules(outDir);
+  await applyConditionalExports(outDir, config.exports);
   console.log(`transpiled ${area}/${name}`);
 }
 
@@ -134,7 +135,7 @@ function workspaceDependencies(
 }
 
 function runtimeKeywords(name: string): string[] | undefined {
-  const portable = ["deno", "node", "bun", "ende", "quickjs-ng", "workerd", "txiki", "clearscript", "browsers"];
+  const portable = ["deno", "node", "bun", "ende", "quickjs-ng", "workerd", "txiki", "browsers"];
   if (name === "chars") return ["chars", ...portable, "jerryscript"];
   if (name === "slices") return ["slices", ...portable, "jerryscript"];
   if (name === "strings") return ["strings", ...portable, "jerryscript"];
@@ -165,6 +166,39 @@ async function packageVersion(packageName: string): Promise<string> {
   const json = JSON.parse(await Deno.readTextFile(manifest)) as { version?: string };
   if (!json.version) throw new Error(`no version for ${packageName}`);
   return json.version;
+}
+
+/**
+ * Rewrites the generated npm "." export to WinterCG conditional exports
+ * (vael -> bun -> deno -> node -> import -> default, types first) for
+ * packages that ship isolated runtime subpaths. Explicit subpaths are kept.
+ */
+async function applyConditionalExports(
+  outDir: string,
+  jsrExports: Record<string, string>,
+): Promise<void> {
+  const runtimeKeys = ["./vael", "./bun", "./deno", "./node"];
+  if (!runtimeKeys.every((key) => jsrExports[key])) return;
+  const packagePath = join(outDir, "package.json");
+  const pkg = JSON.parse(await Deno.readTextFile(packagePath)) as {
+    exports?: Record<string, unknown>;
+  };
+  const condition = (base: string): { types: string; default: string } => ({
+    types: `./types/${base}.d.ts`,
+    default: `./esm/${base}.js`,
+  });
+  pkg.exports = {
+    ...(pkg.exports ?? {}),
+    ".": {
+      vael: condition("vael"),
+      bun: condition("bun"),
+      deno: condition("deno"),
+      node: condition("node"),
+      import: condition("mod"),
+      default: condition("mod"),
+    },
+  };
+  await Deno.writeTextFile(packagePath, `${JSON.stringify(pkg, null, 2)}\n`);
 }
 
 async function removeNodeModules(dir: string): Promise<void> {

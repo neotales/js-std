@@ -49,12 +49,35 @@ lane; the parenthesised limit is command substitution.
 | QuickJS-ng | ✅ (no commands) | one ESM bundle; uses the `std` primitives when launched with `--std`, otherwise an in-memory store |
 | workerd | ✅ (no commands) | one ESM bundle; in-memory store |
 | txiki.js | ✅ (no commands) | one ESM bundle; in-memory store |
-| ClearScript | ✅ (no commands) | TypeScript graph; in-memory store |
 | browsers | ✅ (no commands) | one ESM bundle; in-memory store |
 | JerryScript | ✅ (no commands) | IIFE bundle; in-memory store |
 
 Command substitution executes local commands and is disabled by default. A lane
 without synchronous command execution skips those scenarios explicitly.
+
+
+## Runtime subpaths (bind-once dispatch)
+
+The universal `@neotales/env` entrypoint detects the host **once** at module
+initialization and binds `get`/`set`/`remove`/`toObject` and the command
+runners directly — there is no per-call runtime branching. Explicit
+single-runtime subpaths bind only their own adapter (no sibling-runtime or
+universal-barrel imports) and export the identical public API:
+
+| Subpath | Backend bound once at init |
+| --- | --- |
+| `@neotales/env/vael` | `Vael.getBuiltInModule("vael:env")` / `"vael:exec"` / `"vael:os"` / `"vael:os/proc"` (zero static `vael:*` imports; H-9: a denied `node:*` lookup is never resurrected via `process.getBuiltinModule`) |
+| `@neotales/env/bun` | `process.env` + `Bun.spawnSync`/`Bun.spawn` |
+| `@neotales/env/deno` | `Deno.env` + `Deno.Command` |
+| `@neotales/env/node` | `process.env` + `process.getBuiltinModule("node:child_process")` |
+| `@neotales/env/txiki` | txiki env primitives when present, otherwise an in-memory store |
+
+On npm, the generated `"."` export uses WinterCG conditional exports in the
+order `vael`, `bun`, `deno`, `node`, `import`, `default` (`"types"` first in
+each condition), falling back to the universal bind-once `mod.js` for
+browsers, workers, and other runtimes. Every explicit subpath above remains
+available. ClearScript support is retired in favor of VaelJS .NET support;
+pure-JS fallbacks remain for QuickJS-ng and JerryScript.
 
 ## Documentation
 

@@ -11,8 +11,6 @@ not change that support claim.
   paths.
 - Node.js uses the generated ESM package in `std/npm` (Node.js 22 or newer).
 - QuickJS-ng, workerd, txiki.js, and browsers load the generated ESM bundle.
-- ClearScript loads the TypeScript dependency graph after transpilation to
-  JavaScript.
 - JerryScript loads the generated IIFE after the documented ES2020 pass.
 
 Regenerate npm twins with `bun run transpile`; do not edit generated packages

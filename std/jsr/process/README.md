@@ -28,7 +28,6 @@ backends are listed below.
 | Cloudflare Workers (workerd) | Partial | Tested with the lane's 2026-11-10 compatibility date (`nodejs_compat` default): `process.pid` is the sentinel `1`, `cwd()` is `/bundle`, argv has one entry, stdin is an empty readable stream, stdout is log-backed/non-TTY, and `chdir(".")` leaves cwd unchanged while a nonexistent path throws. These are worker shims, not OS process control; do not use `exit()` to terminate a worker. |
 | JerryScript 3.0.0 | Partial | Standalone CLI exposes `print` only among the inspected process globals; stdout/stderr use print fallback. No args, pid/ppid, cwd/chdir, executable path, exit or stdin; custom embeddings may supply host APIs. |
 | Ende | Full | Ende exposes a Deno-compatible process API; the isolated child probe verifies metadata, cwd/chdir, pushd/popd, exit status, and real sync/async stdio when launched with `--allow-sys --allow-read --allow-write`. |
-| ClearScript | Unverified | Host capabilities depend on embedding. No .NET host was launched in this task, so no ClearScript capability is claimed. |
 
 QuickJS's static API remains safe in classic-script hosts: consumers using
 module imports rather than the CLI `--std` option must expose the `qjs:std`
@@ -44,6 +43,32 @@ QuickJS `scriptArgs[0]` is the script filename and is deliberately not used as
 the executable path.
 
 <!-- runtime-support:end -->
+
+
+### Runtime subpaths (bind-once dispatch)
+
+The universal `@neotales/process` entrypoint detects the host **once** at
+module initialization and binds `cwd`/`chdir`/`execPath`/`exit`/`pid`/`ppid`/
+`args` and the stdio streams directly — the old per-call
+`if (globals.Vael) ... vaelModule("vael:fs") ...` chains are gone. Explicit
+single-runtime subpaths bind only their own adapter and export the identical
+public API:
+
+| Subpath | Backend bound once at init |
+| --- | --- |
+| `@neotales/process/vael` | `vael:fs` (`cwd`), `vael:os/proc` (`pid`/`ppid`/`exe`/`cmdline`), `vael:stdio` (zero static `vael:*` imports; H-9 denial guard applies) |
+| `@neotales/process/bun` | Node-compatible `process.*` + `process.getBuiltinModule("node:fs"/"node:tty")` |
+| `@neotales/process/deno` | `Deno.cwd`/`chdir`/`exit`/`execPath`/`pid`/`ppid`/`args`/`stdin`/`stdout`/`stderr` |
+| `@neotales/process/node` | `process.*` + `process.getBuiltinModule("node:fs"/"node:tty")` |
+| `@neotales/process/txiki` | `tjs.cwd`/`chdir`/`exit`/`exePath`/`pid`/`ppid`/`args.slice(3)`/stdio |
+
+The legacy individual subpaths (`./cwd`, `./chdir`, `./exec-path`, `./exit`,
+`./pid`, `./ppid`, `./args`, `./streams`, `./pushd`, `./popd`) remain as
+universal bind-once re-exports. On npm, `"."` uses WinterCG conditional
+exports in the order `vael`, `bun`, `deno`, `node`, `import`, `default`
+(`"types"` first), with every explicit subpath preserved. ClearScript support
+is retired in favor of VaelJS .NET support; pure-JS fallbacks remain for
+QuickJS-ng and JerryScript.
 
 ## Documentation
 

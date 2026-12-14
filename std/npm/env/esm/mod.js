@@ -155,5 +155,50 @@
  * @module
  */
 import "./_dnt.polyfills.js";
-export * from "./core.js";
-export { expandAsync, UnpermittedCommandError } from "./expand.js";
+import { createEnvApi } from "./_core.js";
+import { vaelBackend } from "./_vael.js";
+import { denoBackend } from "./_deno.js";
+import { bunBackend } from "./_bun.js";
+import { nodeBackend } from "./_node.js";
+import { txikiBackend } from "./_txiki.js";
+import { memoryBackend } from "./_memory.js";
+const host = globalThis;
+// Bind-once dispatch: detect the host once at module initialization.
+const selectedBackend = host.Vael
+    ? vaelBackend
+    : host.Deno
+        ? denoBackend
+        : host.Bun
+            ? bunBackend
+            : host.process
+                ? nodeBackend
+                : host.tjs
+                    ? txikiBackend
+                    : memoryBackend;
+const api = createEnvApi(selectedBackend);
+export const get = api.get;
+export const set = api.set;
+export const remove = api.remove;
+export const has = api.has;
+export const toObject = api.toObject;
+export const merge = api.merge;
+export const union = api.union;
+export const proxy = api.proxy;
+export const expand = api.expand;
+export const expandAsync = api.expandAsync;
+export const UnpermittedCommandError = api.UnpermittedCommandError;
+export const getPath = api.getPath;
+export const path = api.path;
+export const setPath = api.setPath;
+export const hasPath = api.hasPath;
+export const joinPath = api.joinPath;
+export const splitPath = api.splitPath;
+export const appendPath = api.appendPath;
+export const prependPath = api.prependPath;
+export const removePath = api.removePath;
+export const replacePath = api.replacePath;
+export const home = api.home;
+export const user = api.user;
+export const shell = api.shell;
+export const hostname = api.hostname;
+export const os = api.os;

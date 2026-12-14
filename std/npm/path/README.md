@@ -28,7 +28,6 @@ JavaScript. `fromFileUrl`, `toFileUrl`, and the URL forms of `basename`,
 | QuickJS-ng | ✅ (no `URL`) | one ESM bundle; URL scenarios are a printed skip |
 | workerd | ✅ | one ESM bundle |
 | txiki.js | ✅ | one ESM bundle |
-| ClearScript | ✅ (no `URL`) | TypeScript graph; URL scenarios are a printed skip |
 | browsers | ✅ | one ESM bundle; Firefox drops non-local file hosts, so those assertions are skipped there |
 | JerryScript | ✅ (no `URL`, no lookbehind) | IIFE bundle. URL scenarios are skipped. `joinGlobs(..., { globstar: true })` performs no globstar matching; it joins and delegates to `normalizeGlob`, whose globstar guard uses a `(?<=...)` lookbehind. Jerry rejects that construct, so `normalizeGlob(..., { globstar: true })` and `joinGlobs(..., { globstar: true })` are skipped there. The million-character `isGlob` pattern is skipped for size |
 

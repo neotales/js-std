@@ -197,13 +197,38 @@
  * @module
  */
 import "./_dnt.polyfills.js";
-export * from "./args.js";
-export * from "./chdir.js";
-export * from "./cwd.js";
-export * from "./exec_path.js";
-export * from "./exit.js";
-export * from "./pid.js";
-export * from "./ppid.js";
-export * from "./popd.js";
-export * from "./pushd.js";
-export * from "./streams.js";
+import { createProcessApi } from "./_core.js";
+import { vaelProcessBackend } from "./_vael.js";
+import { denoProcessBackend } from "./_deno.js";
+import { bunProcessBackend } from "./_bun.js";
+import { nodeProcessBackend } from "./_node.js";
+import { txikiProcessBackend } from "./_txiki.js";
+import { fallbackProcessBackend } from "./_fallback.js";
+const host = globalThis;
+// Bind-once dispatch: detect the host once at module initialization.
+const selectedBackend = host.Vael
+    ? vaelProcessBackend
+    : host.Deno
+        ? denoProcessBackend
+        : host.Bun
+            ? bunProcessBackend
+            : host.process
+                ? nodeProcessBackend
+                : host.tjs
+                    ? txikiProcessBackend
+                    : fallbackProcessBackend;
+const api = createProcessApi(selectedBackend);
+export const args = api.args;
+export const pid = api.pid;
+export const ppid = api.ppid;
+export const cwd = api.cwd;
+export const chdir = api.chdir;
+export const pushd = api.pushd;
+export const popd = api.popd;
+export const execPath = api.execPath;
+export const exit = api.exit;
+export const stdin = api.stdin;
+export const stdout = api.stdout;
+export const stderr = api.stderr;
+export const ChangeDirectoryError = api.ChangeDirectoryError;
+export const encodeChunk = api.encodeChunk;

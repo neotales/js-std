@@ -43,13 +43,11 @@ The module README table is the support claim.
 | QuickJS-ng | ✅* | one ESM bundle |
 | workerd | ✅ | one ESM bundle, imported from the worker |
 | txiki.js | ✅ | one ESM bundle, run with `tjs run` |
-| ClearScript | ✅* | TypeScript graph transpiled to .js, then loaded by the host |
 | browsers | ✅ | one ESM bundle, no syntax rewrite |
 | JerryScript | ✅* | IIFE, ES2020 pass, then console mapped to print; the pass rewrites the private fields in slices |
 
 * `split` accepts a string, a `Uint8Array`, or a `Uint32Array`. Decoding the
-`Uint8Array` form uses the runtime's `TextDecoder`. QuickJS-ng, ClearScript,
-and JerryScript do not provide `TextDecoder`, so that one case is skipped and
+`Uint8Array` form uses the runtime's `TextDecoder`. QuickJS-ng and JerryScript do not provide `TextDecoder`, so that one case is skipped and
 the rest of the suite runs.
 
 Load instructions: [runtime documentation](../../../docs/runtime.md).
