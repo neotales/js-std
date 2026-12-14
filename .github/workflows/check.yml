@@ -74,6 +74,7 @@ jobs:
           vjs check:packages
           vjs check:pins
           vjs check:readmes
+          vjs check:jsdoc
 
       - name: Typecheck JSR source graph
         shell: bash

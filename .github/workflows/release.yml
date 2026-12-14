@@ -97,6 +97,7 @@ jobs:
           vjs check:ende
           vjs check:packages
           vjs check:pins
+          vjs check:jsdoc
 
       - name: Typecheck JSR source graph (Linux)
         if: runner.os == 'Linux'

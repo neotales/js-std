@@ -1,5 +1,5 @@
 // Release preflight / publish for @neotales/js-std (see
-// atlas/projects/js-lib/reports/release-readiness-spec.md sections 3.1-3.2).
+// RELEASE.md).
 //
 // Modes: --check-ref | --preflight [--allow-missing-tag] [--skip-registry]
 //        [--skip-deno] [--skip-pack] [--plan-out <path>]
