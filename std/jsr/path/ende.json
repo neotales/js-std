@@ -4,6 +4,7 @@
   "license": "MIT",
   "exports": {
     ".": "./mod.ts",
+    "./vael": "./vael.ts",
     "./basename": "./basename.ts",
     "./common": "./common.ts",
     "./constants": "./constants.ts",

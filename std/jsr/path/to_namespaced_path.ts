@@ -2,6 +2,7 @@
 // This module is browser compatible.
 
 import { isWindows } from "./_globals.ts";
+import { vaelPath } from "./_vael.ts";
 import { toNamespacedPath as posixToNamespacedPath } from "./posix/to_namespaced_path.ts";
 import { toNamespacedPath as windowsToNamespacedPath } from "./windows/to_namespaced_path.ts";
 
@@ -25,5 +26,6 @@ import { toNamespacedPath as windowsToNamespacedPath } from "./windows/to_namesp
  * @returns The resolved namespace path.
  */
 export function toNamespacedPath(path: string): string {
+  if (vaelPath !== undefined) return vaelPath.toNamespacedPath(path);
   return isWindows ? windowsToNamespacedPath(path) : posixToNamespacedPath(path);
 }

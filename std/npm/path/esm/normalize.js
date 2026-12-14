@@ -1,6 +1,7 @@
 // Copyright 2018-2025 the Deno authors. MIT license.
 // This module is browser compatible.
 import { isWindows } from "./_globals.js";
+import { vaelPath } from "./_vael.js";
 import { normalize as posixNormalize } from "./posix/normalize.js";
 import { normalize as windowsNormalize } from "./windows/normalize.js";
 /**
@@ -26,5 +27,7 @@ import { normalize as windowsNormalize } from "./windows/normalize.js";
  * @returns The normalized path.
  */
 export function normalize(path) {
+    if (typeof path === "string" && vaelPath !== undefined)
+        return vaelPath.normalize(path);
     return isWindows ? windowsNormalize(path) : posixNormalize(path);
 }

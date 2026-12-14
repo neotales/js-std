@@ -17,6 +17,24 @@ import { endsWith, endsWithFold } from "./ends_with.js";
 import { startsWith, startsWithFold } from "./starts_with.js";
 import { indexOf, indexOfFold } from "./index_of.js";
 import { lastIndexOf, lastIndexOfFold } from "./last_index_of.js";
+function assertCharBuffer(buffer) {
+    if (!(buffer instanceof Uint32Array)) {
+        throw new TypeError("Argument 'buffer' must be a Uint32Array.");
+    }
+}
+function assertCharRange(length, start, end) {
+    if (typeof start !== "number")
+        throw new TypeError("Argument 'start' must be a number.");
+    if (typeof end !== "number")
+        throw new TypeError("Argument 'end' must be a number.");
+    if (!Number.isInteger(start) || !Number.isInteger(end)) {
+        throw new RangeError("Arguments 'start' and 'end' must be integers.");
+    }
+    if (start < 0 || end < start || end > length) {
+        throw new RangeError(`Invalid character slice bounds [${start}, ${end}) for length ${length}.`);
+    }
+    return [start, end];
+}
 /**
  * A read-only slice of a character buffer.
  * The slice is a view of the buffer and the buffer is not copied.
@@ -49,9 +67,11 @@ export class ReadonlyCharSlice {
         _ReadonlyCharSlice_buffer.set(this, void 0);
         _ReadonlyCharSlice_start.set(this, void 0);
         _ReadonlyCharSlice_end.set(this, void 0);
+        assertCharBuffer(buffer);
+        const [from, to] = assertCharRange(buffer.length, start, end ?? buffer.length);
         __classPrivateFieldSet(this, _ReadonlyCharSlice_buffer, buffer, "f");
-        __classPrivateFieldSet(this, _ReadonlyCharSlice_start, start, "f");
-        __classPrivateFieldSet(this, _ReadonlyCharSlice_end, end ?? buffer.length, "f");
+        __classPrivateFieldSet(this, _ReadonlyCharSlice_start, from, "f");
+        __classPrivateFieldSet(this, _ReadonlyCharSlice_end, to, "f");
     }
     /**
      * Gets the length of the slice.
@@ -431,13 +451,8 @@ export class ReadonlyCharSlice {
      * ```
      */
     slice(start = 0, end = this.length) {
-        if (start < 0 || start > this.length) {
-            throw new RangeError("Argument 'start' must be greater than or equal to 0.");
-        }
-        if (end < 0 || end > this.length) {
-            throw new RangeError("Argument 'end' must be greater than or equal to 0.");
-        }
-        return new ReadonlyCharSlice(__classPrivateFieldGet(this, _ReadonlyCharSlice_buffer, "f"), __classPrivateFieldGet(this, _ReadonlyCharSlice_start, "f") + start, __classPrivateFieldGet(this, _ReadonlyCharSlice_start, "f") + Math.max(end, start));
+        const [from, to] = assertCharRange(this.length, start, end);
+        return new ReadonlyCharSlice(__classPrivateFieldGet(this, _ReadonlyCharSlice_buffer, "f"), __classPrivateFieldGet(this, _ReadonlyCharSlice_start, "f") + from, __classPrivateFieldGet(this, _ReadonlyCharSlice_start, "f") + to);
     }
     /**
      * Determines if the `ReadOnlyCharSlice` starts with the given prefix.
@@ -962,9 +977,11 @@ export class CharSlice {
         _CharSlice_buffer.set(this, void 0);
         _CharSlice_start.set(this, void 0);
         _CharSlice_end.set(this, void 0);
+        assertCharBuffer(buffer);
+        const [from, to] = assertCharRange(buffer.length, start, end ?? buffer.length);
         __classPrivateFieldSet(this, _CharSlice_buffer, buffer, "f");
-        __classPrivateFieldSet(this, _CharSlice_start, start, "f");
-        __classPrivateFieldSet(this, _CharSlice_end, end ?? buffer.length, "f");
+        __classPrivateFieldSet(this, _CharSlice_start, from, "f");
+        __classPrivateFieldSet(this, _CharSlice_end, to, "f");
     }
     /**
      * Gets the length of the slice (number of code points).
@@ -1484,13 +1501,8 @@ export class CharSlice {
      * ```
      */
     slice(start = 0, end = this.length) {
-        if (start < 0 || start > this.length) {
-            throw new RangeError("Argument 'start' must be greater than or equal to 0.");
-        }
-        if (end < 0 || end > this.length) {
-            throw new RangeError("Argument 'end' must be greater than or equal to 0.");
-        }
-        return new CharSlice(__classPrivateFieldGet(this, _CharSlice_buffer, "f"), __classPrivateFieldGet(this, _CharSlice_start, "f") + start, __classPrivateFieldGet(this, _CharSlice_start, "f") + Math.max(end, start));
+        const [from, to] = assertCharRange(this.length, start, end);
+        return new CharSlice(__classPrivateFieldGet(this, _CharSlice_buffer, "f"), __classPrivateFieldGet(this, _CharSlice_start, "f") + from, __classPrivateFieldGet(this, _CharSlice_start, "f") + to);
     }
     /**
      * Creates a new `CharSlice` that is a slice of the current `CharSlice`.

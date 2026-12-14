@@ -5,6 +5,14 @@
 import { equalFold as charEqualFold } from "@neotales/chars/equal-fold";
 import { type CharBuffer, toCharSliceLike } from "./utils.ts";
 
+/**
+ * Find the first case-insensitive code-point occurrence of `test` in `value`.
+ *
+ * @param value Buffer to search.
+ * @param test Substring or character buffer to locate.
+ * @param index Optional code-point start offset.
+ * @returns Code-point index of the first match, or `-1`.
+ */
 export function indexOfFold(value: CharBuffer, test: CharBuffer, index = 0): number {
   const s = toCharSliceLike(value);
   const t = toCharSliceLike(test);
@@ -24,6 +32,14 @@ export function indexOfFold(value: CharBuffer, test: CharBuffer, index = 0): num
   return -1;
 }
 
+/**
+ * Find the first code-point occurrence of `test` in `value`.
+ *
+ * @param value Buffer to search.
+ * @param test Substring or character buffer to locate.
+ * @param index Optional code-point start offset.
+ * @returns Code-point index of the first match, or `-1`.
+ */
 export function indexOf(value: CharBuffer, test: CharBuffer, index = 0): number {
   const s = toCharSliceLike(value);
   const t = toCharSliceLike(test);

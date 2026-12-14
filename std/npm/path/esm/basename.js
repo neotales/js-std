@@ -1,6 +1,7 @@
 // Copyright 2018-2025 the Deno authors. MIT license.
 // This module is browser compatible.
 import { isWindows } from "./_globals.js";
+import { vaelPath } from "./_vael.js";
 import { basename as posixBasename } from "./posix/basename.js";
 import { basename as windowsBasename } from "./windows/basename.js";
 /**
@@ -27,5 +28,11 @@ import { basename as windowsBasename } from "./windows/basename.js";
  * @returns The basename of the path.
  */
 export function basename(path, suffix = "") {
+    // `vael:path` returns "" for separator-only roots; keep the std/path
+    // coreutils behavior ("/", "///" -> "/") by falling back for those inputs.
+    const separatorOnly = /^[\\/]+$/.test(path) || /^[A-Za-z]:[\\/]*$/.test(path);
+    if (typeof path === "string" && vaelPath !== undefined && !separatorOnly) {
+        return vaelPath.basename(path, suffix);
+    }
     return isWindows ? windowsBasename(path, suffix) : posixBasename(path, suffix);
 }

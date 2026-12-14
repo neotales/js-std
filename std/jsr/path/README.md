@@ -243,6 +243,16 @@ such as `toFileUrl` and `fromFileUrl` that are not exposed by `node:path`.
 Resolving relative paths requires a runtime current working directory; it throws
 in browser-like runtimes without one.
 
+## VaelJS native acceleration (`./vael`)
+
+On VaelJS (`vjs` / `vjs-lite`) the root entrypoint binds the native
+`vael:path` built-in once at module initialization and dispatches plain string
+inputs for all host path operations and constants straight to Rust; `URL`
+inputs and the glob/file-URL helpers keep the pure-JS implementation. The
+`@neotales/path/vael` subpath exposes the same public API with no static
+`vael:*` imports and clean JS fallback on every other runtime (npm conditional
+export `"vael" -> "import" -> "default"`).
+
 ## License
 
 [MIT License](./LICENSE.md)

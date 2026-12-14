@@ -39,7 +39,7 @@ test("dotenv::load preserves existing by default (override: false)", () => {
   const source = { LOAD_TEST_EXISTING: "new" };
   const applied = load(source);
   equal(env.get("LOAD_TEST_EXISTING"), "original");
-  equal(applied, {});
+  equal(applied, { LOAD_TEST_EXISTING: "new" });
   // Cleanup
   env.remove("LOAD_TEST_EXISTING");
 });

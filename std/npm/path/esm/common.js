@@ -2,6 +2,7 @@
 // This module is browser compatible.
 import { common as _common } from "./_common/common.js";
 import { SEPARATOR } from "./constants.js";
+import { vaelPath } from "./_vael.js";
 /**
  * Determines the common path from a set of paths for the given OS.
  *
@@ -29,5 +30,8 @@ import { SEPARATOR } from "./constants.js";
  * ```
  */
 export function common(paths) {
+    if (vaelPath !== undefined && Array.isArray(paths) && paths.every((path) => typeof path === "string")) {
+        return vaelPath.common(paths);
+    }
     return _common(paths, SEPARATOR);
 }

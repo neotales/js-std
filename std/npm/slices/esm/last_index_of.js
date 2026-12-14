@@ -15,6 +15,14 @@ function matches(s, t, start, fold) {
     }
     return true;
 }
+/**
+ * Find the last case-insensitive code-point occurrence of `test` in `value`.
+ *
+ * @param value Buffer to search.
+ * @param test Substring or character buffer to locate.
+ * @param index Optional code-point bound.
+ * @returns Code-point index of the last match, or `-1`.
+ */
 export function lastIndexOfFold(value, test, index = Infinity) {
     const s = toCharSliceLike(value);
     const t = toCharSliceLike(test);
@@ -26,6 +34,14 @@ export function lastIndexOfFold(value, test, index = Infinity) {
             return start;
     return -1;
 }
+/**
+ * Find the last code-point occurrence of `test` in `value`.
+ *
+ * @param value Buffer to search.
+ * @param test Substring or character buffer to locate.
+ * @param index Optional code-point bound.
+ * @returns Code-point index of the last match, or `-1`.
+ */
 export function lastIndexOf(value, test, index = Infinity) {
     const s = toCharSliceLike(value);
     const t = toCharSliceLike(test);

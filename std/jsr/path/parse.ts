@@ -2,6 +2,7 @@
 // This module is browser compatible.
 
 import { isWindows } from "./_globals.ts";
+import { vaelPath } from "./_vael.ts";
 import type { ParsedPath } from "./types.ts";
 import { parse as posixParse } from "./posix/parse.ts";
 import { parse as windowsParse } from "./windows/parse.ts";
@@ -40,5 +41,6 @@ export type { ParsedPath } from "./types.ts";
  * @returns An object with the parsed path components.
  */
 export function parse(path: string): ParsedPath {
+  if (vaelPath !== undefined) return vaelPath.parse(path);
   return isWindows ? windowsParse(path) : posixParse(path);
 }

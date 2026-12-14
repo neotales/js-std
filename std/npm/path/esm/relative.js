@@ -1,6 +1,7 @@
 // Copyright 2018-2025 the Deno authors. MIT license.
 // This module is browser compatible.
 import { isWindows } from "./_globals.js";
+import { vaelPath } from "./_vael.js";
 import { relative as posixRelative } from "./posix/relative.js";
 import { relative as windowsRelative } from "./windows/relative.js";
 /**
@@ -26,5 +27,7 @@ import { relative as windowsRelative } from "./windows/relative.js";
  * @returns The relative path from `from` to `to`.
  */
 export function relative(from, to) {
+    if (vaelPath !== undefined)
+        return vaelPath.relative(from, to);
     return isWindows ? windowsRelative(from, to) : posixRelative(from, to);
 }

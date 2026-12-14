@@ -93,10 +93,22 @@
  * @module
  */
 
-export * from "./document.ts";
-export * from "./parse.ts";
-export * from "./stringify.ts";
-export * from "./expand.ts";
-export * from "./parse_document.ts";
-export * from "./stringify_document.ts";
-export * from "./load.ts";
+export {
+  DotenvDocument,
+  DotEnvDocument,
+  type CommentToken,
+  type DocumentToken,
+  type DotenvInvalid,
+  type DotenvNode,
+  type DotenvQuoteStyle,
+  type DotenvSpan,
+  type ItemToken,
+  type NewlineToken,
+  type Token,
+} from "./document.ts";
+export { parse } from "./parse.ts";
+export { stringify, type StringifyOptions } from "./stringify.ts";
+export { expand, type CommandsOptions, type ExpandOptions } from "./expand.ts";
+export { parseDocument } from "./parse_document.ts";
+export { stringifyDocument, type StringifyDocumentOptions } from "./stringify_document.ts";
+export { load, type LoadOptions, type LoadSource } from "./load.ts";

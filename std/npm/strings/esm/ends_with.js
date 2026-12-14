@@ -6,6 +6,7 @@
  * @module
  */
 import { endsWith as og, endsWithFold as ogFold } from "@neotales/slices/ends-with";
+import { vaelStrings } from "./_vael.js";
 /**
  * Determines whether the string ends with the specified suffix using
  * case-insensitive comparison.
@@ -23,6 +24,9 @@ import { endsWith as og, endsWithFold as ogFold } from "@neotales/slices/ends-wi
  * ```
  */
 export function endsWithFold(value, suffix) {
+    if (typeof suffix === "string" && vaelStrings !== undefined) {
+        return vaelStrings.endsWithFold(value, suffix);
+    }
     return ogFold(value, suffix);
 }
 /**

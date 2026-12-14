@@ -7,6 +7,7 @@
 
 import { equal as og, equalFold as ogFold } from "@neotales/slices/equal";
 import type { CharBuffer } from "@neotales/slices/utils";
+import { vaelStrings } from "./_vael.ts";
 
 /**
  * Determines whether the string is equal to the specified other string.
@@ -45,5 +46,8 @@ export function equal(value: string, other: CharBuffer): boolean {
  * ```
  */
 export function equalFold(value: string, other: CharBuffer): boolean {
+  if (typeof other === "string" && vaelStrings !== undefined) {
+    return vaelStrings.equalFold(value, other);
+  }
   return ogFold(value, other);
 }

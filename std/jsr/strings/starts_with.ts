@@ -6,6 +6,7 @@
 
 import { startsWith as og, startsWithFold as ogFold } from "@neotales/slices/starts-with";
 import type { CharBuffer } from "@neotales/slices/utils";
+import { vaelStrings } from "./_vael.ts";
 
 /**
  * Determines if the leading characters in the string matches the prefix.
@@ -43,5 +44,8 @@ export function startsWith(value: string, prefix: CharBuffer): boolean {
  * ```
  */
 export function startsWithFold(value: string, prefix: CharBuffer): boolean {
+  if (typeof prefix === "string" && vaelStrings !== undefined) {
+    return vaelStrings.startsWithFold(value, prefix);
+  }
   return ogFold(value, prefix);
 }

@@ -5,6 +5,7 @@
  * @module
  */
 import { equal as og, equalFold as ogFold } from "@neotales/slices/equal";
+import { vaelStrings } from "./_vael.js";
 /**
  * Determines whether the string is equal to the specified other string.
  * @param value The string to compare.
@@ -41,5 +42,8 @@ export function equal(value, other) {
  * ```
  */
 export function equalFold(value, other) {
+    if (typeof other === "string" && vaelStrings !== undefined) {
+        return vaelStrings.equalFold(value, other);
+    }
     return ogFold(value, other);
 }

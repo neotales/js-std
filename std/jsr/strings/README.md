@@ -154,6 +154,17 @@ These functions can trim any character, not just whitespace.
 | --------------- | ----------------------------------------------- |
 | `StringBuilder` | Efficient string building without concatenation |
 
+## VaelJS native acceleration (`./vael`)
+
+On VaelJS (`vjs` / `vjs-lite`) the root entrypoint binds the native
+`vael:strings` built-in once at module initialization and dispatches `string`
+inputs for `equalFold`, `startsWithFold`, `endsWithFold`, `indexOfFold`,
+`lastIndexOfFold`, `trim`, `trimStart`, and `trimEnd` straight to Rust; character
+buffers (`Uint8Array` / `Uint32Array`) keep the pure-JS implementation. The
+`@neotales/strings/vael` subpath exposes the same public API with the same
+bind-once dispatch, no static `vael:*` imports, and clean JS fallback on every
+other runtime (npm conditional export `"vael" -> "import" -> "default"`).
+
 ## License
 
 [MIT License](./LICENSE.md)

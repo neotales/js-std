@@ -1,45 +1,36 @@
 /**
- * The `stringify-document` module provides functionality to convert a `DotEnvDocument`
- * back into a dotenv-formatted string, preserving comments and formatting.
+ * Serialize a `DotenvDocument` back into dotenv text, preserving comments,
+ * quoting styles, and `export` prefixes.
  *
  * @module
  */
 import "./_dnt.polyfills.js";
-import type { DotEnvDocument } from "./document.js";
+import type { DotenvDocument } from "./document.js";
 /**
- * Options for stringifying a DotEnvDocument.
+ * Options for stringifying a `DotenvDocument`.
  */
 export interface StringifyDocumentOptions {
     /**
-     * If `true`, uses only line feed (`\n`) as the newline character.
-     * If `false`, uses the platform-specific end-of-line sequence.
-     * @default false
+     * Accepted for backwards compatibility; output always uses `\n`, matching
+     * `vael:dotenv`.
+     * @default true
      */
     onlyLineFeed?: boolean;
 }
 /**
- * Converts a DotEnvDocument into a dotenv-formatted string.
+ * Converts a `DotenvDocument` into a dotenv-formatted string.
  *
- * This function preserves all tokens including comments, newlines, and key-value pairs,
- * allowing for round-trip parsing and stringifying of dotenv files.
+ * @param document Document to serialize.
+ * @param options Optional settings (accepted for compatibility).
+ * @returns Dotenv-formatted string.
+ * @throws {TypeError} when `document` is not a `DotenvDocument`.
  *
- * @param document - The DotEnvDocument to convert.
- * @param options - Optional settings to customize the stringification.
- * @returns A dotenv-formatted string representation of the document.
- *
- * @example Stringify a document with comments
+ * @example
  * ```ts
- * import { DotEnvDocument, stringifyDocument } from "@neotales/dotenv";
+ * import { DotenvDocument, stringifyDocument } from "@neotales/dotenv";
  *
- * const doc = new DotEnvDocument();
- * doc.comment("API Configuration");
- * doc.newline();
- * doc.item("API_KEY", "secret123");
- *
+ * const doc = new DotenvDocument().addComment("API").addBlank().addVariable("KEY", "value");
  * console.log(stringifyDocument(doc));
- * // #API Configuration
- * //
- * // API_KEY='secret123'
  * ```
  */
-export declare function stringifyDocument(document: DotEnvDocument, options?: StringifyDocumentOptions): string;
+export declare function stringifyDocument(document: DotenvDocument, options?: StringifyDocumentOptions): string;

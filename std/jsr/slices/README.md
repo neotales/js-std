@@ -92,14 +92,16 @@ sb.appendString("test")
 
 console.log(sb.toString())
 
-const slice = new slices.Slice([0, 3, 4], 1);
+// Bounds are half-open [start, end) and work on arrays or typed arrays.
+const slice = new slices.Slice([0, 3, 4], 1, 3);
 console.log(slice.at(0)); // 3
 console.log(slice.length); // 2
 
-const slice2 = slices.slice([0, 1, 2])
-const slice3 = slice2.slice(1)
-console.log(slice2).at(0); // 0
+const slice2 = slices.slice([0, 1, 2], 0, 2)
+const slice3 = slice2.slice(1, 2)
+console.log(slice2.at(0)); // 0
 console.log(slice3.at(0)); // 1
+console.log(slice3.copy()); // [1]
 ```
 
 ## Classes
@@ -138,6 +140,17 @@ console.log(slice3.at(0)); // 1
 - `trimEnd` - trims the specified characters from the end of a char array. defaults to whitespace.
 - `toCharArray` - converts a string to in array of characters/runes represented by a number.
 - `toString` - converts an array of characters into a string.
+
+## VaelJS native acceleration (`./vael`)
+
+On VaelJS (`vjs` / `vjs-lite`) the generic `Slice` and `ReadOnlySlice` views
+bind the native `vael:slices` built-in once at module initialization and add
+the additive JS helpers (`map`, `update`, `find`, `findIndex`, `reverse`) to the
+native prototype so the public API is unchanged. `CharSlice`,
+`ReadOnlyCharSlice`, and all string/case/trim helpers stay pure JS. The
+`@neotales/slices/vael` subpath exposes the same public API with no static
+`vael:*` imports and clean JS fallback on every other runtime (npm conditional
+export `"vael" -> "import" -> "default"`).
 
 ## License
 

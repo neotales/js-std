@@ -242,6 +242,11 @@
  *
  * @module
  */
+export type { CharBuffer, CharSequence, CharSliceLike } from "@neotales/slices/utils";
+export type { CamelizeOptions } from "@neotales/slices/camelize";
+export type { CapitalizeOptions } from "@neotales/slices/capitalize";
+export type { DasherizeOptions } from "@neotales/slices/dasherize";
+export type { UnderScoreOptions } from "@neotales/slices/underscore";
 export * from "./camelize.ts";
 export * from "./capitalize.ts";
 export * from "./dasherize.ts";
@@ -262,3 +267,4 @@ export * from "./titleize.ts";
 export * from "./to_char_array.ts";
 export * from "./trim.ts";
 export * from "./underscore.ts";
+export type { CharArrayBuilder } from "@neotales/slices/char-array-builder";

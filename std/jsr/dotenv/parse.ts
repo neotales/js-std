@@ -1,4 +1,5 @@
 import { parseDocument } from "./parse_document.ts";
+import { vaelDotenv } from "./_vael.ts";
 
 /**
  * Parses a dotenv-formatted string and returns a record of key-value pairs.
@@ -23,6 +24,8 @@ import { parseDocument } from "./parse_document.ts";
  * ```
  */
 export function parse(source: string): Record<string, string> {
+  if (typeof source !== "string") throw new TypeError("Argument 'source' must be a string.");
+  if (vaelDotenv !== undefined) return vaelDotenv.parse(source);
   const document = parseDocument(source);
   return document.toObject();
 }

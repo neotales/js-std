@@ -4,6 +4,7 @@
   "license": "MIT",
   "exports": {
     ".": "./mod.ts",
+    "./vael": "./vael.ts",
     "./camelize": "./camelize.ts",
     "./capitalize": "./capitalize.ts",
     "./dasherize": "./dasherize.ts",

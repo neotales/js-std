@@ -16,6 +16,14 @@ function matches(s: CharSliceLikeLike, t: CharSliceLikeLike, start: number, fold
 }
 type CharSliceLikeLike = ReturnType<typeof toCharSliceLike>;
 
+/**
+ * Find the last case-insensitive code-point occurrence of `test` in `value`.
+ *
+ * @param value Buffer to search.
+ * @param test Substring or character buffer to locate.
+ * @param index Optional code-point bound.
+ * @returns Code-point index of the last match, or `-1`.
+ */
 export function lastIndexOfFold(value: CharBuffer, test: CharBuffer, index = Infinity): number {
   const s = toCharSliceLike(value); const t = toCharSliceLike(test);
   if (t.length === 0 || s.length === 0 || t.length > s.length) return -1;
@@ -23,6 +31,14 @@ export function lastIndexOfFold(value: CharBuffer, test: CharBuffer, index = Inf
   for (let start = limit; start >= 0; start--) if (matches(s, t, start, true)) return start;
   return -1;
 }
+/**
+ * Find the last code-point occurrence of `test` in `value`.
+ *
+ * @param value Buffer to search.
+ * @param test Substring or character buffer to locate.
+ * @param index Optional code-point bound.
+ * @returns Code-point index of the last match, or `-1`.
+ */
 export function lastIndexOf(value: CharBuffer, test: CharBuffer, index = Infinity): number {
   const s = toCharSliceLike(value); const t = toCharSliceLike(test);
   if (t.length === 0 || s.length === 0 || t.length > s.length) return -1;

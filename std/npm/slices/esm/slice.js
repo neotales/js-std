@@ -1,28 +1,22 @@
 /**
- * The Slice module includes the Slice class which provides
- * a mutable view of an array. The Slice class allows you to
- * create a slice of an array, modify the elements in the slice,
- * and iterate over the elements in the slice without copying the array.
+ * Live, zero-copy `[start, end)` views over arrays and typed arrays.
  *
- * The ReadOnlySlice class provides a read-only view of the array
- * where you can view the elements in the slice but not modify them.
- *
- * @module
+ * `Slice` is mutable, `ReadOnlySlice` observes the same underlying target
+ * without exposing writes, and both support nested views without copying.
+ * Bounds are half-open everywhere: `start` is inclusive and `end` is
+ * exclusive, matching `Array.prototype.slice`.
  *
  * @example
- * ```typescript
- * import { Slice, ReadOnlySlice } from '@neotales/slices';
+ * ```ts
+ * import { slice } from "@neotales/slices";
  *
- * // Create a mutable slice
- * const arr = [1, 2, 3, 4, 5];
- * const slice = new Slice(arr, 1, 3); // [2, 3, 4]
- * slice.set(0, 10);
- * console.log(arr); // [1, 10, 3, 4, 5]
- *
- * // Create a read-only slice
- * const roSlice = new ReadOnlySlice(arr, 0, 2);
- * console.log(roSlice.at(0)); // 1
+ * const nums = [10, 20, 30, 40];
+ * const middle = slice(nums, 1, 3);
+ * middle.set(0, 99);
+ * console.log(nums); // [10, 99, 30, 40]
  * ```
+ *
+ * @module
  */
 var __classPrivateFieldSet = (this && this.__classPrivateFieldSet) || function (receiver, state, value, kind, f) {
     if (kind === "m") throw new TypeError("Private method is not writable");
@@ -35,627 +29,665 @@ var __classPrivateFieldGet = (this && this.__classPrivateFieldGet) || function (
     if (typeof state === "function" ? receiver !== state || !f : !state.has(receiver)) throw new TypeError("Cannot read private member from an object whose class did not declare it");
     return kind === "m" ? f : kind === "a" ? f.call(receiver) : f ? f.value : state.get(receiver);
 };
-var _Slice_set, _Slice_offset, _Slice_length, _ReadOnlySlice_set, _ReadOnlySlice_offset, _ReadOnlySlice_length;
+var _SliceImpl_target, _SliceImpl_start, _SliceImpl_end, _ReadOnlySliceImpl_target, _ReadOnlySliceImpl_start, _ReadOnlySliceImpl_end;
+import { vaelSlices } from "./_vael.js";
+function isTypedArray(value) {
+    return ArrayBuffer.isView(value) && !(value instanceof DataView);
+}
+function assertTarget(target) {
+    if (!Array.isArray(target) && !isTypedArray(target)) {
+        throw new TypeError("Argument 'target' must be an Array or a genuine typed array.");
+    }
+    return target;
+}
+function assertBound(value, name) {
+    if (typeof value !== "number") {
+        throw new TypeError(`Argument '${name}' must be a number.`);
+    }
+    if (!Number.isInteger(value)) {
+        throw new RangeError(`Argument '${name}' must be an integer.`);
+    }
+    return value;
+}
+function normalizeRange(length, start, end) {
+    const from = assertBound(start, "start");
+    const to = assertBound(end, "end");
+    if (from < 0 || to < from || to > length) {
+        throw new RangeError(`Invalid slice bounds [${from}, ${to}) for length ${length}.`);
+    }
+    return [from, to];
+}
+function assertIndex(index, length) {
+    if (typeof index !== "number") {
+        throw new TypeError("Argument 'index' must be a number.");
+    }
+    if (!Number.isInteger(index) || index < 0 || index >= length) {
+        throw new RangeError(`Argument 'index' must be an integer in 0..${length}.`);
+    }
+    return index;
+}
 /**
- * A mutable slice of an array. The slice is a view of the array
- * and the array is not copied.
+ * Mutable live view over a fixed `[start, end)` range of an `Array` or a
+ * genuine typed array.
  *
- * @typeParam T - The type of elements in the slice.
+ * Construction, `slice`, `at`, `set`, `indexOf`, `includes`, and iteration do
+ * not copy; `copy()` is the explicit snapshot operation.
  *
- * @experimental
- * API is experimental and subject to change.
+ * @typeParam T Slice target type.
  *
  * @example
- * ```typescript
- * import { Slice } from '@neotales/slices';
+ * ```ts
+ * import { Slice } from "@neotales/slices";
  *
- * const arr = [1, 2, 3, 4, 5];
- * const slice = new Slice(arr, 1, 3);
- * console.log(slice.at(0)); // 2
- * slice.set(0, 10);
- * console.log(arr[1]); // 10 (original array is modified)
+ * const items = [10, 20, 30, 40];
+ * const view = new Slice(items, 1, 3);
+ * console.log(view.at(0), view.length); // 20 2
  * ```
  */
-export class Slice {
+/** @internal Pure-JS mutable slice implementation. */
+export class SliceImpl {
     /**
-     * Creates a new instance of the Slice class.
+     * Construct a mutable live view over `target[start, end)`.
      *
-     * @param set - The array to create a slice from.
-     * @param offset - The starting index of the slice. Defaults to `0`.
-     * @param length - The length of the slice. Defaults to `set.length - offset`.
-     * @throws {RangeError} If offset is negative or greater than or equal to the array length.
-     * @throws {RangeError} If length is negative or extends beyond the array bounds.
+     * @param target Live `Array` or genuine typed array.
+     * @param start Inclusive start index (integer `>= 0`, default `0`).
+     * @param end Exclusive end index (integer `<= target.length`, default `target.length`).
+     * @throws {TypeError} when `target` is invalid or a bound is not a number.
+     * @throws {RangeError} when bounds are non-integer, negative, reversed, or out of range.
      *
      * @example
-     * ```typescript
-     * import { Slice } from '@neotales/slices';
+     * ```ts
+     * import { Slice } from "@neotales/slices";
      *
-     * const arr = [1, 2, 3, 4, 5];
-     *
-     * // Slice from index 1 with length 3
-     * const slice1 = new Slice(arr, 1, 3);
-     * console.log([...slice1]); // [2, 3, 4]
-     *
-     * // Slice from index 2 to end
-     * const slice2 = new Slice(arr, 2);
-     * console.log([...slice2]); // [3, 4, 5]
-     *
-     * // Full array slice
-     * const slice3 = new Slice(arr);
-     * console.log([...slice3]); // [1, 2, 3, 4, 5]
+     * const view = new Slice([10, 20, 30, 40], 1, 3);
+     * console.log([...view]); // [20, 30]
      * ```
      */
-    constructor(set, offset = 0, length) {
-        _Slice_set.set(this, void 0);
-        _Slice_offset.set(this, void 0);
-        _Slice_length.set(this, void 0);
-        __classPrivateFieldSet(this, _Slice_set, set, "f");
-        if (offset < 0 || (offset !== 0 && offset >= set.length)) {
-            throw new RangeError(`Argument 'offset' (${offset}) must be greater than or equal to 0.`);
-        }
-        length = length ?? set.length - offset;
-        if (length < 0 || offset + length > set.length) {
-            throw new RangeError(`Argument 'length' (${length}) must be greater than or equal to 0.`);
-        }
-        __classPrivateFieldSet(this, _Slice_offset, offset, "f");
-        __classPrivateFieldSet(this, _Slice_length, length ?? set.length - offset, "f");
+    constructor(target, start = 0, end) {
+        _SliceImpl_target.set(this, void 0);
+        _SliceImpl_start.set(this, void 0);
+        _SliceImpl_end.set(this, void 0);
+        assertTarget(target);
+        const [from, to] = normalizeRange(target.length, start, end ?? target.length);
+        __classPrivateFieldSet(this, _SliceImpl_target, target, "f");
+        __classPrivateFieldSet(this, _SliceImpl_start, from, "f");
+        __classPrivateFieldSet(this, _SliceImpl_end, to, "f");
     }
-    /**
-     * Gets the length of the slice.
-     */
+    /** Fixed number of elements in the view. */
     get length() {
-        return __classPrivateFieldGet(this, _Slice_length, "f");
+        return __classPrivateFieldGet(this, _SliceImpl_end, "f") - __classPrivateFieldGet(this, _SliceImpl_start, "f");
     }
-    /**
-     * Gets a value indicating whether the slice is empty.
-     */
+    /** Whether `length === 0`. */
     get isEmpty() {
-        return __classPrivateFieldGet(this, _Slice_length, "f") === 0;
+        return this.length === 0;
     }
     /**
-     * Gets the element at the specified index.
+     * Read the element at view index `index`.
      *
-     * @param index - The zero-based index of the element to get.
-     * @returns The element at the specified index.
-     * @throws {RangeError} If the index is less than 0 or greater than or equal to the length of the slice.
+     * @param index Zero-based view element index in `0..length`.
+     * @returns Element at `index`.
+     * @throws {TypeError} when `index` is not a number.
+     * @throws {RangeError} when `index` is not an integer in `0..length`.
      *
      * @example
-     * ```typescript
-     * import { Slice } from '@neotales/slices';
+     * ```ts
+     * import { slice } from "@neotales/slices";
      *
-     * const slice = new Slice([10, 20, 30, 40], 1, 2);
-     * console.log(slice.at(0)); // 20
-     * console.log(slice.at(1)); // 30
+     * console.log(slice([10, 20, 30], 1).at(0)); // 20
      * ```
      */
     at(index) {
-        if (index < 0 || index >= __classPrivateFieldGet(this, _Slice_length, "f")) {
-            throw new RangeError("Argument 'index' must be greater than or equal to 0.");
-        }
-        return __classPrivateFieldGet(this, _Slice_set, "f")[__classPrivateFieldGet(this, _Slice_offset, "f") + index];
+        const i = assertIndex(index, this.length);
+        return __classPrivateFieldGet(this, _SliceImpl_target, "f")[__classPrivateFieldGet(this, _SliceImpl_start, "f") + i];
     }
     /**
-     * Sets the element at the specified index. This modifies the underlying array.
+     * Write `value` through to the underlying target at view index `index`.
      *
-     * @param index - The zero-based index of the element to set.
-     * @param value - The value to set at the specified index.
-     * @returns The current `Slice` instance for chaining.
-     * @throws {RangeError} If the index is less than 0 or greater than or equal to the length of the slice.
+     * @param index Zero-based view element index in `0..length`.
+     * @param value New element value.
+     * @returns `this` for chaining.
+     * @throws {TypeError} when `index` is not a number.
+     * @throws {RangeError} when `index` is not an integer in `0..length`.
      *
      * @example
-     * ```typescript
-     * import { Slice } from '@neotales/slices';
+     * ```ts
+     * import { slice } from "@neotales/slices";
      *
-     * const arr = [1, 2, 3, 4];
-     * const slice = new Slice(arr, 1, 2);
-     * slice.set(0, 100).set(1, 200);
-     * console.log(arr); // [1, 100, 200, 4]
+     * const arr = [1, 2, 3];
+     * slice(arr, 1, 3).set(0, 99);
+     * console.log(arr); // [1, 99, 3]
      * ```
      */
     set(index, value) {
-        if (index < 0 || index >= __classPrivateFieldGet(this, _Slice_length, "f")) {
-            throw new RangeError("Argument 'index' must be greater than or equal to 0.");
-        }
-        __classPrivateFieldGet(this, _Slice_set, "f")[__classPrivateFieldGet(this, _Slice_offset, "f") + index] = value;
+        const i = assertIndex(index, this.length);
+        __classPrivateFieldGet(this, _SliceImpl_target, "f")[__classPrivateFieldGet(this, _SliceImpl_start, "f") + i] = value;
         return this;
     }
     /**
-     * Updates multiple elements starting at the specified index with the provided values.
-     * This modifies the underlying array.
+     * Return a nested mutable view over `[start, end)` relative to this view.
      *
-     * @param index - The zero-based starting index for the update.
-     * @param value - The array of values to write starting at the index.
-     * @returns The current `Slice` instance for chaining.
-     * @throws {RangeError} If the index is less than 0 or greater than or equal to the length of the slice.
+     * @param start Inclusive start index relative to this view (default `0`).
+     * @param end Exclusive end index relative to this view (default `this.length`).
+     * @returns Nested mutable `Slice<T>`.
+     * @throws {TypeError} when a bound is not a number.
+     * @throws {RangeError} when bounds are invalid or out of range.
      *
      * @example
-     * ```typescript
-     * import { Slice } from '@neotales/slices';
+     * ```ts
+     * import { slice } from "@neotales/slices";
      *
-     * const arr = [1, 2, 3, 4, 5];
-     * const slice = new Slice(arr, 1, 3);
-     * slice.update(0, [10, 20]);
-     * console.log(arr); // [1, 10, 20, 4, 5]
+     * const sub = slice([10, 20, 30, 40], 1, 4).slice(1, 2);
+     * console.log(sub.at(0)); // 30
      * ```
      */
-    update(index, value) {
-        if (index < 0 || index >= __classPrivateFieldGet(this, _Slice_length, "f")) {
-            throw new RangeError("Argument 'index' must be greater than or equal to 0.");
-        }
-        if (index + value.length > __classPrivateFieldGet(this, _Slice_length, "f")) {
-            throw new RangeError("Argument 'value' extends beyond the slice.");
-        }
-        for (let i = 0; i < value.length; i++) {
-            __classPrivateFieldGet(this, _Slice_set, "f")[__classPrivateFieldGet(this, _Slice_offset, "f") + index + i] = value[i];
-        }
-        return this;
+    slice(start = 0, end) {
+        const [from, to] = normalizeRange(this.length, start, end ?? this.length);
+        return new SliceImpl(__classPrivateFieldGet(this, _SliceImpl_target, "f"), __classPrivateFieldGet(this, _SliceImpl_start, "f") + from, __classPrivateFieldGet(this, _SliceImpl_start, "f") + to);
     }
     /**
-     * Creates a new slice with the results of calling a provided function
-     * on every element in this slice.
+     * Copy the current view range into a new `Array` or typed array of the same kind.
      *
-     * A new array is allocated because the operation transforms values
-     * and needs a new container to store the results.
-     *
-     * @typeParam U - The type of elements in the resulting slice.
-     * @param callbackfn - The function to apply to each element.
-     *   - `value`: The current element being processed.
-     *   - `index`: The index of the current element within the slice.
-     *   - `set`: The underlying array.
-     * @returns A new `Slice` containing the transformed elements.
+     * @returns Fresh snapshot of this view's elements.
      *
      * @example
-     * ```typescript
-     * import { Slice } from '@neotales/slices';
+     * ```ts
+     * import { slice } from "@neotales/slices";
      *
-     * const slice = new Slice([1, 2, 3, 4], 1, 2);
-     * const doubled = slice.map((x) => x * 2);
-     * console.log([...doubled]); // [4, 6]
+     * console.log(slice(new Uint8Array([1, 2, 3, 4]), 1, 3).copy()); // Uint8Array(2) [ 2, 3 ]
      * ```
      */
-    map(callbackfn) {
-        const set = __classPrivateFieldGet(this, _Slice_set, "f");
-        const offset = __classPrivateFieldGet(this, _Slice_offset, "f");
-        const length = __classPrivateFieldGet(this, _Slice_length, "f");
-        const result = Array.from({ length });
-        for (let i = 0; i < length; i++) {
-            result[i] = callbackfn(set[offset + i], i, set);
-        }
-        return new Slice(result);
+    copy() {
+        const view = __classPrivateFieldGet(this, _SliceImpl_target, "f");
+        return view.slice(__classPrivateFieldGet(this, _SliceImpl_start, "f"), __classPrivateFieldGet(this, _SliceImpl_end, "f"));
     }
     /**
-     * Gets the index of the first occurrence of a specified value in the slice.
+     * Return the first view index strictly equal (`===`) to `value`, or `-1`.
      *
-     * @param value - The value to search for.
-     * @returns The zero-based index of the first occurrence of the value in the slice,
-     *   or `-1` if the value is not found.
+     * @param value Element value to search for.
+     * @returns First matching index in `0..length`, or `-1`.
      *
      * @example
-     * ```typescript
-     * import { Slice } from '@neotales/slices';
+     * ```ts
+     * import { slice } from "@neotales/slices";
      *
-     * const slice = new Slice([10, 20, 30, 20], 0);
-     * console.log(slice.indexOf(20)); // 1
-     * console.log(slice.indexOf(40)); // -1
+     * console.log(slice(["a", "b", "c", "b"], 1).indexOf("b")); // 0
      * ```
      */
     indexOf(value) {
-        const set = __classPrivateFieldGet(this, _Slice_set, "f");
-        const offset = __classPrivateFieldGet(this, _Slice_offset, "f");
-        const length = __classPrivateFieldGet(this, _Slice_length, "f");
-        for (let i = 0; i < length; i++) {
-            if (set[offset + i] === value) {
+        for (let i = 0; i < this.length; i++) {
+            if (__classPrivateFieldGet(this, _SliceImpl_target, "f")[__classPrivateFieldGet(this, _SliceImpl_start, "f") + i] === value)
                 return i;
-            }
         }
         return -1;
     }
     /**
-     * Creates a new slice that contains a subset of the elements of the current slice.
-     * The new slice is still a view of the same underlying array.
+     * Return `true` if any view element matches `value` under SameValueZero.
      *
-     * @param start - The zero-based start index of the new slice.
-     * @param end - The length of the new slice. If not provided, extends to the end of the current slice.
-     * @returns A new `Slice` that contains a subset of the elements.
-     * @throws {RangeError} If the start index is less than 0 or greater than or equal to the length of the slice.
+     * @param value Element value to search for (`NaN` matches `NaN`).
+     * @returns `true` if present in this view.
      *
      * @example
-     * ```typescript
-     * import { Slice } from '@neotales/slices';
+     * ```ts
+     * import { slice } from "@neotales/slices";
      *
-     * const slice = new Slice([1, 2, 3, 4, 5], 0);
-     * const sub = slice.slice(1, 3);
-     * console.log([...sub]); // [2, 3, 4]
-     *
-     * const rest = slice.slice(2);
-     * console.log([...rest]); // [3, 4, 5]
+     * console.log(slice([1, Number.NaN, 3], 0, 2).includes(Number.NaN)); // true
      * ```
      */
-    slice(start, end) {
-        if (start < 0 || start >= __classPrivateFieldGet(this, _Slice_length, "f")) {
-            throw new RangeError("Argument 'start' must be greater than or equal to 0.");
+    includes(value) {
+        for (let i = 0; i < this.length; i++) {
+            const current = __classPrivateFieldGet(this, _SliceImpl_target, "f")[__classPrivateFieldGet(this, _SliceImpl_start, "f") + i];
+            if (current === value || (current !== current && value !== value))
+                return true;
         }
-        const offset = start + __classPrivateFieldGet(this, _Slice_offset, "f");
-        if (end === undefined) {
-            end = __classPrivateFieldGet(this, _Slice_length, "f") - start;
-        }
-        // Empty sub-slice at end is allowed via constructor when offset==set.length? Guard: allow start==length only if end==0 handled by caller check above (start>=length throws). Keep existing throw for start>=length except allow empty-at-end:
-        return new Slice(__classPrivateFieldGet(this, _Slice_set, "f"), offset, end);
+        return false;
     }
     /**
-     * Finds the first element in the slice that satisfies the provided predicate function.
+     * Apply `callbackfn` to every element, returning a new detached `Slice`.
      *
-     * @param predicate - The function to test each element.
-     *   - `value`: The current element being tested.
-     *   - `index`: The index of the current element.
-     *   - `set`: The underlying array.
-     * @returns The first element that passes the test, or `undefined` if no element passes.
+     * @typeParam U Result element type.
+     * @param callbackfn Mapper invoked with `(value, index, target)`.
+     * @returns New `Slice` over the mapped values.
      *
      * @example
-     * ```typescript
-     * import { Slice } from '@neotales/slices';
+     * ```ts
+     * import { slice } from "@neotales/slices";
      *
-     * const slice = new Slice([1, 5, 10, 15], 0);
-     * const found = slice.find((x) => x > 7);
-     * console.log(found); // 10
+     * console.log([...slice([1, 2, 3], 1).map((n) => n * 2)]); // [4, 6]
+     * ```
+     */
+    map(callbackfn) {
+        const result = [];
+        for (let i = 0; i < this.length; i++) {
+            result.push(callbackfn(__classPrivateFieldGet(this, _SliceImpl_target, "f")[__classPrivateFieldGet(this, _SliceImpl_start, "f") + i], i, __classPrivateFieldGet(this, _SliceImpl_target, "f")));
+        }
+        return new SliceImpl(result);
+    }
+    /**
+     * Overwrite `values.length` elements starting at view index `index`.
      *
-     * const notFound = slice.find((x) => x > 100);
-     * console.log(notFound); // undefined
+     * @param index Zero-based view start index.
+     * @param values Values written in order from `index`.
+     * @returns `this` for chaining.
+     * @throws {TypeError} when `index` is not a number.
+     * @throws {RangeError} when the write range leaves this view.
+     *
+     * @example
+     * ```ts
+     * import { Slice } from "@neotales/slices";
+     *
+     * const arr = [1, 2, 3, 4, 5];
+     * new Slice(arr, 1, 4).update(0, [10, 20]);
+     * console.log(arr); // [1, 10, 20, 4, 5]
+     * ```
+     */
+    update(index, values) {
+        const start = assertIndex(index, Math.max(this.length, 1));
+        if (start + values.length > this.length) {
+            throw new RangeError("Argument 'values' extends beyond the slice.");
+        }
+        for (let i = 0; i < values.length; i++) {
+            __classPrivateFieldGet(this, _SliceImpl_target, "f")[__classPrivateFieldGet(this, _SliceImpl_start, "f") + start + i] = values[i];
+        }
+        return this;
+    }
+    /**
+     * Return the first element matching `predicate`, or `undefined`.
+     *
+     * @param predicate Test invoked with `(value, index, target)`.
+     * @returns First matching element or `undefined`.
+     *
+     * @example
+     * ```ts
+     * import { Slice } from "@neotales/slices";
+     *
+     * console.log(new Slice([1, 5, 10, 15]).find((n) => n > 7)); // 10
      * ```
      */
     find(predicate) {
-        const set = __classPrivateFieldGet(this, _Slice_set, "f");
-        const offset = __classPrivateFieldGet(this, _Slice_offset, "f");
-        const length = __classPrivateFieldGet(this, _Slice_length, "f");
-        for (let i = 0; i < length; i++) {
-            if (predicate(set[offset + i], i, set)) {
-                return set[offset + i];
-            }
+        for (let i = 0; i < this.length; i++) {
+            const value = __classPrivateFieldGet(this, _SliceImpl_target, "f")[__classPrivateFieldGet(this, _SliceImpl_start, "f") + i];
+            if (predicate(value, i, __classPrivateFieldGet(this, _SliceImpl_target, "f")))
+                return value;
         }
         return undefined;
     }
     /**
-     * Finds the index of the first element in the slice that satisfies the provided predicate function.
+     * Return the index of the first element matching `predicate`, or `-1`.
      *
-     * @param predicate - The function to test each element.
-     *   - `value`: The current element being tested.
-     *   - `index`: The index of the current element.
-     *   - `set`: The underlying array.
-     * @returns The zero-based index of the first element that passes the test,
-     *   or `-1` if no element passes.
+     * @param predicate Test invoked with `(value, index, target)`.
+     * @returns First matching view index, or `-1`.
      *
      * @example
-     * ```typescript
-     * import { Slice } from '@neotales/slices';
+     * ```ts
+     * import { Slice } from "@neotales/slices";
      *
-     * const slice = new Slice([1, 5, 10, 15], 0);
-     * const index = slice.findIndex((x) => x > 7);
-     * console.log(index); // 2
-     *
-     * const notFound = slice.findIndex((x) => x > 100);
-     * console.log(notFound); // -1
+     * console.log(new Slice([1, 5, 10, 15]).findIndex((n) => n > 7)); // 2
      * ```
      */
     findIndex(predicate) {
-        const set = __classPrivateFieldGet(this, _Slice_set, "f");
-        const offset = __classPrivateFieldGet(this, _Slice_offset, "f");
-        const length = __classPrivateFieldGet(this, _Slice_length, "f");
-        for (let i = 0; i < length; i++) {
-            if (predicate(set[offset + i], i, set)) {
+        for (let i = 0; i < this.length; i++) {
+            if (predicate(__classPrivateFieldGet(this, _SliceImpl_target, "f")[__classPrivateFieldGet(this, _SliceImpl_start, "f") + i], i, __classPrivateFieldGet(this, _SliceImpl_target, "f")))
                 return i;
-            }
         }
         return -1;
     }
     /**
-     * Determines whether the slice includes a specified value.
+     * Reverse the elements of this view in place.
      *
-     * @param value - The value to search for.
-     * @returns `true` if the slice contains the specified value; otherwise, `false`.
-     *
-     * @example
-     * ```typescript
-     * import { Slice } from '@neotales/slices';
-     *
-     * const slice = new Slice([1, 2, 3, 4], 1); // [2, 3, 4]
-     * console.log(slice.includes(2)); // true
-     * console.log(slice.includes(1)); // false (1 is not in the slice)
-     * ```
-     */
-    includes(value) {
-        if (value !== value) { // NaN (SameValueZero)
-            for (let i = 0; i < __classPrivateFieldGet(this, _Slice_length, "f"); i++)
-                if (__classPrivateFieldGet(this, _Slice_set, "f")[__classPrivateFieldGet(this, _Slice_offset, "f") + i] !== __classPrivateFieldGet(this, _Slice_set, "f")[__classPrivateFieldGet(this, _Slice_offset, "f") + i])
-                    return true;
-            return false;
-        }
-        return this.indexOf(value) !== -1;
-    }
-    /**
-     * Reverses the order of the elements in the slice in-place.
-     * This modifies the underlying array.
-     *
-     * @returns The current `Slice` instance for chaining.
+     * @returns `this` for chaining.
      *
      * @example
-     * ```typescript
-     * import { Slice } from '@neotales/slices';
+     * ```ts
+     * import { Slice } from "@neotales/slices";
      *
      * const arr = [1, 2, 3, 4, 5];
-     * const slice = new Slice(arr, 1, 3); // [2, 3, 4]
-     * slice.reverse();
+     * new Slice(arr, 1, 4).reverse();
      * console.log(arr); // [1, 4, 3, 2, 5]
      * ```
      */
     reverse() {
-        const set = __classPrivateFieldGet(this, _Slice_set, "f");
-        const offset = __classPrivateFieldGet(this, _Slice_offset, "f");
-        const length = __classPrivateFieldGet(this, _Slice_length, "f");
-        const mid = Math.floor(length / 2);
+        const items = __classPrivateFieldGet(this, _SliceImpl_target, "f");
+        const mid = Math.floor(this.length / 2);
         for (let i = 0; i < mid; i++) {
-            const temp = set[offset + i];
-            set[offset + i] = set[offset + length - 1 - i];
-            set[offset + length - 1 - i] = temp;
+            const a = __classPrivateFieldGet(this, _SliceImpl_start, "f") + i;
+            const b = __classPrivateFieldGet(this, _SliceImpl_end, "f") - 1 - i;
+            const temp = items[a];
+            items[a] = items[b];
+            items[b] = temp;
         }
         return this;
     }
     /**
-     * Returns an iterator that allows you to iterate over the elements of the slice.
+     * Iterate current elements in view order.
      *
-     * @returns An iterator for the elements in the slice.
+     * @returns Iterator over elements in view order.
      *
      * @example
-     * ```typescript
-     * import { Slice } from '@neotales/slices';
+     * ```ts
+     * import { slice } from "@neotales/slices";
      *
-     * const slice = new Slice([1, 2, 3, 4], 1, 2);
-     * for (const value of slice) {
-     *   console.log(value);
-     * }
-     * // Output:
-     * // 2
-     * // 3
-     *
-     * // Or spread into an array
-     * console.log([...slice]); // [2, 3]
+     * console.log([...slice([10, 20, 30, 40], 1, 3)]); // [20, 30]
      * ```
      */
-    [(_Slice_set = new WeakMap(), _Slice_offset = new WeakMap(), _Slice_length = new WeakMap(), Symbol.iterator)]() {
+    [(_SliceImpl_target = new WeakMap(), _SliceImpl_start = new WeakMap(), _SliceImpl_end = new WeakMap(), Symbol.iterator)]() {
         let index = 0;
-        const set = __classPrivateFieldGet(this, _Slice_set, "f");
-        const offset = __classPrivateFieldGet(this, _Slice_offset, "f");
-        const length = __classPrivateFieldGet(this, _Slice_length, "f");
+        const target = __classPrivateFieldGet(this, _SliceImpl_target, "f");
+        const start = __classPrivateFieldGet(this, _SliceImpl_start, "f");
+        const length = this.length;
         return {
+            [Symbol.iterator]() {
+                return this;
+            },
             next() {
-                if (index < length) {
-                    return { done: false, value: set[offset + index++] };
-                }
+                if (index < length)
+                    return { done: false, value: target[start + index++] };
                 return { done: true, value: undefined };
             },
         };
     }
 }
 /**
- * A read-only slice of an array. The slice is a view of the array
- * and the array is not copied. Unlike `Slice`, this class does not
- * provide methods to modify the underlying array.
+ * Read-only live view over a fixed `[start, end)` range of an `Array` or a
+ * genuine typed array.
  *
- * @typeParam T - The type of elements in the slice.
+ * Reads observe writes made through the target or another view.
+ *
+ * @typeParam T Slice target type.
  *
  * @example
- * ```typescript
- * import { ReadOnlySlice } from '@neotales/slices';
+ * ```ts
+ * import { ReadOnlySlice } from "@neotales/slices";
  *
- * const arr = [1, 2, 3, 4, 5];
- * const slice = new ReadOnlySlice(arr, 1, 3);
- * console.log(slice.at(0)); // 2
- * console.log(slice.length); // 3
+ * const ro = new ReadOnlySlice([10, 20, 30], 0, 2);
+ * console.log(ro.length, ro.at(1)); // 2 20
  * ```
  */
-export class ReadOnlySlice {
+/** @internal Pure-JS read-only slice implementation. */
+export class ReadOnlySliceImpl {
     /**
-     * Creates a new instance of the ReadOnlySlice class.
+     * Construct a read-only live view over `target[start, end)`.
      *
-     * @param set - The array to create a read-only slice from.
-     * @param offset - The starting index of the slice. Defaults to `0`.
-     * @param length - The length of the slice. Defaults to `set.length - offset`.
-     * @throws {RangeError} If offset is negative or greater than or equal to the array length.
-     * @throws {RangeError} If length is negative or extends beyond the array bounds.
+     * @param target Live `Array` or genuine typed array.
+     * @param start Inclusive start index (integer `>= 0`, default `0`).
+     * @param end Exclusive end index (integer `<= target.length`, default `target.length`).
+     * @throws {TypeError} when `target` is invalid or a bound is not a number.
+     * @throws {RangeError} when bounds are non-integer, negative, reversed, or out of range.
      *
      * @example
-     * ```typescript
-     * import { ReadOnlySlice } from '@neotales/slices';
+     * ```ts
+     * import { ReadOnlySlice } from "@neotales/slices";
      *
-     * const arr = [1, 2, 3, 4, 5];
-     * const slice = new ReadOnlySlice(arr, 1, 3); // View of [2, 3, 4]
-     * console.log([...slice]); // [2, 3, 4]
+     * console.log([...new ReadOnlySlice([10, 20, 30], 0, 2)]); // [10, 20]
      * ```
      */
-    constructor(set, offset = 0, length) {
-        _ReadOnlySlice_set.set(this, void 0);
-        _ReadOnlySlice_offset.set(this, void 0);
-        _ReadOnlySlice_length.set(this, void 0);
-        __classPrivateFieldSet(this, _ReadOnlySlice_set, set, "f");
-        if (offset < 0 || offset >= set.length) {
-            if (!(set.length === 0 && offset === 0)) {
-                throw new RangeError("Argument 'offset' must be greater than or equal to 0.");
-            }
-        }
-        length = length ?? set.length - offset;
-        if (length < 0 || offset + length > set.length) {
-            throw new RangeError("Argument 'length' must be greater than or equal to 0.");
-        }
-        __classPrivateFieldSet(this, _ReadOnlySlice_offset, offset, "f");
-        __classPrivateFieldSet(this, _ReadOnlySlice_length, length, "f");
+    constructor(target, start = 0, end) {
+        _ReadOnlySliceImpl_target.set(this, void 0);
+        _ReadOnlySliceImpl_start.set(this, void 0);
+        _ReadOnlySliceImpl_end.set(this, void 0);
+        assertTarget(target);
+        const [from, to] = normalizeRange(target.length, start, end ?? target.length);
+        __classPrivateFieldSet(this, _ReadOnlySliceImpl_target, target, "f");
+        __classPrivateFieldSet(this, _ReadOnlySliceImpl_start, from, "f");
+        __classPrivateFieldSet(this, _ReadOnlySliceImpl_end, to, "f");
     }
-    /**
-     * Gets the length of the slice (number of elements).
-     *
-     * @example
-     * ```typescript
-     * import { ReadOnlySlice } from '@neotales/slices';
-     *
-     * const slice = new ReadOnlySlice([1, 2, 3, 4], 1, 2);
-     * console.log(slice.length); // 2
-     * ```
-     */
+    /** Fixed number of elements in the view. */
     get length() {
-        return __classPrivateFieldGet(this, _ReadOnlySlice_length, "f");
+        return __classPrivateFieldGet(this, _ReadOnlySliceImpl_end, "f") - __classPrivateFieldGet(this, _ReadOnlySliceImpl_start, "f");
     }
-    /**
-     * Gets a value indicating whether the slice is empty.
-     *
-     * @example
-     * ```typescript
-     * import { ReadOnlySlice } from '@neotales/slices';
-     *
-     * const slice = new ReadOnlySlice([1, 2, 3], 0, 0);
-     * console.log(slice.isEmpty); // true
-     * ```
-     */
+    /** Whether `length === 0`. */
     get isEmpty() {
-        return __classPrivateFieldGet(this, _ReadOnlySlice_length, "f") === 0;
+        return this.length === 0;
     }
     /**
-     * Returns an iterator that allows you to iterate over the elements of the slice.
+     * Read the element at view index `index`.
      *
-     * @returns An iterator for the elements in the slice.
-     *
-     * @example
-     * ```typescript
-     * import { ReadOnlySlice } from '@neotales/slices';
-     *
-     * const slice = new ReadOnlySlice([1, 2, 3, 4], 1, 2);
-     * for (const value of slice) {
-     *   console.log(value);
-     * }
-     * // Output:
-     * // 2
-     * // 3
-     * ```
-     */
-    [(_ReadOnlySlice_set = new WeakMap(), _ReadOnlySlice_offset = new WeakMap(), _ReadOnlySlice_length = new WeakMap(), Symbol.iterator)]() {
-        let index = 0;
-        const set = __classPrivateFieldGet(this, _ReadOnlySlice_set, "f");
-        const offset = __classPrivateFieldGet(this, _ReadOnlySlice_offset, "f");
-        const length = __classPrivateFieldGet(this, _ReadOnlySlice_length, "f");
-        return {
-            next() {
-                if (index < length) {
-                    return { done: false, value: set[offset + index++] };
-                }
-                return { done: true, value: undefined };
-            },
-        };
-    }
-    /**
-     * Gets the element at the specified index.
-     *
-     * @param index - The zero-based index of the element to get.
-     * @returns The element at the specified index.
-     * @throws {RangeError} If the index is less than 0 or greater than or equal to the length of the slice.
+     * @param index Zero-based view element index in `0..length`.
+     * @returns Element at `index`.
+     * @throws {TypeError} when `index` is not a number.
+     * @throws {RangeError} when `index` is not an integer in `0..length`.
      *
      * @example
-     * ```typescript
-     * import { ReadOnlySlice } from '@neotales/slices';
+     * ```ts
+     * import { readonlySlice } from "@neotales/slices";
      *
-     * const slice = new ReadOnlySlice([10, 20, 30, 40], 1, 2);
-     * console.log(slice.at(0)); // 20
-     * console.log(slice.at(1)); // 30
+     * console.log(readonlySlice([5, 6, 7], 1).at(0)); // 6
      * ```
      */
     at(index) {
-        if (index < 0 || index >= __classPrivateFieldGet(this, _ReadOnlySlice_length, "f")) {
-            throw new RangeError("Argument 'index' must be greater than or equal to 0.");
-        }
-        return __classPrivateFieldGet(this, _ReadOnlySlice_set, "f")[__classPrivateFieldGet(this, _ReadOnlySlice_offset, "f") + index];
+        const i = assertIndex(index, this.length);
+        return __classPrivateFieldGet(this, _ReadOnlySliceImpl_target, "f")[__classPrivateFieldGet(this, _ReadOnlySliceImpl_start, "f") + i];
     }
     /**
-     * Gets the index of the first occurrence of a specified value in the slice.
+     * Return a nested read-only view over `[start, end)` relative to this view.
      *
-     * @param value - The value to search for.
-     * @returns The zero-based index of the first occurrence of the value,
-     *   or `-1` if the value is not found.
+     * @param start Inclusive start index relative to this view (default `0`).
+     * @param end Exclusive end index relative to this view (default `this.length`).
+     * @returns Nested `ReadOnlySlice<T>`.
+     * @throws {TypeError} when a bound is not a number.
+     * @throws {RangeError} when bounds are invalid or out of range.
      *
      * @example
-     * ```typescript
-     * import { ReadOnlySlice } from '@neotales/slices';
+     * ```ts
+     * import { readonlySlice } from "@neotales/slices";
      *
-     * const slice = new ReadOnlySlice([10, 20, 30, 20], 0);
-     * console.log(slice.indexOf(20)); // 1
-     * console.log(slice.indexOf(40)); // -1
+     * console.log(readonlySlice([1, 2, 3, 4]).slice(1, 3).copy()); // [2, 3]
+     * ```
+     */
+    slice(start = 0, end) {
+        const [from, to] = normalizeRange(this.length, start, end ?? this.length);
+        return new ReadOnlySliceImpl(__classPrivateFieldGet(this, _ReadOnlySliceImpl_target, "f"), __classPrivateFieldGet(this, _ReadOnlySliceImpl_start, "f") + from, __classPrivateFieldGet(this, _ReadOnlySliceImpl_start, "f") + to);
+    }
+    /**
+     * Copy the current view range into a new `Array` or typed array of the same kind.
+     *
+     * @returns Fresh snapshot of this view's elements.
+     *
+     * @example
+     * ```ts
+     * import { readonlySlice } from "@neotales/slices";
+     *
+     * console.log(readonlySlice([10, 20, 30], 0, 2).copy()); // [10, 20]
+     * ```
+     */
+    copy() {
+        const view = __classPrivateFieldGet(this, _ReadOnlySliceImpl_target, "f");
+        return view.slice(__classPrivateFieldGet(this, _ReadOnlySliceImpl_start, "f"), __classPrivateFieldGet(this, _ReadOnlySliceImpl_end, "f"));
+    }
+    /**
+     * Return the first view index strictly equal (`===`) to `value`, or `-1`.
+     *
+     * @param value Element value to search for.
+     * @returns First matching index in `0..length`, or `-1`.
+     *
+     * @example
+     * ```ts
+     * import { readonlySlice } from "@neotales/slices";
+     *
+     * console.log(readonlySlice([10, 20, 30]).indexOf(20)); // 1
      * ```
      */
     indexOf(value) {
-        const set = __classPrivateFieldGet(this, _ReadOnlySlice_set, "f");
-        const offset = __classPrivateFieldGet(this, _ReadOnlySlice_offset, "f");
-        const length = __classPrivateFieldGet(this, _ReadOnlySlice_length, "f");
-        for (let i = 0; i < length; i++) {
-            if (set[offset + i] === value) {
+        for (let i = 0; i < this.length; i++) {
+            if (__classPrivateFieldGet(this, _ReadOnlySliceImpl_target, "f")[__classPrivateFieldGet(this, _ReadOnlySliceImpl_start, "f") + i] === value)
                 return i;
-            }
         }
         return -1;
     }
     /**
-     * Creates a new read-only slice that contains a subset of the elements of the current slice.
-     * The new slice is still a view of the same underlying array.
+     * Return `true` if any view element matches `value` under SameValueZero.
      *
-     * @param start - The zero-based start index of the new slice.
-     * @param end - The length of the new slice. If not provided, extends to the end of the current slice.
-     * @returns A new `ReadOnlySlice` that contains a subset of the elements.
-     * @throws {RangeError} If the start index is less than 0 or greater than or equal to the length.
+     * @param value Element value to search for (`NaN` matches `NaN`).
+     * @returns `true` if present in this view.
      *
      * @example
-     * ```typescript
-     * import { ReadOnlySlice } from '@neotales/slices';
+     * ```ts
+     * import { readonlySlice } from "@neotales/slices";
      *
-     * const slice = new ReadOnlySlice([1, 2, 3, 4, 5], 0);
-     * const sub = slice.slice(1, 3);
-     * console.log([...sub]); // [2, 3, 4]
-     *
-     * const rest = slice.slice(2);
-     * console.log([...rest]); // [3, 4, 5]
-     * ```
-     */
-    slice(start, end) {
-        if (start < 0 || start >= __classPrivateFieldGet(this, _ReadOnlySlice_length, "f")) {
-            throw new RangeError("Argument 'start' must be greater than or equal to 0.");
-        }
-        const offset = start + __classPrivateFieldGet(this, _ReadOnlySlice_offset, "f");
-        if (end === undefined) {
-            end = __classPrivateFieldGet(this, _ReadOnlySlice_length, "f") - start;
-        }
-        return new ReadOnlySlice(__classPrivateFieldGet(this, _ReadOnlySlice_set, "f"), offset, end);
-    }
-    /**
-     * Determines whether the slice includes a specified value.
-     *
-     * @param value - The value to search for.
-     * @returns `true` if the slice contains the specified value; otherwise, `false`.
-     *
-     * @example
-     * ```typescript
-     * import { ReadOnlySlice } from '@neotales/slices';
-     *
-     * const slice = new ReadOnlySlice([1, 2, 3, 4], 1); // [2, 3, 4]
-     * console.log(slice.includes(2)); // true
-     * console.log(slice.includes(1)); // false
+     * console.log(readonlySlice(["x", "y", "z"]).includes("y")); // true
      * ```
      */
     includes(value) {
-        if (value !== value) {
-            for (let i = 0; i < __classPrivateFieldGet(this, _ReadOnlySlice_length, "f"); i++)
-                if (__classPrivateFieldGet(this, _ReadOnlySlice_set, "f")[__classPrivateFieldGet(this, _ReadOnlySlice_offset, "f") + i] !== __classPrivateFieldGet(this, _ReadOnlySlice_set, "f")[__classPrivateFieldGet(this, _ReadOnlySlice_offset, "f") + i])
-                    return true;
-            return false;
+        for (let i = 0; i < this.length; i++) {
+            const current = __classPrivateFieldGet(this, _ReadOnlySliceImpl_target, "f")[__classPrivateFieldGet(this, _ReadOnlySliceImpl_start, "f") + i];
+            if (current === value || (current !== current && value !== value))
+                return true;
         }
-        return this.indexOf(value) !== -1;
+        return false;
+    }
+    /**
+     * Iterate current elements in view order.
+     *
+     * @returns Iterator over elements in view order.
+     *
+     * @example
+     * ```ts
+     * import { readonlySlice } from "@neotales/slices";
+     *
+     * console.log([...readonlySlice([1, 2, 3], 1)]); // [2, 3]
+     * ```
+     */
+    [(_ReadOnlySliceImpl_target = new WeakMap(), _ReadOnlySliceImpl_start = new WeakMap(), _ReadOnlySliceImpl_end = new WeakMap(), Symbol.iterator)]() {
+        let index = 0;
+        const target = __classPrivateFieldGet(this, _ReadOnlySliceImpl_target, "f");
+        const start = __classPrivateFieldGet(this, _ReadOnlySliceImpl_start, "f");
+        const length = this.length;
+        return {
+            [Symbol.iterator]() {
+                return this;
+            },
+            next() {
+                if (index < length)
+                    return { done: false, value: target[start + index++] };
+                return { done: true, value: undefined };
+            },
+        };
     }
 }
-export function slice(array, offset = 0, length) {
-    return new Slice(array, offset, length);
+function augmentNativeSlice(proto) {
+    const p = proto;
+    if (typeof p.map !== "function") {
+        p.map = function (callbackfn) {
+            const result = [];
+            for (let i = 0; i < this.length; i++)
+                result.push(callbackfn(this.at(i), i, []));
+            return new SliceImpl(result);
+        };
+    }
+    if (typeof p.update !== "function") {
+        p.update = function (index, values) {
+            if (typeof index !== "number")
+                throw new TypeError("Argument 'index' must be a number.");
+            if (!Number.isInteger(index) || index < 0 || (this.length > 0 && index >= this.length)) {
+                throw new RangeError(`Argument 'index' must be an integer in 0..${this.length}.`);
+            }
+            if (index + values.length > this.length) {
+                throw new RangeError("Argument 'values' extends beyond the slice.");
+            }
+            for (let i = 0; i < values.length; i++)
+                this.set(index + i, values[i]);
+            return this;
+        };
+    }
+    if (typeof p.find !== "function") {
+        p.find = function (predicate) {
+            for (let i = 0; i < this.length; i++) {
+                const value = this.at(i);
+                if (predicate(value, i, []))
+                    return value;
+            }
+            return undefined;
+        };
+    }
+    if (typeof p.findIndex !== "function") {
+        p.findIndex = function (predicate) {
+            for (let i = 0; i < this.length; i++) {
+                if (predicate(this.at(i), i, []))
+                    return i;
+            }
+            return -1;
+        };
+    }
+    if (typeof p.reverse !== "function") {
+        p.reverse = function () {
+            const mid = Math.floor(this.length / 2);
+            for (let i = 0; i < mid; i++) {
+                const a = this.at(i);
+                const b = this.at(this.length - 1 - i);
+                this.set(i, b);
+                this.set(this.length - 1 - i, a);
+            }
+            return this;
+        };
+    }
 }
-export function readOnlySlice(array, offset = 0, length) {
-    return new ReadOnlySlice(array, offset, length);
+/**
+ * Mutable live `[start, end)` view over an array or typed array, backed by
+ * `vael:slices` when the runtime exposes it.
+ *
+ * @example
+ * ```ts
+ * import { Slice } from "@neotales/slices";
+ *
+ * const view = new Slice([10, 20, 30, 40], 1, 3);
+ * console.log([...view]); // [20, 30]
+ * ```
+ */
+export const Slice = vaelSlices?.Slice ?? SliceImpl;
+if (Slice !== SliceImpl)
+    augmentNativeSlice(Slice.prototype);
+/**
+ * Read-only live `[start, end)` view over an array or typed array, backed by
+ * `vael:slices` when the runtime exposes it.
+ *
+ * @example
+ * ```ts
+ * import { ReadOnlySlice } from "@neotales/slices";
+ *
+ * console.log([...new ReadOnlySlice([1, 2, 3], 0, 2)]); // [1, 2]
+ * ```
+ */
+export const ReadOnlySlice = vaelSlices?.ReadOnlySlice ?? ReadOnlySliceImpl;
+/**
+ * Create a mutable live `Slice` over `target[start, end)`.
+ *
+ * @typeParam T Slice target type.
+ * @param target Live `Array` or genuine typed array.
+ * @param start Inclusive start index (default `0`).
+ * @param end Exclusive end index (default `target.length`).
+ * @returns Mutable `Slice<T>` view.
+ * @throws {TypeError} when `target` is invalid or a bound is not a number.
+ * @throws {RangeError} when bounds are invalid or out of range.
+ *
+ * @example
+ * ```ts
+ * import { slice } from "@neotales/slices";
+ *
+ * const head = slice(new Uint8Array([1, 2, 3, 4]), 0, 2);
+ * head.set(1, 20);
+ * console.log(head.copy()); // Uint8Array(2) [ 1, 20 ]
+ * ```
+ */
+export function slice(target, start = 0, end) {
+    return new Slice(target, start, end);
+}
+/**
+ * Create a read-only live `ReadOnlySlice` over `target[start, end)`.
+ *
+ * @typeParam T Slice target type.
+ * @param target Live `Array` or genuine typed array.
+ * @param start Inclusive start index (default `0`).
+ * @param end Exclusive end index (default `target.length`).
+ * @returns Read-only `ReadOnlySlice<T>` view.
+ * @throws {TypeError} when `target` is invalid or a bound is not a number.
+ * @throws {RangeError} when bounds are invalid or out of range.
+ *
+ * @example
+ * ```ts
+ * import { readonlySlice } from "@neotales/slices";
+ *
+ * console.log(readonlySlice([10, 20, 30, 40], 1, 3).at(0)); // 20
+ * ```
+ */
+export function readonlySlice(target, start = 0, end) {
+    return new ReadOnlySlice(target, start, end);
 }

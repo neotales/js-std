@@ -1,65 +1,35 @@
 /**
- * The `stringify-document` module provides functionality to convert a `DotEnvDocument`
- * back into a dotenv-formatted string, preserving comments and formatting.
+ * Serialize a `DotenvDocument` back into dotenv text, preserving comments,
+ * quoting styles, and `export` prefixes.
  *
  * @module
  */
 import "./_dnt.polyfills.js";
-import { StringBuilder } from "@neotales/strings";
-import { EOL } from "./globals.js";
-import { quoteValue } from "./quote_value.js";
+function isDocument(value) {
+    return typeof value === "object" && value !== null &&
+        typeof value.at === "function" &&
+        typeof value.toString === "function" &&
+        typeof value.keys === "function";
+}
 /**
- * Converts a DotEnvDocument into a dotenv-formatted string.
+ * Converts a `DotenvDocument` into a dotenv-formatted string.
  *
- * This function preserves all tokens including comments, newlines, and key-value pairs,
- * allowing for round-trip parsing and stringifying of dotenv files.
+ * @param document Document to serialize.
+ * @param options Optional settings (accepted for compatibility).
+ * @returns Dotenv-formatted string.
+ * @throws {TypeError} when `document` is not a `DotenvDocument`.
  *
- * @param document - The DotEnvDocument to convert.
- * @param options - Optional settings to customize the stringification.
- * @returns A dotenv-formatted string representation of the document.
- *
- * @example Stringify a document with comments
+ * @example
  * ```ts
- * import { DotEnvDocument, stringifyDocument } from "@neotales/dotenv";
+ * import { DotenvDocument, stringifyDocument } from "@neotales/dotenv";
  *
- * const doc = new DotEnvDocument();
- * doc.comment("API Configuration");
- * doc.newline();
- * doc.item("API_KEY", "secret123");
- *
+ * const doc = new DotenvDocument().addComment("API").addBlank().addVariable("KEY", "value");
  * console.log(stringifyDocument(doc));
- * // #API Configuration
- * //
- * // API_KEY='secret123'
  * ```
  */
 export function stringifyDocument(document, options) {
-    const sb = new StringBuilder();
-    let i = 0;
-    const o = options ?? {};
-    const nl = o.onlyLineFeed ? "\n" : EOL;
-    for (const token of document) {
-        switch (token.kind) {
-            case "comment":
-                if (i > 0) {
-                    sb.append(nl);
-                }
-                sb.append("#").append(token.value);
-                break;
-            case "newline":
-                sb.append(nl);
-                break;
-            case "item":
-                {
-                    if (i > 0) {
-                        sb.append(nl);
-                    }
-                    sb.append(token.key).append("=");
-                    sb.append(quoteValue(token.value));
-                }
-                break;
-        }
-        i++;
-    }
-    return sb.toString();
+    void options;
+    if (!isDocument(document))
+        throw new TypeError("Argument 'document' must be a DotenvDocument.");
+    return document.toString();
 }

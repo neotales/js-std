@@ -25,7 +25,7 @@ test("strings::trimEnd removes trailing whitespace when no suffix provided", () 
 });
 
 test("strings::trimEnd with char removes trailing character", () => {
-  equal(trimEnd("hello.", [46]), "hello");
+  equal(trimEnd("hello.", "."), "hello");
 });
 
 test("strings::trimStartChar removes leading character", () => {
@@ -41,7 +41,7 @@ test("strings::trimStart removes leading whitespace when no prefix provided", ()
 });
 
 test("strings::trimStart with char removes leading character", () => {
-  equal("hello", trimStart(".hello", [46]));
+  equal("hello", trimStart(".hello", "."));
 });
 
 test("strings::trimChar removes leading and trailing character", () => {
@@ -57,9 +57,9 @@ test("strings::trim removes whitespace when no chars provided", () => {
 });
 
 test("strings::trim with char removes leading and trailing character", () => {
-  equal("hello", trim(".hello.", [46]));
+  equal("hello", trim(".hello.", "."));
 });
 
 test("strings::trim with multiple chars removes leading and trailing characters", () => {
-  equal("hello", trim("123hello123", [49, 50, 51]));
+  equal("hello", trim("123hello123", "123"));
 });

@@ -3,6 +3,7 @@
 
 import { common as _common } from "./_common/common.ts";
 import { SEPARATOR } from "./constants.ts";
+import { vaelPath } from "./_vael.ts";
 
 /**
  * Determines the common path from a set of paths for the given OS.
@@ -31,5 +32,8 @@ import { SEPARATOR } from "./constants.ts";
  * ```
  */
 export function common(paths: string[]): string {
+  if (vaelPath !== undefined && Array.isArray(paths) && paths.every((path) => typeof path === "string")) {
+    return vaelPath.common(paths);
+  }
   return _common(paths, SEPARATOR);
 }

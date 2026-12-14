@@ -1,6 +1,7 @@
 // Copyright 2018-2025 the Deno authors. MIT license.
 // This module is browser compatible.
 import { isWindows } from "./_globals.js";
+import { vaelPath } from "./_vael.js";
 import { extname as posixExtname } from "./posix/extname.js";
 import { extname as windowsExtname } from "./windows/extname.js";
 /**
@@ -22,5 +23,7 @@ import { extname as windowsExtname } from "./windows/extname.js";
  * @returns The file extension. E.g. returns `.ts` for `file.ts`.
  */
 export function extname(path) {
+    if (typeof path === "string" && vaelPath !== undefined)
+        return vaelPath.extname(path);
     return isWindows ? windowsExtname(path) : posixExtname(path);
 }

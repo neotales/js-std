@@ -73,7 +73,7 @@ MY_HOME="${HOME:-/home}"`
 const doc = parseDocument(content);
 console.log(doc.length); // 5 items
 console.log(doc.at(0)); // prints the comment token { 'kind': 'your comment' }
-console.log(doc.at(1)); // { 'kind' : 'newline' }
+console.log(doc.at(1)); // { kind: 'blank', span: ... }
 
 
 const tokens = doc.toArray(); // gets all the tokens
@@ -104,6 +104,17 @@ if (g.Deno) {
     console.log(process.env["MY_HOME"]);
 }
 ```
+
+## VaelJS native acceleration (`./vael`)
+
+On VaelJS (`vjs` / `vjs-lite`) the root entrypoint binds the native
+`vael:dotenv` built-in once at module initialization and delegates `parse`,
+`expand`, `load`, and object `stringify` to Rust; `parseDocument` converts the
+native node list into `DotenvDocument`. Comments, blank lines, quoting styles,
+`export ` prefixes, inline comments, one-based spans, and recoverable invalid
+lines round-trip identically on every runtime. The `@neotales/dotenv/vael`
+subpath exposes the same public API with no static `vael:*` imports and clean
+JS fallback elsewhere (npm conditional export `"vael" -> "import" -> "default"`).
 
 ## License
 

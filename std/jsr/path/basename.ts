@@ -2,6 +2,7 @@
 // This module is browser compatible.
 
 import { isWindows } from "./_globals.ts";
+import { vaelPath } from "./_vael.ts";
 import { basename as posixBasename } from "./posix/basename.ts";
 import { basename as windowsBasename } from "./windows/basename.ts";
 
@@ -29,5 +30,11 @@ import { basename as windowsBasename } from "./windows/basename.ts";
  * @returns The basename of the path.
  */
 export function basename(path: string | URL, suffix = ""): string {
+  // `vael:path` returns "" for separator-only roots; keep the std/path
+  // coreutils behavior ("/", "///" -> "/") by falling back for those inputs.
+  const separatorOnly = /^[\\/]+$/.test(path as string) || /^[A-Za-z]:[\\/]*$/.test(path as string);
+  if (typeof path === "string" && vaelPath !== undefined && !separatorOnly) {
+    return vaelPath.basename(path, suffix);
+  }
   return isWindows ? windowsBasename(path, suffix) : posixBasename(path, suffix);
 }

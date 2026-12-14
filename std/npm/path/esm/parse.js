@@ -1,6 +1,7 @@
 // Copyright 2018-2025 the Deno authors. MIT license.
 // This module is browser compatible.
 import { isWindows } from "./_globals.js";
+import { vaelPath } from "./_vael.js";
 import { parse as posixParse } from "./posix/parse.js";
 import { parse as windowsParse } from "./windows/parse.js";
 /**
@@ -35,5 +36,7 @@ import { parse as windowsParse } from "./windows/parse.js";
  * @returns An object with the parsed path components.
  */
 export function parse(path) {
+    if (vaelPath !== undefined)
+        return vaelPath.parse(path);
     return isWindows ? windowsParse(path) : posixParse(path);
 }

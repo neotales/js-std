@@ -4,6 +4,14 @@
  */
 import { equalFold as charEqualFold } from "@neotales/chars/equal-fold";
 import { toCharSliceLike } from "./utils.js";
+/**
+ * Find the first case-insensitive code-point occurrence of `test` in `value`.
+ *
+ * @param value Buffer to search.
+ * @param test Substring or character buffer to locate.
+ * @param index Optional code-point start offset.
+ * @returns Code-point index of the first match, or `-1`.
+ */
 export function indexOfFold(value, test, index = 0) {
     const s = toCharSliceLike(value);
     const t = toCharSliceLike(test);
@@ -27,6 +35,14 @@ export function indexOfFold(value, test, index = 0) {
     }
     return -1;
 }
+/**
+ * Find the first code-point occurrence of `test` in `value`.
+ *
+ * @param value Buffer to search.
+ * @param test Substring or character buffer to locate.
+ * @param index Optional code-point start offset.
+ * @returns Code-point index of the first match, or `-1`.
+ */
 export function indexOf(value, test, index = 0) {
     const s = toCharSliceLike(value);
     const t = toCharSliceLike(test);

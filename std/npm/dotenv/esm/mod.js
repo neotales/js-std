@@ -93,10 +93,10 @@
  * @module
  */
 import "./_dnt.polyfills.js";
-export * from "./document.js";
-export * from "./parse.js";
-export * from "./stringify.js";
-export * from "./expand.js";
-export * from "./parse_document.js";
-export * from "./stringify_document.js";
-export * from "./load.js";
+export { DotenvDocument, DotEnvDocument, } from "./document.js";
+export { parse } from "./parse.js";
+export { stringify } from "./stringify.js";
+export { expand } from "./expand.js";
+export { parseDocument } from "./parse_document.js";
+export { stringifyDocument } from "./stringify_document.js";
+export { load } from "./load.js";

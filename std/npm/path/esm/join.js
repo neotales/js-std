@@ -1,6 +1,7 @@
 // Copyright 2018-2025 the Deno authors. MIT license.
 // This module is browser compatible.
 import { isWindows } from "./_globals.js";
+import { vaelPath } from "./_vael.js";
 import { join as posixJoin } from "./posix/join.js";
 import { join as windowsJoin } from "./windows/join.js";
 /**
@@ -22,5 +23,7 @@ import { join as windowsJoin } from "./windows/join.js";
  * @returns The joined and normalized path.
  */
 export function join(path, ...paths) {
+    if (typeof path === "string" && vaelPath !== undefined)
+        return vaelPath.join(path, ...paths);
     return isWindows ? windowsJoin(path, ...paths) : posixJoin(path, ...paths);
 }

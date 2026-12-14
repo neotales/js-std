@@ -83,10 +83,10 @@ test("slices::ReadOnlyCharSlice.slice throws on invalid start", () => {
   throws(() => s.slice(6));
 });
 
-test("slices::ReadOnlyCharSlice.slice returns empty for length 0", () => {
+test("slices::ReadOnlyCharSlice.slice rejects reversed bounds", () => {
   const s = ReadonlyCharSlice.fromString("hello");
-  const sub = s.slice(2, 0);
-  ok(sub.isEmpty);
+  throws(() => s.slice(2, 0), RangeError);
+  ok(s.slice(2, 2).isEmpty);
 });
 
 test("slices::ReadOnlyCharSlice.toLower converts to lowercase", () => {

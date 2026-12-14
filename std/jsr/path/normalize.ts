@@ -2,6 +2,7 @@
 // This module is browser compatible.
 
 import { isWindows } from "./_globals.ts";
+import { vaelPath } from "./_vael.ts";
 import { normalize as posixNormalize } from "./posix/normalize.ts";
 import { normalize as windowsNormalize } from "./windows/normalize.ts";
 /**
@@ -27,5 +28,6 @@ import { normalize as windowsNormalize } from "./windows/normalize.ts";
  * @returns The normalized path.
  */
 export function normalize(path: string | URL): string {
+  if (typeof path === "string" && vaelPath !== undefined) return vaelPath.normalize(path);
   return isWindows ? windowsNormalize(path) : posixNormalize(path);
 }

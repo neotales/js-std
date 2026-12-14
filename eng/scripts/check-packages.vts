@@ -57,7 +57,7 @@ function exists(path: string): boolean {
 // shipped sources must stay capability-probed. Comments are ignored so the
 // guard does not trip on prose; test files are excluded by the scanner.
 const STATIC_VAEL_SPECIFIER =
-  /(?:\bfrom\s*["']vael:|\bimport\s*\(\s*["']vael:|\bimport\s+["']vael:|\brequire\s*\(\s*["']vael:)/;
+  /(?:\bfrom\s*["'](?:vael|bun|tjs):|\bimport\s*\(\s*["'](?:vael|bun|tjs):|\bimport\s+["'](?:vael|bun|tjs):|\brequire\s*\(\s*["'](?:vael|bun|tjs):)/;
 
 export function hasStaticVaelImport(source: string): boolean {
   const code = source
@@ -93,6 +93,11 @@ interface Manifest {
 
 export const RUNTIME_SUBPATHS = ["vael", "bun", "deno", "node", "txiki"] as const;
 export const CONDITIONAL_EXPORT_ORDER = ["vael", "bun", "deno", "node", "import", "default"] as const;
+export const VAEL_ONLY_CONDITIONAL_EXPORT_ORDER = ["vael", "import", "default"] as const;
+export const CONDITIONAL_EXPORT_PROFILES = [
+  CONDITIONAL_EXPORT_ORDER,
+  VAEL_ONLY_CONDITIONAL_EXPORT_ORDER,
+] as const;
 
 function stripComments(source: string): string {
   return source
@@ -249,7 +254,10 @@ export function conditionalExportsViolations(
     return ['exports "." must be a conditional exports object'];
   }
   const conditions: string[] = Object.keys(exportsDot as Record<string, unknown>);
-  const expected: string[] = [...CONDITIONAL_EXPORT_ORDER];
+  const full: string[] = [...CONDITIONAL_EXPORT_ORDER];
+  const vaelOnly: string[] = [...VAEL_ONLY_CONDITIONAL_EXPORT_ORDER];
+  const hasBun = conditions.includes("bun");
+  const expected: string[] = hasBun ? full : vaelOnly;
   if (conditions.length !== expected.length || conditions.some((c, i) => c !== expected[i])) {
     violations.push(
       `exports "." condition order must be ${expected.join(", ")}, got ${conditions.join(", ")}`,
@@ -330,19 +338,33 @@ function collectPackageFiles(dir: string, base: string, out: Map<string, string>
 
 function checkRuntimeIsolation(name: string, manifest: Manifest, failures: string[]): void {
   const jsrExports: Record<string, string> = manifest.exports ?? {};
+  const hasVael: boolean = typeof jsrExports["./vael"] === "string";
+  if (!hasVael) return;
   const hasRuntimeCondition: boolean = RUNTIME_SUBPATHS
     .every((runtime) => typeof jsrExports[`./${runtime}`] === "string");
-  if (!hasRuntimeCondition) return;
   const pkgDir: string = join(root, "std/jsr", name);
   const files: Map<string, string> = new Map();
   collectPackageFiles(pkgDir, "", files);
   const entryFiles: string[] = Object.values(jsrExports)
     .map((v: string) => v.replace(/^\.\//, ""));
-  for (const runtime of RUNTIME_SUBPATHS) {
-    const entryFile: string | undefined = jsrExports[`./${runtime}`]?.replace(/^\.\//, "");
-    if (!entryFile) continue;
-    const forbidden: Set<string> = forbiddenFilesForRuntime(runtime, entryFiles);
-    for (const violation of findForbiddenImports(entryFile, files, forbidden, `@neotales/${name}`)) {
+  if (hasRuntimeCondition) {
+    for (const runtime of RUNTIME_SUBPATHS) {
+      const entryFile: string | undefined = jsrExports[`./${runtime}`]?.replace(/^\.\//, "");
+      if (!entryFile) continue;
+      const forbidden: Set<string> = forbiddenFilesForRuntime(runtime, entryFiles);
+      for (const violation of findForbiddenImports(entryFile, files, forbidden, `@neotales/${name}`)) {
+        failures.push(`${name}: ${violation}`);
+      }
+    }
+  } else {
+    // `./vael`-only package: the isolated vael entrypoint must never reach the
+    // universal `mod.ts` barrel or sibling runtime adapters.
+    const vaelEntry: string = jsrExports["./vael"]!.replace(/^\.\//, "");
+    const forbidden: Set<string> = new Set<string>(["mod.ts", "bun.ts", "deno.ts", "node.ts", "txiki.ts"]);
+    for (const adapter of RUNTIME_ADAPTERS) {
+      if (adapter !== "_vael.ts") forbidden.add(adapter);
+    }
+    for (const violation of findForbiddenImports(vaelEntry, files, forbidden, `@neotales/${name}`)) {
       failures.push(`${name}: ${violation}`);
     }
   }
@@ -362,7 +384,6 @@ function checkRuntimeIsolation(name: string, manifest: Manifest, failures: strin
     }
   }
 }
-
 
 function mainIfRun(): void {
   if (!(import.meta as { main?: boolean }).main) return;

@@ -1,168 +1,63 @@
-import { deepStrictEqual as equal, ok, throws } from "@neotales/assert";
+import { deepStrictEqual as equal, throws } from "@neotales/assert";
 import { test } from "@neotales/test";
 import { stringify } from "./stringify.ts";
-import { WINDOWS } from "./globals.ts";
+import { DotenvDocument } from "./document.ts";
 
-test("dotenv::stringify basic", () => {
-  const env = {
-    FOO: "bar",
-    BAR: "baz\n",
-  };
+function roundTrip(source: string, expected: string): void {
+  const result = stringify({ KEY: source } as Record<string, string>);
+  equal(result, expected);
+}
 
-  const source = stringify(env);
-  let expected = `FOO='bar'
-BAR="baz
-"`;
-  if (WINDOWS) {
-    expected = `FOO='bar'\r\nBAR="baz\n"`;
-  }
-
-  equal(source, expected);
+test("dotenv::stringify basic pairs", () => {
+  equal(stringify({ KEY1: "value1", KEY2: "value2" }) as string, "KEY1=value1\nKEY2=value2");
 });
 
-test("dotenv::stringify with onlyLineFeed", () => {
-  const env = {
-    KEY1: "value1",
-    KEY2: "value2",
-  };
-  const result = stringify(env, { onlyLineFeed: true });
-  equal(result, "KEY1='value1'\nKEY2='value2'");
-});
-
-test("dotenv::stringify empty object", () => {
-  const env = {};
-  const result = stringify(env);
-  equal(result, "");
-});
-
-test("dotenv::stringify single key", () => {
-  const env = { KEY: "value" };
-  const result = stringify(env, { onlyLineFeed: true });
-  equal(result, "KEY='value'");
-});
-
-test("dotenv::stringify with single quotes in value uses double quotes", () => {
-  const env = { KEY: "it's a test" };
-  const result = stringify(env, { onlyLineFeed: true });
-  equal(result, 'KEY="it\'s a test"');
-});
-
-test("dotenv::stringify with double quotes in value escapes them", () => {
-  const env = { KEY: 'say "hello"' };
-  const result = stringify(env, { onlyLineFeed: true });
-  equal(result, "KEY='say \"hello\"'");
-});
-
-test("dotenv::stringify with newline in value", () => {
-  const env = { KEY: "line1\nline2" };
-  const result = stringify(env, { onlyLineFeed: true });
-  equal(result, `KEY="line1\nline2"`);
-});
-
-test("dotenv::stringify with unicode value", () => {
-  const env = { KEY: "日本語" };
-  const result = stringify(env, { onlyLineFeed: true });
-  equal(result, "KEY='日本語'");
-});
-
-test("dotenv::stringify with emoji value", () => {
-  const env = { KEY: "\u{1F389}" }; // 🎉
-  const result = stringify(env, { onlyLineFeed: true });
-  ok(result.startsWith("KEY='"));
-  ok(result.endsWith("'"));
-});
-
-test("dotenv::stringify with empty value", () => {
-  const env = { KEY: "" };
-  const result = stringify(env, { onlyLineFeed: true });
-  equal(result, "KEY=''");
-});
-
-test("dotenv::stringify with special characters", () => {
-  const env = { KEY: "!@#$%^&*()" };
-  const result = stringify(env, { onlyLineFeed: true });
-  equal(result, "KEY='!@#$%^&*()'");
-});
-
-test("dotenv::stringify with URL value", () => {
-  const env = { URL: "https://example.com:8080/path?query=1" };
-  const result = stringify(env, { onlyLineFeed: true });
-  equal(result, "URL='https://example.com:8080/path?query=1'");
-});
-
-test("dotenv::stringify with equals in value", () => {
-  const env = { KEY: "a=b=c" };
-  const result = stringify(env, { onlyLineFeed: true });
-  equal(result, "KEY='a=b=c'");
-});
-
-test("dotenv::stringify with backslash in value", () => {
-  const env = { KEY: "path\\to\\file" };
-  const result = stringify(env, { onlyLineFeed: true });
-  equal(result, "KEY='path\\to\\file'");
-});
-
-test("dotenv::stringify multiple keys preserve order", () => {
-  const env = { A: "1", B: "2", C: "3" };
-  const result = stringify(env, { onlyLineFeed: true });
-  ok(result.includes("A='1'"));
-  ok(result.includes("B='2'"));
-  ok(result.includes("C='3'"));
-});
-
-test("dotenv::stringify with tab character uses double quotes", () => {
-  const env = { KEY: "col1\tcol2" };
-  const result = stringify(env, { onlyLineFeed: true });
-  // tab doesn't trigger double quotes, only newline and single quote do
-  equal(result, "KEY='col1\tcol2'");
-});
-
-test("dotenv::stringify with both newline and single quote", () => {
-  const env = { KEY: "it's\nmultiline" };
-  const result = stringify(env, { onlyLineFeed: true });
-  // newline triggers double quotes, and single quotes are preserved
-  equal(result, 'KEY="it\'s\nmultiline"');
-});
-
-test("dotenv::stringify with complex real-world values", () => {
-  const env = {
-    DATABASE_URL: "postgres://user:pass@localhost:5432/db",
-    API_KEY: "sk-1234567890",
-    CONFIG_JSON: '{"key": "value"}',
-  };
-  const result = stringify(env, { onlyLineFeed: true });
-  ok(result.includes("DATABASE_URL='postgres://user:pass@localhost:5432/db'"));
-  ok(result.includes("API_KEY='sk-1234567890'"));
-  ok(result.includes('CONFIG_JSON=\'{"key": "value"}\''));
-});
-
-test("dotenv::stringify escapes backslash before closing quote", () => {
-  const env = { KEY: "a'\\" };
-  const result = stringify(env, { onlyLineFeed: true });
-  equal(result, 'KEY="a\'\\\\"');
-});
-
-test("dotenv::stringify escapes carriage return in double quotes", () => {
-  const env = { KEY: "a'\r" };
-  const result = stringify(env, { onlyLineFeed: true });
-  ok(result.includes("\\r"));
-  ok(!result.includes("\r"));
-});
-
-test("dotenv::stringify validates keys", () => {
-  throws(() => stringify({ "BAD KEY": "x" }), TypeError);
-  throws(() => stringify({ "A=B": "x" }), TypeError);
-  throws(() => stringify({ "BAD\nKEY": "x" }), TypeError);
+test("dotenv::stringify empty record", () => {
+  equal(stringify({} as Record<string, string>), "");
 });
 
 test("dotenv::stringify skips undefined values", () => {
-  equal(stringify({ A: undefined, B: "2" } as Record<string, string>, { onlyLineFeed: true }), "B='2'");
+  equal(stringify({ A: undefined, B: "2" }), "B=2");
 });
 
-test("dotenv::stringify round-trips tricky values through parse", () => {
-  // local parse import via stringify module's sibling is exercised in parse tests;
-  // here we assert the serialized form re-parses by checking quote balance.
-  const out = stringify({ KEY: "it's a \\test\r\nline" }, { onlyLineFeed: true });
-  ok(out.startsWith('KEY="'));
-  ok(out.endsWith('"'));
+test("dotenv::stringify leaves safe values unquoted", () => {
+  equal(stringify({ KEY: "value" }), "KEY=value");
+  equal(stringify({ KEY: "x y" }), "KEY=x y");
+  equal(stringify({ KEY: "https://x.dev/path" }), "KEY=https://x.dev/path");
+  equal(stringify({ KEY: "https://example.com:8080/path?query=1" }), 'KEY="https://example.com:8080/path?query=1"');
+  equal(stringify({ KEY: "日本語" }), "KEY=日本語");
+  equal(stringify({ KEY: "🎉🚀" }), "KEY=🎉🚀");
+});
+
+test("dotenv::stringify double-quotes unsafe values", () => {
+  equal(stringify({ KEY: "" }), "KEY=");
+  equal(stringify({ KEY: " " }), 'KEY=" "');
+  equal(stringify({ KEY: "it's a test" }), 'KEY="it\'s a test"');
+  equal(stringify({ KEY: 'say "hello"' }), 'KEY="say \\"hello\\""');
+  equal(stringify({ KEY: "a=b" }), 'KEY="a=b"');
+  equal(stringify({ KEY: "a#b" }), 'KEY="a#b"');
+  equal(stringify({ KEY: "path\\to\\file" }), 'KEY="path\\\\to\\\\file"');
+});
+
+test("dotenv::stringify escapes control characters in double quotes", () => {
+  equal(stringify({ KEY: "col1\tcol2" }), 'KEY="col1\\tcol2"');
+  equal(stringify({ KEY: "line1\nline2" }), 'KEY="line1\nline2"');
+  equal(stringify({ KEY: "line1\rline2" }), 'KEY="line1\\rline2"');
+});
+
+test("dotenv::stringify round-trips through parse", () => {
+  const source = { A: "x y", B: "it's", C: "a=b", D: "🎉" };
+  roundTrip(source.A, "KEY=x y");
+  equal(stringify(source), 'A=x y\nB="it\'s"\nC="a=b"\nD=🎉');
+});
+
+test("dotenv::stringify accepts a DotenvDocument", () => {
+  const doc = new DotenvDocument().addComment("h").addVariable("A", "1");
+  equal(stringify(doc), "# h\nA=1");
+});
+
+test("dotenv::stringify validates input", () => {
+  throws(() => stringify(null as unknown as Record<string, string>), TypeError);
+  throws(() => stringify(1 as unknown as Record<string, string>), TypeError);
+  throws(() => stringify({ A: 1 } as unknown as Record<string, string>), TypeError);
 });

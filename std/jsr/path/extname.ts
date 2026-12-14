@@ -2,6 +2,7 @@
 // This module is browser compatible.
 
 import { isWindows } from "./_globals.ts";
+import { vaelPath } from "./_vael.ts";
 import { extname as posixExtname } from "./posix/extname.ts";
 import { extname as windowsExtname } from "./windows/extname.ts";
 /**
@@ -23,5 +24,6 @@ import { extname as windowsExtname } from "./windows/extname.ts";
  * @returns The file extension. E.g. returns `.ts` for `file.ts`.
  */
 export function extname(path: string | URL): string {
+  if (typeof path === "string" && vaelPath !== undefined) return vaelPath.extname(path);
   return isWindows ? windowsExtname(path) : posixExtname(path);
 }

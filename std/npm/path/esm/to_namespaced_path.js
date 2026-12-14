@@ -1,6 +1,7 @@
 // Copyright 2018-2025 the Deno authors. MIT license.
 // This module is browser compatible.
 import { isWindows } from "./_globals.js";
+import { vaelPath } from "./_vael.js";
 import { toNamespacedPath as posixToNamespacedPath } from "./posix/to_namespaced_path.js";
 import { toNamespacedPath as windowsToNamespacedPath } from "./windows/to_namespaced_path.js";
 /**
@@ -23,5 +24,7 @@ import { toNamespacedPath as windowsToNamespacedPath } from "./windows/to_namesp
  * @returns The resolved namespace path.
  */
 export function toNamespacedPath(path) {
+    if (vaelPath !== undefined)
+        return vaelPath.toNamespacedPath(path);
     return isWindows ? windowsToNamespacedPath(path) : posixToNamespacedPath(path);
 }

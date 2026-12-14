@@ -1,6 +1,7 @@
 // Copyright 2018-2025 the Deno authors. MIT license.
 // This module is browser compatible.
 import { isWindows } from "./_globals.js";
+import { vaelPath } from "./_vael.js";
 import { format as posixFormat } from "./posix/format.js";
 import { format as windowsFormat } from "./windows/format.js";
 /**
@@ -23,5 +24,7 @@ import { format as windowsFormat } from "./windows/format.js";
  * @returns The formatted path.
  */
 export function format(pathObject) {
+    if (vaelPath !== undefined)
+        return vaelPath.format(pathObject);
     return isWindows ? windowsFormat(pathObject) : posixFormat(pathObject);
 }

@@ -2,6 +2,7 @@
 // This module is browser compatible.
 
 import { isWindows } from "./_globals.ts";
+import { vaelPath } from "./_vael.ts";
 import { resolve as posixResolve } from "./posix/resolve.ts";
 import { resolve as windowsResolve } from "./windows/resolve.ts";
 
@@ -26,5 +27,6 @@ import { resolve as windowsResolve } from "./windows/resolve.ts";
  * @returns The resolved path.
  */
 export function resolve(...pathSegments: string[]): string {
+  if (vaelPath !== undefined) return vaelPath.resolve(...pathSegments);
   return isWindows ? windowsResolve(...pathSegments) : posixResolve(...pathSegments);
 }

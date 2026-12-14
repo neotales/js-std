@@ -1,6 +1,7 @@
 // Copyright 2018-2025 the Deno authors. MIT license.
 // This module is browser compatible.
 import { isWindows } from "./_globals.js";
+import { vaelPath } from "./_vael.js";
 import { isAbsolute as posixIsAbsolute } from "./posix/is_absolute.js";
 import { isAbsolute as windowsIsAbsolute } from "./windows/is_absolute.js";
 /**
@@ -24,5 +25,7 @@ import { isAbsolute as windowsIsAbsolute } from "./windows/is_absolute.js";
  * @returns `true` if path is absolute, `false` otherwise
  */
 export function isAbsolute(path) {
+    if (vaelPath !== undefined)
+        return vaelPath.isAbsolute(path);
     return isWindows ? windowsIsAbsolute(path) : posixIsAbsolute(path);
 }

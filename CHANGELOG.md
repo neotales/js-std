@@ -32,6 +32,34 @@ procedure.
   QuickJS-ng / JerryScript.
 
 
+### VaelJS `./vael` subpaths and bind-once native acceleration
+
+- Added an isolated `./vael` subpath to `@neotales/strings`, `@neotales/dotenv`,
+  `@neotales/path`, and `@neotales/slices`. Each resolves its native built-in
+  (`vael:strings`, `vael:dotenv`, `vael:path`, `vael:slices`) **once** at module
+  initialization through `Vael.getBuiltInModule`, with zero static `vael:*`
+  imports (H-9 capability-denial respected) and clean pure-JS fallback when the
+  built-in is absent (so the subpath behaves identically on Bun, Node, Deno,
+  and every other runtime).
+- The root `.` entrypoints of all four packages use the same bind-once dispatch,
+  so JSR root imports on VaelJS also receive the native speedup:
+  - `@neotales/strings`: `equalFold`, `startsWithFold`, `endsWithFold`,
+    `indexOfFold`, `lastIndexOfFold`, `trim`, `trimStart`, `trimEnd` fast-path
+    string inputs to Rust.
+  - `@neotales/dotenv`: `parse`, `expand`, `load`, object `stringify` delegate
+    to `vael:dotenv`; `parseDocument` converts native nodes into
+    `DotenvDocument`.
+  - `@neotales/path`: all host path operations and constants fast-path string
+    inputs to `vael:path`; `URL` inputs and glob/file-URL helpers stay JS.
+  - `@neotales/slices`: `Slice`/`ReadOnlySlice` bind native `vael:slices`
+    classes and augment them with the additive JS helpers.
+- `eng/scripts/transpile.ts` now emits two npm conditional-export profiles:
+  full runtime subpaths (`vael -> bun -> deno -> node -> import -> default`)
+  and `./vael`-only packages (`vael -> import -> default`), types first.
+  `eng/scripts/check-packages.vts` validates both profiles, rejects static
+  `vael:`/`bun:`/`tjs:` imports, and enforces that `./vael` never imports
+  `mod.ts` or sibling runtime adapters.
+
 ### ⚠️ Pre-1.0 Breaking Changes & Migration Guide
 
 > **Read this before upgrading.** These packages are pre-1.0. SemVer
@@ -61,6 +89,54 @@ Retired from this family (split out / deferred — **not** in
 `0.1.0-alpha.1`, do not expect them from `js-std`): `ansi`, `exec`, `fmt`,
 `fs`, `results`, `secrets`. If you imported those, they no longer ship
 here; migrate to platform APIs or the owning family repo.
+
+#### `dotenv`
+
+- **`DotEnvDocument` is renamed to `DotenvDocument`** (matching `vael:dotenv`
+  casing); `DotEnvDocument` remains exported as a deprecated alias. The document
+  model now matches `vael:dotenv`: nodes are `blank` | `comment` | `assignment` |
+  `invalid` with one-based `span`s, quoting styles, inline comments, `export`
+  prefixes, and recoverable invalid lines. Legacy `comment`/`newline`/`item`/
+  `token` methods remain as deprecated aliases. `parse`, `parseDocument`,
+  `stringify` (now also accepting a `DotenvDocument`), `stringifyDocument`,
+  `expand`, and `load` follow `vael:dotenv` strict validation and quoting rules;
+  `load` returns the loaded/expanded record. `ExpandOptions` accepts both
+  `windowsVariables`/`unixAssignment` and legacy
+  `windowsExpansion`/`variableAssignment`.
+
+  ```ts
+  // before
+  const doc = new DotEnvDocument();
+  doc.comment("header");
+  doc.newline();
+  doc.item("KEY", "value");
+  // after
+  const doc = new DotenvDocument()
+    .addComment("header")
+    .addBlank()
+    .addVariable("KEY", "value")
+    .addExportedVariable("MODE", "prod"); // export MODE=prod
+  ```
+
+#### `slices`
+
+- **Bounds are half-open `[start, end)` everywhere** on `Slice`,
+  `ReadOnlySlice`, `CharSlice`, `ReadOnlyCharSlice`, their constructors, and
+  `.slice(start?, end?)` (default `start = 0`, `end = length`). The old
+  `(offset, length)` second argument was a length and is now the exclusive end
+  index:
+
+  ```ts
+  // before: new Slice(arr, 1, 2) => elements 1..2 (length 2)
+  // after:  new Slice(arr, 1, 2) => element 1 only (length 1)
+  const view = new Slice([10, 20, 30, 40], 1, 3); // [20, 30]
+  ```
+
+- `Slice`/`ReadOnlySlice` now accept genuine typed arrays
+  (`Int8Array`..`Float64Array`, `BigInt64Array`, `BigUint64Array`) via
+  `SliceTarget` and add `copy()`. `readOnlySlice` was renamed to
+  `readonlySlice` (`readOnlySlice` was never exported). `at`/`set`/bounds
+  validate with strict `TypeError`/`RangeError`.
 
 #### `chars`
 

@@ -99,6 +99,13 @@ function isScalar(cp) {
 export function toLowerSafe(cp) {
     return isScalar(cp) ? charToLower(cp) : cp;
 }
+/**
+ * Safe upper-case conversion for internal buffers that may hold lone
+ * surrogates.
+ *
+ * @param cp Unicode code point.
+ * @returns Upper-case code point, or `cp` unchanged when not a scalar value.
+ */
 export function toUpperSafe(cp) {
     return isScalar(cp) ? charToUpper(cp) : cp;
 }

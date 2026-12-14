@@ -1,35 +1,57 @@
 /**
- * Load dotenv values into the runtime environment.
+ * Load dotenv values into the runtime environment, matching `vael:dotenv`.
+ *
  * @module
  */
 import "./_dnt.polyfills.js";
-import type { DotEnvDocument } from "./document.js";
-import type { SubstitutionOptions } from "@neotales/env/expand";
+import { type ExpandOptions } from "./expand.js";
+import type { DotenvDocument } from "./document.js";
 /**
  * Options for loading environment variables.
  */
 export interface LoadOptions {
     /**
-     * If `true`, existing variables are overwritten. Defaults to `false`:
-     * loading never clobbers a variable that is already set unless asked.
+     * Overwrite existing variables when `true` (default: `false`).
      * @default false
      */
     override?: boolean;
     /**
-     * Expand variable references before setting. `true` (default), `false` to
-     * skip, or an options object forwarded to expansion.
+     * Expand interpolated values before loading (default: `true`), or pass
+     * explicit expansion options.
      * @default true
      */
-    expand?: boolean | SubstitutionOptions;
-    /** @deprecated Use `override: false` (the new default) or `override: true`. */
+    expand?: boolean | ExpandOptions;
+    /**
+     * Legacy alias for `override: false`.
+     * @deprecated Use `override`.
+     */
     skipExisting?: boolean;
-    /** @deprecated Use `expand: false`. */
+    /**
+     * Legacy alias for `expand: false`.
+     * @deprecated Use `expand: false`.
+     */
     skipExpansion?: boolean;
 }
-export type LoadSource = string | Record<string, string> | DotEnvDocument;
 /**
- * Loads variables into the environment and returns the record actually applied.
- * Existing variables are preserved unless `override: true` (or legacy
- * `skipExisting: false` is passed explicitly).
+ * Source accepted by {@linkcode load}: raw dotenv text, a record, or a
+ * `DotenvDocument`.
+ */
+export type LoadSource = string | Record<string, string> | DotenvDocument;
+/**
+ * Parse (if string), expand (unless disabled), and load variables into the
+ * environment, honoring `override` (default `false`).
+ *
+ * @param source Raw dotenv text, plain record, or `DotenvDocument`.
+ * @param options Optional load and expansion options.
+ * @returns Loaded (and expanded) key-value record.
+ * @throws {TypeError} on invalid `source` or `options`.
+ *
+ * @example
+ * ```ts
+ * import { load } from "@neotales/dotenv";
+ *
+ * const applied = load("APP_NAME=vael\nAPP_URL=https://${APP_NAME}.dev\n");
+ * console.log(applied.APP_URL); // "https://vael.dev"
+ * ```
  */
 export declare function load(source: LoadSource, options?: LoadOptions): Record<string, string>;

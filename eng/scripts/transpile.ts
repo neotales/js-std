@@ -170,33 +170,46 @@ async function packageVersion(packageName: string): Promise<string> {
 
 /**
  * Rewrites the generated npm "." export to WinterCG conditional exports
- * (vael -> bun -> deno -> node -> import -> default, types first) for
- * packages that ship isolated runtime subpaths. Explicit subpaths are kept.
+ * (types first). Two profiles are supported:
+ *
+ * - Full runtime subpaths (`./vael`, `./bun`, `./deno`, `./node`):
+ *   `vael -> bun -> deno -> node -> import -> default`.
+ * - `./vael`-only packages (`strings`, `dotenv`, `path`, `slices`):
+ *   `vael -> import -> default`.
+ *
+ * Explicit subpaths are kept.
  */
 async function applyConditionalExports(
   outDir: string,
   jsrExports: Record<string, string>,
 ): Promise<void> {
-  const runtimeKeys = ["./vael", "./bun", "./deno", "./node", "./txiki"];
-  if (!runtimeKeys.every((key) => jsrExports[key])) return;
-  const packagePath = join(outDir, "package.json");
-  const pkg = JSON.parse(await Deno.readTextFile(packagePath)) as {
-    exports?: Record<string, unknown>;
-  };
   const condition = (base: string): { types: string; default: string } => ({
     types: `./types/${base}.d.ts`,
     default: `./esm/${base}.js`,
   });
+  const full = ["./vael", "./bun", "./deno", "./node"].every((key) => jsrExports[key]);
+  const vaelOnly = !full && Boolean(jsrExports["./vael"]);
+  if (!full && !vaelOnly) return;
+  const packagePath = join(outDir, "package.json");
+  const pkg = JSON.parse(await Deno.readTextFile(packagePath)) as {
+    exports?: Record<string, unknown>;
+  };
   pkg.exports = {
     ...(pkg.exports ?? {}),
-    ".": {
-      vael: condition("vael"),
-      bun: condition("bun"),
-      deno: condition("deno"),
-      node: condition("node"),
-      import: condition("mod"),
-      default: condition("mod"),
-    },
+    ".": full
+      ? {
+        vael: condition("vael"),
+        bun: condition("bun"),
+        deno: condition("deno"),
+        node: condition("node"),
+        import: condition("mod"),
+        default: condition("mod"),
+      }
+      : {
+        vael: condition("vael"),
+        import: condition("mod"),
+        default: condition("mod"),
+      },
   };
   await Deno.writeTextFile(packagePath, `${JSON.stringify(pkg, null, 2)}\n`);
 }

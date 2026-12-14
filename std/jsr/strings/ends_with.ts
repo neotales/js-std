@@ -7,6 +7,7 @@
  */
 import { endsWith as og, endsWithFold as ogFold } from "@neotales/slices/ends-with";
 import type { CharBuffer } from "@neotales/slices/utils";
+import { vaelStrings } from "./_vael.ts";
 
 /**
  * Determines whether the string ends with the specified suffix using
@@ -25,6 +26,9 @@ import type { CharBuffer } from "@neotales/slices/utils";
  * ```
  */
 export function endsWithFold(value: string, suffix: CharBuffer): boolean {
+  if (typeof suffix === "string" && vaelStrings !== undefined) {
+    return vaelStrings.endsWithFold(value, suffix);
+  }
   return ogFold(value, suffix);
 }
 

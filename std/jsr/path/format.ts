@@ -2,6 +2,7 @@
 // This module is browser compatible.
 
 import { isWindows } from "./_globals.ts";
+import { vaelPath } from "./_vael.ts";
 import { format as posixFormat } from "./posix/format.ts";
 import { format as windowsFormat } from "./windows/format.ts";
 import type { ParsedPath } from "./types.ts";
@@ -26,5 +27,6 @@ import type { ParsedPath } from "./types.ts";
  * @returns The formatted path.
  */
 export function format(pathObject: Partial<ParsedPath>): string {
+  if (vaelPath !== undefined) return vaelPath.format(pathObject);
   return isWindows ? windowsFormat(pathObject) : posixFormat(pathObject);
 }

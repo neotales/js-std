@@ -2,6 +2,7 @@
 // This module is browser compatible.
 
 import { isWindows } from "./_globals.ts";
+import { vaelPath } from "./_vael.ts";
 import { join as posixJoin } from "./posix/join.ts";
 import { join as windowsJoin } from "./windows/join.ts";
 
@@ -24,5 +25,6 @@ import { join as windowsJoin } from "./windows/join.ts";
  * @returns The joined and normalized path.
  */
 export function join(path: string | URL, ...paths: string[]): string {
+  if (typeof path === "string" && vaelPath !== undefined) return vaelPath.join(path, ...paths);
   return isWindows ? windowsJoin(path, ...paths) : posixJoin(path, ...paths);
 }

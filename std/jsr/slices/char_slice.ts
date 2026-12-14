@@ -15,6 +15,24 @@ import { startsWith, startsWithFold } from "./starts_with.ts";
 import { indexOf, indexOfFold } from "./index_of.ts";
 import { lastIndexOf, lastIndexOfFold } from "./last_index_of.ts";
 
+function assertCharBuffer(buffer: unknown): asserts buffer is Uint32Array {
+  if (!(buffer instanceof Uint32Array)) {
+    throw new TypeError("Argument 'buffer' must be a Uint32Array.");
+  }
+}
+
+function assertCharRange(length: number, start: unknown, end: unknown): [number, number] {
+  if (typeof start !== "number") throw new TypeError("Argument 'start' must be a number.");
+  if (typeof end !== "number") throw new TypeError("Argument 'end' must be a number.");
+  if (!Number.isInteger(start) || !Number.isInteger(end)) {
+    throw new RangeError("Arguments 'start' and 'end' must be integers.");
+  }
+  if (start < 0 || end < start || end > length) {
+    throw new RangeError(`Invalid character slice bounds [${start}, ${end}) for length ${length}.`);
+  }
+  return [start, end];
+}
+
 /**
  * A read-only slice of a character buffer.
  * The slice is a view of the buffer and the buffer is not copied.
@@ -48,9 +66,11 @@ export class ReadonlyCharSlice implements CharSequence, Iterable<number> {
    * ```
    */
   constructor(buffer: Uint32Array, start = 0, end?: number) {
+    assertCharBuffer(buffer);
+    const [from, to] = assertCharRange(buffer.length, start, end ?? buffer.length);
     this.#buffer = buffer;
-    this.#start = start;
-    this.#end = end ?? buffer.length;
+    this.#start = from;
+    this.#end = to;
   }
 
   /**
@@ -451,15 +471,8 @@ export class ReadonlyCharSlice implements CharSequence, Iterable<number> {
    * ```
    */
   slice(start = 0, end = this.length): ReadonlyCharSlice {
-    if (start < 0 || start > this.length) {
-      throw new RangeError("Argument 'start' must be greater than or equal to 0.");
-    }
-
-    if (end < 0 || end > this.length) {
-      throw new RangeError("Argument 'end' must be greater than or equal to 0.");
-    }
-
-    return new ReadonlyCharSlice(this.#buffer, this.#start + start, this.#start + Math.max(end, start));
+    const [from, to] = assertCharRange(this.length, start, end);
+    return new ReadonlyCharSlice(this.#buffer, this.#start + from, this.#start + to);
   }
 
   /**
@@ -1032,9 +1045,11 @@ export class CharSlice implements CharSequence, Iterable<number> {
    * ```
    */
   constructor(buffer: Uint32Array, start = 0, end?: number) {
+    assertCharBuffer(buffer);
+    const [from, to] = assertCharRange(buffer.length, start, end ?? buffer.length);
     this.#buffer = buffer;
-    this.#start = start;
-    this.#end = end ?? buffer.length;
+    this.#start = from;
+    this.#end = to;
   }
 
   /**
@@ -1582,15 +1597,8 @@ export class CharSlice implements CharSequence, Iterable<number> {
    * ```
    */
   slice(start = 0, end = this.length): CharSlice {
-    if (start < 0 || start > this.length) {
-      throw new RangeError("Argument 'start' must be greater than or equal to 0.");
-    }
-
-    if (end < 0 || end > this.length) {
-      throw new RangeError("Argument 'end' must be greater than or equal to 0.");
-    }
-
-    return new CharSlice(this.#buffer, this.#start + start, this.#start + Math.max(end, start));
+    const [from, to] = assertCharRange(this.length, start, end);
+    return new CharSlice(this.#buffer, this.#start + from, this.#start + to);
   }
 
   /**

@@ -2,6 +2,7 @@
 // This module is browser compatible.
 
 import { isWindows } from "./_globals.ts";
+import { vaelPath } from "./_vael.ts";
 import { isAbsolute as posixIsAbsolute } from "./posix/is_absolute.ts";
 import { isAbsolute as windowsIsAbsolute } from "./windows/is_absolute.ts";
 
@@ -26,5 +27,6 @@ import { isAbsolute as windowsIsAbsolute } from "./windows/is_absolute.ts";
  * @returns `true` if path is absolute, `false` otherwise
  */
 export function isAbsolute(path: string): boolean {
+  if (vaelPath !== undefined) return vaelPath.isAbsolute(path);
   return isWindows ? windowsIsAbsolute(path) : posixIsAbsolute(path);
 }

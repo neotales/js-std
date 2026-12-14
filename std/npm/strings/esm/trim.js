@@ -8,7 +8,7 @@
  */
 import { codePointsToString } from "@neotales/slices/utils";
 import { trimChar as ogChar, trimEndChar as ogEndChar, trimEndSlice as ogEndSlice, trimSlice as ogSlice, trimStartChar as ogStartChar, trimStartSlice as ogStartSlice, } from "@neotales/slices/trim";
-import { toCharSliceLike } from "@neotales/slices/utils";
+import { vaelStrings, validateTrimInput } from "./_vael.js";
 /**
  * Trims the trailing character from the string.
  * @param value The string to trim.
@@ -32,18 +32,24 @@ export function trimEndSlice(value, suffix) {
 /**
  * Trims the trailing characters from the string.
  * @param value The string to trim.
- * @param suffix The characters suffix to trim. If not provided, all trailing
- * whitespace characters are removed.
+ * @param suffix The cutset of characters to strip from the end. If not
+ * provided, all trailing whitespace characters are removed.
  * @returns The trimmed string.
+ * @throws {TypeError} when `value` is not a string, or `suffix` is defined and not a string.
+ *
+ * @example
+ * ```ts
+ * import { trimEnd } from "@neotales/strings";
+ *
+ * trimEnd("hello!!!", "!"); // "hello"
+ * ```
  */
 export function trimEnd(value, suffix) {
+    validateTrimInput(value, suffix);
+    if (vaelStrings !== undefined)
+        return vaelStrings.trimEnd(value, suffix);
     if (suffix === undefined) {
         return value.trimEnd();
-    }
-    if (suffix.length === 1) {
-        const t = toCharSliceLike(suffix);
-        const rune = t.at(0) ?? -1;
-        return trimEndChar(value, rune);
     }
     return trimEndSlice(value, suffix);
 }
@@ -68,20 +74,26 @@ export function trimStartSlice(value, prefix) {
     return codePointsToString(r);
 }
 /**
- * Trims the leading character from the string.
+ * Trims the leading characters from the string.
  * @param value The string to trim.
- * @param prefix The character prefix to trim. If not provided, all leading
- * whitespace characters are removed.
+ * @param prefix The cutset of characters to strip from the start. If not
+ * provided, all leading whitespace characters are removed.
  * @returns The trimmed string.
+ * @throws {TypeError} when `value` is not a string, or `prefix` is defined and not a string.
+ *
+ * @example
+ * ```ts
+ * import { trimStart } from "@neotales/strings";
+ *
+ * trimStart("///usr/bin", "/"); // "usr/bin"
+ * ```
  */
 export function trimStart(value, prefix) {
+    validateTrimInput(value, prefix);
+    if (vaelStrings !== undefined)
+        return vaelStrings.trimStart(value, prefix);
     if (prefix === undefined) {
         return value.trimStart();
-    }
-    if (prefix.length === 1) {
-        const t = toCharSliceLike(prefix);
-        const rune = t.at(0) ?? -1;
-        return trimStartChar(value, rune);
     }
     return trimStartSlice(value, prefix);
 }
@@ -108,18 +120,24 @@ export function trimSlice(value, chars) {
 /**
  * Trims the leading and trailing characters from the string.
  * @param value The string to trim.
- * @param chars The characters to trim. If not provided, all leading
- * whitespace characters are removed.
+ * @param chars The cutset of characters to strip from both ends. If not
+ * provided, all leading and trailing whitespace characters are removed.
  * @returns The trimmed string.
+ * @throws {TypeError} when `value` is not a string, or `chars` is defined and not a string.
+ *
+ * @example
+ * ```ts
+ * import { trim } from "@neotales/strings";
+ *
+ * trim("--hello--", "-"); // "hello"
+ * ```
  */
 export function trim(value, chars) {
+    validateTrimInput(value, chars);
+    if (vaelStrings !== undefined)
+        return vaelStrings.trim(value, chars);
     if (chars === undefined) {
         return value.trim();
-    }
-    if (chars.length === 1) {
-        const t = toCharSliceLike(chars);
-        const rune = t.at(0) ?? -1;
-        return trimChar(value, rune);
     }
     return trimSlice(value, chars);
 }

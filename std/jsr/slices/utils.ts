@@ -73,12 +73,28 @@ function isScalar(cp: number): boolean {
 export function toLowerSafe(cp: number): number {
   return isScalar(cp) ? charToLower(cp) : cp;
 }
+
+/**
+ * Safe upper-case conversion for internal buffers that may hold lone
+ * surrogates.
+ *
+ * @param cp Unicode code point.
+ * @returns Upper-case code point, or `cp` unchanged when not a scalar value.
+ */
 export function toUpperSafe(cp: number): number {
   return isScalar(cp) ? charToUpper(cp) : cp;
 }
 
+/** Minimal indexed character-sequence contract. */
 export interface CharSliceLike {
+  /**
+   * Read the code point at `index`.
+   *
+   * @param index Zero-based index.
+   * @returns Code point or `undefined`.
+   */
   at(index: number): number | undefined;
+  /** Number of code points in the sequence. */
   length: number;
 }
 
@@ -86,6 +102,13 @@ export interface CharSliceLike {
  * A contract for a type that can be used as a sequence of characters.
  */
 export interface CharSequence extends CharSliceLike {
+  /**
+   * Return a nested sequence over `[start, end)`.
+   *
+   * @param start Inclusive start index (default `0`).
+   * @param end Exclusive end index (default length).
+   * @returns Nested character sequence.
+   */
   slice(start: number, end?: number): CharSequence;
 }
 

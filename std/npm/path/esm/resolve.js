@@ -1,6 +1,7 @@
 // Copyright 2018-2025 the Deno authors. MIT license.
 // This module is browser compatible.
 import { isWindows } from "./_globals.js";
+import { vaelPath } from "./_vael.js";
 import { resolve as posixResolve } from "./posix/resolve.js";
 import { resolve as windowsResolve } from "./windows/resolve.js";
 /**
@@ -24,5 +25,7 @@ import { resolve as windowsResolve } from "./windows/resolve.js";
  * @returns The resolved path.
  */
 export function resolve(...pathSegments) {
+    if (vaelPath !== undefined)
+        return vaelPath.resolve(...pathSegments);
     return isWindows ? windowsResolve(...pathSegments) : posixResolve(...pathSegments);
 }

@@ -2,6 +2,7 @@
 // This module is browser compatible.
 
 import { isWindows } from "./_globals.ts";
+import { vaelPath } from "./_vael.ts";
 import { relative as posixRelative } from "./posix/relative.ts";
 import { relative as windowsRelative } from "./windows/relative.ts";
 
@@ -28,5 +29,6 @@ import { relative as windowsRelative } from "./windows/relative.ts";
  * @returns The relative path from `from` to `to`.
  */
 export function relative(from: string, to: string): string {
+  if (vaelPath !== undefined) return vaelPath.relative(from, to);
   return isWindows ? windowsRelative(from, to) : posixRelative(from, to);
 }

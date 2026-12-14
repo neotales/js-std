@@ -1,27 +1,57 @@
 /**
- * The `stringify` module provides functionality to convert an object of environment variables
- * into a dotenv-formatted string representation.
+ * Serialize a key-value record or `DotenvDocument` into dotenv text.
+ *
+ * Values are quoted only when required, matching `vael:dotenv`.
  *
  * @module
  */
 import "./_dnt.polyfills.js";
-import { StringBuilder } from "@neotales/strings";
-import { EOL } from "./globals.js";
-import { assertValidKey, quoteValue } from "./quote_value.js";
-export function stringify(env, options) {
-    const sb = new StringBuilder();
-    let i = 0;
-    const o = options ?? {};
-    const nl = o.onlyLineFeed ? "\n" : EOL;
-    for (const key of Object.keys(env)) {
-        const raw = env[key];
-        if (raw === undefined)
-            continue;
-        assertValidKey(key);
-        if (i > 0)
-            sb.append(nl);
-        sb.append(key).append("=").append(quoteValue(String(raw)));
-        i++;
+import { autoQuote, renderValue } from "./document.js";
+import { vaelDotenv } from "./_vael.js";
+function isDocument(value) {
+    return typeof value === "object" && value !== null &&
+        typeof value.at === "function" &&
+        typeof value.keys === "function";
+}
+/**
+ * Serialize a key-value record (skipping `undefined` values) or a
+ * `DotenvDocument` into dotenv text.
+ *
+ * @param data Record of string values or a `DotenvDocument`.
+ * @param options Optional settings (accepted for compatibility).
+ * @returns Dotenv-formatted string.
+ * @throws {TypeError} when `data` is neither a document nor a plain object of string/`undefined` values.
+ *
+ * @example
+ * ```ts
+ * import { stringify } from "@neotales/dotenv";
+ *
+ * console.log(stringify({ HOST: "localhost", PORT: "8080" })); // "HOST=localhost\nPORT=8080"
+ * ```
+ */
+export function stringify(data, options) {
+    void options;
+    if (typeof data !== "object" || data === null) {
+        throw new TypeError("Argument 'data' must be a plain object or a DotenvDocument.");
     }
-    return sb.toString();
+    const document = isDocument(data);
+    if (document && typeof data.toString === "function") {
+        return data.toString();
+    }
+    if (document)
+        throw new TypeError("Argument 'data' is not a DotenvDocument.");
+    if (vaelDotenv !== undefined) {
+        return vaelDotenv.stringify(data);
+    }
+    const entries = Object.entries(data);
+    const lines = [];
+    for (const [key, value] of entries) {
+        if (value === undefined)
+            continue;
+        if (typeof value !== "string") {
+            throw new TypeError(`Value for dotenv key ${JSON.stringify(key)} must be a string or undefined.`);
+        }
+        lines.push(`${key}=${renderValue(value, autoQuote(value))}`);
+    }
+    return lines.join("\n");
 }

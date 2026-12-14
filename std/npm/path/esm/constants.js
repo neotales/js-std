@@ -1,6 +1,7 @@
 // Copyright 2018-2025 the Deno authors. MIT license.
 // This module is browser compatible.
 import { isWindows } from "./_globals.js";
+import { vaelPath } from "./_vael.js";
 /**
  * The character used to separate entries in the PATH environment variable.
  * On Windows, this is `;`. On all other platforms, this is `:`.
@@ -12,7 +13,7 @@ import { isWindows } from "./_globals.js";
  * process.env.PATH?.split(DELIMITER);
  * ```
  */
-export const DELIMITER = isWindows ? ";" : ":";
+export const DELIMITER = vaelPath?.DELIMITER ?? (isWindows ? ";" : ":");
 /**
  * The character used to separate components of a file path.
  * On Windows, this is `\`. On all other platforms, this is `/`.
@@ -24,7 +25,7 @@ export const DELIMITER = isWindows ? ";" : ":";
  * ["tmp", "file.txt"].join(SEPARATOR);
  * ```
  */
-export const SEPARATOR = isWindows ? "\\" : "/";
+export const SEPARATOR = vaelPath?.SEPARATOR ?? (isWindows ? "\\" : "/");
 /**
  * A regular expression that matches one or more path separators.
  *
@@ -35,4 +36,4 @@ export const SEPARATOR = isWindows ? "\\" : "/";
  * "tmp///file.txt".split(SEPARATOR_PATTERN); // ["tmp", "file.txt"]
  * ```
  */
-export const SEPARATOR_PATTERN = isWindows ? /[\\/]+/ : /\/+/;
+export const SEPARATOR_PATTERN = vaelPath?.SEPARATOR_PATTERN ?? (isWindows ? /[\\/]+/ : /\/+/);

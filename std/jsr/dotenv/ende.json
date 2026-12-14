@@ -4,6 +4,7 @@
   "license": "MIT",
   "exports": {
     ".": "./mod.ts",
+    "./vael": "./vael.ts",
     "./document": "./document.ts",
     "./expand": "./expand.ts",
     "./load": "./load.ts",

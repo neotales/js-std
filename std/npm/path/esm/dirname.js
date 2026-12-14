@@ -1,6 +1,7 @@
 // Copyright 2018-2025 the Deno authors. MIT license.
 // This module is browser compatible.
 import { isWindows } from "./_globals.js";
+import { vaelPath } from "./_vael.js";
 import { dirname as posixDirname } from "./posix/dirname.js";
 import { dirname as windowsDirname } from "./windows/dirname.js";
 /**
@@ -22,5 +23,7 @@ import { dirname as windowsDirname } from "./windows/dirname.js";
  * @returns The directory path.
  */
 export function dirname(path) {
+    if (typeof path === "string" && vaelPath !== undefined)
+        return vaelPath.dirname(path);
     return isWindows ? windowsDirname(path) : posixDirname(path);
 }

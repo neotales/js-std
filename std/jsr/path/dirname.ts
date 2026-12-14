@@ -2,6 +2,7 @@
 // This module is browser compatible.
 
 import { isWindows } from "./_globals.ts";
+import { vaelPath } from "./_vael.ts";
 import { dirname as posixDirname } from "./posix/dirname.ts";
 import { dirname as windowsDirname } from "./windows/dirname.ts";
 
@@ -24,5 +25,6 @@ import { dirname as windowsDirname } from "./windows/dirname.ts";
  * @returns The directory path.
  */
 export function dirname(path: string | URL): string {
+  if (typeof path === "string" && vaelPath !== undefined) return vaelPath.dirname(path);
   return isWindows ? windowsDirname(path) : posixDirname(path);
 }

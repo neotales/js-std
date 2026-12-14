@@ -93,10 +93,10 @@
  * @module
  */
 import "./_dnt.polyfills.js";
-export * from "./document.js";
-export * from "./parse.js";
-export * from "./stringify.js";
-export * from "./expand.js";
-export * from "./parse_document.js";
-export * from "./stringify_document.js";
-export * from "./load.js";
+export { DotenvDocument, DotEnvDocument, type CommentToken, type DocumentToken, type DotenvInvalid, type DotenvNode, type DotenvQuoteStyle, type DotenvSpan, type ItemToken, type NewlineToken, type Token, } from "./document.js";
+export { parse } from "./parse.js";
+export { stringify, type StringifyOptions } from "./stringify.js";
+export { expand, type CommandsOptions, type ExpandOptions } from "./expand.js";
+export { parseDocument } from "./parse_document.js";
+export { stringifyDocument, type StringifyDocumentOptions } from "./stringify_document.js";
+export { load, type LoadOptions, type LoadSource } from "./load.js";

@@ -4,6 +4,7 @@
  * @module
  */
 import { startsWith as og, startsWithFold as ogFold } from "@neotales/slices/starts-with";
+import { vaelStrings } from "./_vael.js";
 /**
  * Determines if the leading characters in the string matches the prefix.
  * @param value The string to check.
@@ -39,5 +40,8 @@ export function startsWith(value, prefix) {
  * ```
  */
 export function startsWithFold(value, prefix) {
+    if (typeof prefix === "string" && vaelStrings !== undefined) {
+        return vaelStrings.startsWithFold(value, prefix);
+    }
     return ogFold(value, prefix);
 }
