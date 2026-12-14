@@ -26,7 +26,7 @@ Automation runs on VaelJS (`vjs`, pinned `0.0.0-alpha.16`); tasks live in
 vjs tasks              # list all tasks
 vjs check              # manifest drift, pins, readmes, types, Bun/Node/Deno/VaelJS+Lite lanes
 vjs bench              # multi-runtime benchmarks -> docs/benchmarks.md (.build/bench.json)
-vjs release:preflight  # dry-run packaging + registry checks against the release tag
+vjs release:preflight  # pre-tag gate: lockstep manifests, packing, and registry state (--allow-missing-tag, or a release tag)
 vjs release:notes      # preview release notes from git history since the previous SemVer tag
 ```
 

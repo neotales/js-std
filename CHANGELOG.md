@@ -208,11 +208,11 @@ here; migrate to platform APIs or the owning family repo.
   for ordinary patterns are unchanged.
 - **`normalizeGlob` now throws on a private-use sentinel** (`\uE000…\uE001`)
   in the input (previously it could collide with the internal `**/..`
-  protection marker), and `**/..` handling was rewritten so `..` after a
-  globstar is preserved through normalization. Note: consecutive
-  `**/../..` — only the first `..` (whose predecessor is literally `**`)
-  is protected; the second `..` is normalized away. Ordinary patterns
-  are unchanged.
+  protection marker), and `**/..` handling was rewritten so a run of `..`
+  segments after a globstar is preserved through normalization. For example
+  `a/**/../..`, `**/../..`, and `**/../x` no longer lose a `..` level; a
+  `..` after an ordinary segment still collapses that segment as before.
+  Ordinary patterns are unchanged.
 - **File URLs work without a global `URL`** — `fromFileUrl`/`toFileUrl`
   fall back to a manual parser when `URL` is absent (embedded runtimes),
   instead of throwing `ReferenceError`.
@@ -234,17 +234,18 @@ here; migrate to platform APIs or the owning family repo.
   `${v:-word}` (use `word` when `v` is unset or empty), whereas Bash
   treats `${v:word}` as substring expansion. Do not port Bash substring
   `${v:offset}` forms through `expand()` expecting Bash semantics.
-- **Command-substitution timeout/output caps are runtime-scoped, not
-  uniform.** Vael applies a 1 MiB default output cap (or `maxSize`) and
-  the requested timeout before/at execution; Bun and Node (`spawnSync`)
-  honour `timeout`/`maxSize` (`maxBuffer`) where set; on Deno the
-  `AbortSignal.timeout` is passed to `Deno.Command` but execution is
-  synchronous (`outputSync()`), so the signal cannot interrupt a hung
-  child mid-run and the size limit is only checked after full buffering
-  (`limitOutput`). Deno therefore has no effective pre-buffering cap —
-  impose external bounds there if a hung or over-producing command is a
-  threat. These limits were previously described without this caveat;
-  the scope above is the accurate contract.
+- **Command-substitution timeouts and output caps are real and uniform in
+  `expandAsync()`.** Async substitution streams child stdout and enforces
+  `maxSize` incrementally, killing the child as soon as it exceeds the cap,
+  and applies `timeout` as a real abort (Deno `AbortSignal`, Bun/Node child
+  kill). The default cap is 1 MiB on every runtime (Vael, Bun, Node, Deno),
+  so a template that is bounded on one runtime is bounded on all. The
+  synchronous `expand()` path keeps runtime-native mechanics: Vael, Bun, and
+  Node honour `timeout`/`maxSize` (`maxOutputBytes`/`maxBuffer`), while Deno
+  only exposes `outputSync()`, so its timeout cannot interrupt a hung child
+  and the cap is checked after buffering — use `expandAsync()` on Deno when
+  a hung or over-producing command is a threat. The dead `AbortSignal`
+  previously passed to the synchronous `outputSync()` was removed.
 - **`UnpermittedCommandError.command` is non-enumerable** — it no longer
   appears in `Object.keys`, JSON.stringify, or spreads of the error. Read
   it directly (`err.command`) as before; don’t enumerate it.
@@ -345,7 +346,9 @@ here; migrate to platform APIs or the owning family repo.
   semantics replace offset-view bugs that forced callers into extra
   buffering; `indexOf`/`lastIndexOf` implementations were rewritten
   (shorter, no per-call quadratic rescans).
-- `args`: `split` continuation/chunking fixes avoid rescanning.
+- `args`: `split` continuation/chunking fixes avoid rescanning; `join`
+  emits backslash runs with loops instead of `push(...Array(n))`, so very
+  long runs can no longer overflow the spread argument limit.
 - `path`: bounded glob cache (previously unbounded growth was possible).
 
 ### Cross-Runtime Support

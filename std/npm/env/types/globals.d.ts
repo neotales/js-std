@@ -3,6 +3,21 @@ type DenoCommandOutput = {
     stdout: Uint8Array;
     stderr: Uint8Array;
 };
+type DenoCommandStatus = {
+    code: number;
+    signal: string | null;
+    success: boolean;
+};
+type DenoChildProcess = {
+    stdout: ReadableStream<Uint8Array>;
+    stderr: ReadableStream<Uint8Array>;
+    status: Promise<DenoCommandStatus>;
+    kill(signal?: string): void;
+};
+type DenoCommandInstance = {
+    outputSync(): DenoCommandOutput;
+    spawn(): DenoChildProcess;
+};
 type DenoRuntime = {
     args: string[];
     build: {
@@ -10,11 +25,10 @@ type DenoRuntime = {
     };
     Command: new (command: string, options?: {
         args?: string[];
-        stdout?: "piped";
-        stderr?: "piped";
-    }) => {
-        outputSync(): DenoCommandOutput;
-    };
+        stdout?: "piped" | "null";
+        stderr?: "piped" | "null";
+        signal?: AbortSignal;
+    }) => DenoCommandInstance;
     env: {
         get(name: string): string | undefined;
         set(name: string, value: string): void;
@@ -35,12 +49,25 @@ type BunRuntime = {
     spawnSync(command: string[], options: {
         stderr: "pipe";
         stdout: "pipe";
+        timeout?: number;
+        maxBuffer?: number;
     }): {
         error?: Error;
         exitCode?: number;
         signalCode?: string | number | null;
         stderr?: Uint8Array | string;
         stdout?: Uint8Array | string;
+    };
+    spawn?(command: string[], options: {
+        stderr: "pipe";
+        stdout: "pipe";
+    }): {
+        stdout: ReadableStream<Uint8Array> | null;
+        stderr: ReadableStream<Uint8Array> | null;
+        exited: Promise<number>;
+        exitCode: number | null;
+        signalCode?: string | number | null;
+        kill(signal?: number | string): void;
     };
 };
 type RuntimeGlobals = {

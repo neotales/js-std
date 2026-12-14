@@ -88,5 +88,9 @@ export declare function expand(template: string, options?: SubstitutionOptions):
 export declare function expand(template: string, get: (key: string) => string | undefined, set: (key: string, value: string) => void, options?: SubstitutionOptions): string;
 /**
  * Expands variables asynchronously and resolves URL-like output with an optional protocol handler.
+ *
+ * When command substitution is enabled, commands run through the streaming
+ * async runner (real timeout abort and incremental output cap) instead of the
+ * synchronous executor used by {@linkcode expand}.
  */
 export declare function expandAsync(template: string, options?: AsyncSubstitutionOptions): Promise<string>;

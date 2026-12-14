@@ -245,10 +245,36 @@ function commandFailure(code?: number | null, signal?: string | null): Error {
   );
 }
 
-function runCommand(command: string, options: CommandsOptions) {
-  if (command.length === 0) {
-    return "";
+/**
+ * Default command-output cap (1 MiB). Kept uniform across runtimes so a
+ * template that is safe on Vael is not unbounded on Node/Deno/Bun.
+ */
+const DEFAULT_MAX_OUTPUT_BYTES = 1_048_576;
+
+class CommandOutputLimitError extends Error {
+  constructor(readonly limit: number) {
+    super(`Command output exceeds the maximum size of ${limit} bytes.`);
+    this.name = "CommandOutputLimitError";
   }
+}
+
+function outputLimit(options: CommandsOptions): number {
+  return options.maxSize !== undefined && options.maxSize > 0
+    ? options.maxSize
+    : DEFAULT_MAX_OUTPUT_BYTES;
+}
+
+function commandTimeout(options: CommandsOptions): number | undefined {
+  return options.timeout !== undefined && options.timeout > 0
+    ? options.timeout
+    : undefined;
+}
+
+function prepareCommand(
+  command: string,
+  options: CommandsOptions,
+): { exe: string; args: string[] } | undefined {
+  if (command.length === 0) return undefined;
 
   if (options.allowed !== undefined && options.shell) {
     throw new TypeError(
@@ -262,34 +288,69 @@ function runCommand(command: string, options: CommandsOptions) {
     ? [...(WINDOWS ? ["powershell.exe", "-Command"] : ["bash", "-c"]), command]
     : split(command);
   const exe = commandArgs.shift() ?? "";
-  if (!exe) return "";
+  return exe ? { exe, args: commandArgs } : undefined;
+}
+
+function limitOutput(output: string, options: CommandsOptions): string {
+  const limit = outputLimit(options);
+  if (utf8ByteLength(output, limit) > limit) {
+    throw new CommandOutputLimitError(limit);
+  }
+  return output;
+}
+
+function isBufferLimitError(error: unknown): boolean {
+  const value = error as { code?: unknown; message?: unknown } | undefined;
+  return value?.code === "ENOBUFS" ||
+    /maxBuffer|ENOBUFS/i.test(String(value?.message ?? ""));
+}
+
+/**
+ * Synchronous command execution.
+ *
+ * Sync limitations are real and documented here rather than hidden:
+ * - Deno only exposes `outputSync()`, which buffers all output before
+ *   returning, so the timeout cannot interrupt a hung child and the cap can
+ *   only be checked after buffering. Use `expandAsync()` for a real
+ *   timeout/streaming cap on Deno.
+ * - Bun/Node `spawnSync` accept `timeout`/`maxBuffer`; Vael's native
+ *   `execSync` accepts both and aborts at the cap. All paths also run
+ *   `limitOutput` with the same 1 MiB default so the contract is uniform.
+ */
+function runCommandSync(
+  exe: string,
+  args: string[],
+  options: CommandsOptions,
+): string {
+  const maxBytes = outputLimit(options);
+  const timeout = commandTimeout(options);
 
   if (globals.Deno) {
+    // No signal: `outputSync()` is synchronous, so an AbortSignal could never
+    // fire mid-run and is deliberately not passed here.
     const cmd = new globals.Deno.Command(exe, {
-      args: commandArgs,
+      args,
       stdout: "piped",
       stderr: "piped",
-      ...(options.timeout !== undefined && options.timeout > 0 && typeof AbortSignal !== "undefined" && "timeout" in AbortSignal
-        ? { signal: (AbortSignal as { timeout: (ms: number) => AbortSignal }).timeout(options.timeout) }
-        : {}),
     });
-
-    const o1 = cmd.outputSync();
-    if (o1.code !== 0) throw commandFailure(o1.code);
-    if (o1.stdout.length === 0) {
-      return "";
-    }
-    return limitOutput(decodeUtf8(o1.stdout), options);
+    const output = cmd.outputSync();
+    if (output.code !== 0) throw commandFailure(output.code);
+    return limitOutput(decodeUtf8(output.stdout), options);
   }
 
   if (globals.Bun?.spawnSync) {
-    const child = globals.Bun.spawnSync([exe, ...commandArgs], {
+    const child = globals.Bun.spawnSync([exe, ...args], {
       stderr: "pipe",
       stdout: "pipe",
-      ...(options.timeout !== undefined && options.timeout > 0 ? { timeout: options.timeout } : {}),
-      ...(options.maxSize !== undefined && options.maxSize > 0 ? { maxBuffer: options.maxSize } : {}),
+      ...(timeout !== undefined ? { timeout } : {}),
+      maxBuffer: maxBytes,
     });
-    if (child.error) throw child.error;
+    if (child.error) {
+      if (isBufferLimitError(child.error)) {
+        throw new CommandOutputLimitError(maxBytes);
+      }
+      throw child.error;
+    }
     if (child.signalCode) throw commandFailure(null, String(child.signalCode));
     if (child.exitCode !== undefined && child.exitCode !== 0) {
       throw commandFailure(child.exitCode);
@@ -309,46 +370,32 @@ function runCommand(command: string, options: CommandsOptions) {
         "synchronous command execution is unavailable in this runtime",
       );
     }
-    const nativeOptions: {
-      stdout: "piped";
-      stderr: "piped";
-      timeout?: number;
-      maxOutputBytes?: number;
-    } = {
+    const child = execSync(exe, args, {
       stdout: "piped",
       stderr: "piped",
-      maxOutputBytes: options.maxSize ?? 1_048_576,
-    };
-    if (options.timeout !== undefined && options.timeout > 0) {
-      nativeOptions.timeout = options.timeout;
-    }
-    if (options.maxSize !== undefined && options.maxSize > 0) {
-      nativeOptions.maxOutputBytes = options.maxSize;
-    }
-    const child = execSync(exe, commandArgs, nativeOptions);
+      maxOutputBytes: maxBytes,
+      ...(timeout !== undefined ? { timeout } : {}),
+    });
     if (child.timedOut) throw commandFailure(null, "timeout");
     if (child.signal) throw commandFailure(null, child.signal);
     if (child.code !== 0) throw commandFailure(child.code);
-    if (child.truncated) {
-      throw new Error(
-        `Command output exceeds the maximum size of ${nativeOptions.maxOutputBytes} bytes.`,
-      );
-    }
+    if (child.truncated) throw new CommandOutputLimitError(maxBytes);
     return limitOutput(child.text(), options);
   }
 
   const spawnSync = loadChildProcess()?.spawnSync;
-  if (!spawnSync) {
-    return "";
-  }
+  if (!spawnSync) return "";
 
-  const child = spawnSync(exe, commandArgs, {
-    maxBuffer: options.maxSize,
+  const child = spawnSync(exe, args, {
+    maxBuffer: maxBytes,
     stdio: "pipe",
-    timeout: options.timeout,
+    timeout,
   });
 
   if (child.error) {
+    if (isBufferLimitError(child.error)) {
+      throw new CommandOutputLimitError(maxBytes);
+    }
     throw child.error;
   }
   if (child.signal) throw commandFailure(null, child.signal);
@@ -359,16 +406,216 @@ function runCommand(command: string, options: CommandsOptions) {
   return limitOutput(child.stdout.toString(), options);
 }
 
-function limitOutput(output: string, options: CommandsOptions): string {
-  if (
-    options.maxSize !== undefined &&
-    utf8ByteLength(output, options.maxSize) > options.maxSize
-  ) {
-    throw new Error(
-      `Command output exceeds the maximum size of ${options.maxSize} bytes.`,
-    );
+function runCommand(command: string, options: CommandsOptions): string {
+  const prepared = prepareCommand(command, options);
+  return prepared ? runCommandSync(prepared.exe, prepared.args, options) : "";
+}
+
+function concatBytes(chunks: Uint8Array[], total: number): Uint8Array {
+  if (chunks.length === 1 && chunks[0]!.length === total) return chunks[0]!;
+  const output = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    output.set(chunk, offset);
+    offset += chunk.length;
   }
   return output;
+}
+
+/** Drains a stream so a child writing to stderr cannot block on backpressure. */
+async function drainStream(
+  stream: ReadableStream<Uint8Array> | null | undefined,
+): Promise<void> {
+  if (!stream) return;
+  try {
+    const reader = stream.getReader();
+    while (!(await reader.read()).done) {
+      // discard: only stdout is part of the substitution result
+    }
+  } catch {
+    // The stream rejects when the child is killed; nothing to report.
+  }
+}
+
+/** Reads stdout incrementally and throws as soon as the cap is exceeded. */
+async function readCapped(
+  stream: ReadableStream<Uint8Array> | null | undefined,
+  limit: number,
+): Promise<Uint8Array> {
+  if (!stream) return new Uint8Array(0);
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  const reader = stream.getReader();
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > limit) {
+      await reader.cancel().catch(() => {});
+      throw new CommandOutputLimitError(limit);
+    }
+    chunks.push(value);
+  }
+  return concatBytes(chunks, total);
+}
+
+async function runDenoAsync(
+  exe: string,
+  args: string[],
+  options: CommandsOptions,
+): Promise<string> {
+  const deno = globals.Deno;
+  if (!deno) throw new Error("Deno runtime unavailable");
+  const limit = outputLimit(options);
+  const timeout = commandTimeout(options);
+  const controller = new AbortController();
+  const timer = timeout !== undefined
+    ? setTimeout(() => controller.abort(), timeout)
+    : undefined;
+  const child = new deno.Command(exe, {
+    args,
+    stdout: "piped",
+    stderr: "piped",
+    signal: controller.signal,
+  }).spawn();
+  const stderrDrained = drainStream(child.stderr);
+  try {
+    const stdout = await readCapped(child.stdout, limit);
+    const status = await child.status;
+    if (controller.signal.aborted) throw commandFailure(null, "timeout");
+    if (status.signal) throw commandFailure(null, status.signal);
+    if (status.code !== 0) throw commandFailure(status.code);
+    return limitOutput(decodeUtf8(stdout), options);
+  } catch (error) {
+    if (error instanceof CommandOutputLimitError) {
+      try {
+        child.kill("SIGKILL");
+      } catch {
+        // Already exited between the cap check and the kill.
+      }
+    }
+    throw error;
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+    await stderrDrained;
+  }
+}
+
+async function runBunAsync(
+  bun: NonNullable<typeof globals.Bun>,
+  exe: string,
+  args: string[],
+  options: CommandsOptions,
+): Promise<string> {
+  const spawn = bun.spawn;
+  if (!spawn) throw new Error("Bun.spawn unavailable");
+  const limit = outputLimit(options);
+  const timeout = commandTimeout(options);
+  const child = spawn([exe, ...args], { stdout: "pipe", stderr: "pipe" });
+  const stderrDrained = drainStream(child.stderr);
+  let timedOut = false;
+  const timer = timeout !== undefined
+    ? setTimeout(() => {
+      timedOut = true;
+      child.kill();
+    }, timeout)
+    : undefined;
+  try {
+    const stdout = await readCapped(child.stdout, limit);
+    const code = await child.exited;
+    if (timedOut) throw commandFailure(null, "timeout");
+    if (child.signalCode) throw commandFailure(null, String(child.signalCode));
+    if (code !== 0) throw commandFailure(code);
+    return limitOutput(decodeUtf8(stdout), options);
+  } catch (error) {
+    if (error instanceof CommandOutputLimitError) {
+      try {
+        child.kill();
+      } catch {
+        // Already exited.
+      }
+    }
+    throw error;
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+    await stderrDrained;
+  }
+}
+
+function runNodeAsync(
+  spawn: typeof import("node:child_process").spawn,
+  exe: string,
+  args: string[],
+  options: CommandsOptions,
+): Promise<string> {
+  const limit = outputLimit(options);
+  const timeout = commandTimeout(options);
+  const child = spawn(exe, args, { stdio: ["ignore", "pipe", "ignore"] });
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  let timedOut = false;
+  let settled = false;
+  const timer = timeout !== undefined
+    ? setTimeout(() => {
+      timedOut = true;
+      child.kill("SIGKILL");
+    }, timeout)
+    : undefined;
+  return new Promise<string>((resolve, reject) => {
+    const fail = (error: Error) => {
+      if (settled) return;
+      settled = true;
+      reject(error);
+    };
+    child.stdout?.on("data", (chunk: Uint8Array) => {
+      if (settled) return;
+      total += chunk.length;
+      if (total > limit) {
+        child.kill("SIGKILL");
+        fail(new CommandOutputLimitError(limit));
+        return;
+      }
+      chunks.push(chunk);
+    });
+    child.on("error", (error) => fail(error));
+    child.on("close", (code, signal) => {
+      if (timer !== undefined) clearTimeout(timer);
+      if (settled) return;
+      settled = true;
+      if (timedOut) return reject(commandFailure(null, "timeout"));
+      if (signal) return reject(commandFailure(null, signal));
+      if (code !== 0) return reject(commandFailure(code));
+      resolve(limitOutput(decodeUtf8(concatBytes(chunks, total)), options));
+    });
+  });
+}
+
+/**
+ * Asynchronous command execution used by `expandAsync()`.
+ *
+ * Unlike the synchronous path this streams stdout and enforces the cap
+ * incrementally, aborting the child as soon as it exceeds `maxSize`
+ * (default 1 MiB). Timeouts are real: Deno aborts the `AbortSignal`, Bun/Node
+ * kill the child. Native Vael (no async spawn exposed) falls back to the
+ * native `execSync` executor, which still enforces both timeout and cap.
+ */
+async function runCommandAsync(
+  command: string,
+  options: CommandsOptions,
+): Promise<string> {
+  const prepared = prepareCommand(command, options);
+  if (!prepared) return "";
+  const { exe, args } = prepared;
+
+  if (globals.Deno) return await runDenoAsync(exe, args, options);
+  const bun = globals.Bun;
+  if (bun?.spawn) return await runBunAsync(bun, exe, args, options);
+  const spawn = loadChildProcess()?.spawn;
+  if (spawn) return await runNodeAsync(spawn, exe, args, options);
+
+  // No async spawn exposed (e.g. native Vael/Lite): the native sync executor
+  // still applies the timeout and output cap before returning.
+  return runCommandSync(exe, args, options);
 }
 
 /**
@@ -668,12 +915,34 @@ export function expand(
 
 /**
  * Expands variables asynchronously and resolves URL-like output with an optional protocol handler.
+ *
+ * When command substitution is enabled, commands run through the streaming
+ * async runner (real timeout abort and incremental output cap) instead of the
+ * synchronous executor used by {@linkcode expand}.
  */
 export async function expandAsync(
   template: string,
   options?: AsyncSubstitutionOptions,
 ): Promise<string> {
-  const output = expand(template, options);
+  if (typeof template !== "string" || template.length === 0) return "";
+  const commands = commandOptions(options?.commands);
+  let output: string;
+  if (commands.enabled && options?.variableExpansion !== false) {
+    const { template: substituted, outputs } = await substituteCommandsAsync(
+      template,
+      options ?? {},
+      commands,
+    );
+    const expanded = expand(substituted, { ...options, commands: false });
+    output = outputs.length === 0 ? expanded : expanded.replace(
+      // Function replacer: command output is inserted literally, so `$&`,
+      // `$1`, etc. in a substituted secret are never treated as patterns.
+      /\uE000NEOTALES_CMD_(\d+)\uE001/g,
+      (_, index: string) => outputs[Number(index)] ?? "",
+    );
+  } else {
+    output = expand(template, options);
+  }
   if (!options?.protocolHandler) return output;
   const handler = options.protocolHandler;
   const pattern = /[A-Za-z][A-Za-z\d+.-]*:\/\/[^\s]+/g;
@@ -689,4 +958,84 @@ export async function expandAsync(
   }
   result += output.slice(lastIndex);
   return result;
+}
+
+/**
+ * Resolves command substitutions asynchronously and replaces each with an
+ * inert placeholder that the synchronous variable-expansion pass leaves
+ * untouched. Mirrors the sync parser's grammar: `\$` is not a command,
+ * `$(` inside `%NAME%` or `${...}` is literal, and the first `)` closes.
+ */
+async function substituteCommandsAsync(
+  template: string,
+  options: SubstitutionOptions,
+  commands: CommandsOptions,
+): Promise<{ template: string; outputs: string[] }> {
+  const variableExpansion = options.variableExpansion ?? true;
+  const windowsExpansion = options.windowsExpansion ?? false;
+  const outputs: string[] = [];
+  let substituted = "";
+  let i = 0;
+  while (i < template.length) {
+    // Preserve `\$` so the synchronous pass still treats it as an escape.
+    if (
+      variableExpansion && template.charCodeAt(i) === backslash &&
+      template.charCodeAt(i + 1) === dollar
+    ) {
+      substituted += template.slice(i, i + 2);
+      i += 2;
+      continue;
+    }
+    if (windowsExpansion && template.charCodeAt(i) === percent) {
+      // Copy the whole `%NAME%` region verbatim without looking for `$(`
+      // inside it: the sync parser accumulates everything up to the closing
+      // `%` as a variable name. `%%` emits a literal pair and stays in
+      // Windows mode, so an empty run keeps consuming.
+      const start = i;
+      i++;
+      let tokenLength = 0;
+      while (i < template.length) {
+        if (template.charCodeAt(i) === percent) {
+          if (tokenLength === 0) {
+            i++;
+            continue;
+          }
+          i++;
+          break;
+        }
+        tokenLength++;
+        i++;
+      }
+      substituted += template.slice(start, i);
+      continue;
+    }
+    if (variableExpansion && template.charCodeAt(i) === dollar) {
+      const next = template.charCodeAt(i + 1);
+      const remaining = template.length - i - 1;
+      if (commands.enabled && next === openParen && remaining > 2) {
+        const close = template.indexOf(")", i + 2);
+        // The sync parser drops an unterminated substitution without running it.
+        if (close === -1) break;
+        const command = template.slice(i + 2, close);
+        if (command.length === 0) {
+          throw new Error("Bad substitution, missing command.");
+        }
+        outputs.push((await runCommandAsync(command, commands)).trim());
+        substituted += `\uE000NEOTALES_CMD_${outputs.length - 1}\uE001`;
+        i = close + 1;
+        continue;
+      }
+      if (next === openBrace && remaining > 3) {
+        // `${...}` words are emitted literally; `$(` inside them is not run.
+        const close = template.indexOf("}", i + 2);
+        const stop = close === -1 ? template.length : close + 1;
+        substituted += template.slice(i, stop);
+        i = stop;
+        continue;
+      }
+    }
+    substituted += template[i];
+    i++;
+  }
+  return { template: substituted, outputs };
 }

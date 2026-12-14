@@ -22,6 +22,24 @@ function expectThrows(fn: () => unknown, matcher?: string | RegExp | (new (...ar
   throw new Error("expected an error");
 }
 
+async function expectRejects(
+  fn: () => Promise<unknown>,
+  matcher: RegExp | (new (...args: never[]) => Error),
+): Promise<void> {
+  try {
+    await fn();
+  } catch (error) {
+    if (matcher instanceof RegExp) {
+      const message = error instanceof Error ? error.message : String(error);
+      ok(matcher.test(message), `expected ${matcher}, got ${message}`);
+    } else {
+      ok(error instanceof matcher, `expected ${matcher.name}, got ${String(error)}`);
+    }
+    return;
+  }
+  throw new Error("expected a rejection");
+}
+
 const WINDOWS_HOST =
   (globalThis as { process?: { platform?: string } }).process?.platform === "win32" ||
   (globalThis as { Deno?: { build?: { os?: string } } }).Deno?.build?.os === "windows";
@@ -56,6 +74,20 @@ function testCommand(name: string, fn: () => void): void {
     if (!canRunCommands()) t.skip("this runtime exposes no synchronous command execution");
     fn();
   });
+}
+
+function testCommandAsync(name: string, fn: () => Promise<void>): void {
+  testAsync(name, async (t) => {
+    if (!canRunCommands()) t.skip("this runtime exposes no command execution");
+    await fn();
+  });
+}
+
+function largeOutputCommand(): string {
+  const payload = "a".repeat(4096);
+  return WINDOWS_HOST
+    ? `Write-Output ('a' * ${payload.length})`
+    : `printf '%s' '${payload}'`;
 }
 
 
@@ -512,6 +544,43 @@ testCommand("expand::command substitution rejects unpermitted commands", () => {
         commands: ["not-the-runtime"],
       }),
     UnpermittedCommandError,
+  );
+});
+
+testCommand("expand::command substitution enforces maxSize", () => {
+  const { get, set } = createEnv();
+  expectThrows(
+    () =>
+      expand(`$(${largeOutputCommand()})`, get, set, {
+        commands: { enabled: true, shell: true, maxSize: 64 },
+      }),
+    /maximum size|maxBuffer|ENOBUFS|exceed/i,
+  );
+});
+
+testCommandAsync("expandAsync::streams and aborts oversized output", async () => {
+  await expectRejects(
+    () =>
+      expandAsync(`$(${largeOutputCommand()})`, {
+        commands: { enabled: true, shell: true, maxSize: 64 },
+      }),
+    /maximum size|maxBuffer|ENOBUFS|exceed/i,
+  );
+});
+
+testCommandAsync("expandAsync::timeout aborts a hung command", async () => {
+  const command = WINDOWS_HOST ? "Start-Sleep -Seconds 10" : "sleep 10";
+  const start = Date.now();
+  await expectRejects(
+    () =>
+      expandAsync(`$(${command})`, {
+        commands: { enabled: true, shell: true, timeout: 150 },
+      }),
+    /timeout|timed out|signal/i,
+  );
+  ok(
+    Date.now() - start < 5000,
+    "a timed-out command must be killed, not awaited to completion",
   );
 });
 

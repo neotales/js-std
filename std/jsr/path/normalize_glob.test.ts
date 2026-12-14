@@ -36,3 +36,26 @@ test("path::normalizeGlob globstar placeholder does not leak NUL", () => {
   const out = normalizeGlob("foo/**/..\\bar", { globstar: true });
   ok(!out.includes("\0"));
 });
+
+test("path::normalizeGlob preserves runs of .. after **", () => {
+  const posixCases: Array<[string, string]> = [
+    ["a/**/../..", "a/**/../.."],
+    ["**/../..", "**/../.."],
+    ["a/**/..", "a/**/.."],
+    ["a/**/../b", "a/**/../b"],
+    ["**/../x", "**/../x"],
+  ];
+  for (const [input, expected] of posixCases) {
+    equal(posix.normalizeGlob(input, { globstar: true }), expected);
+  }
+  const windowsCases: Array<[string, string]> = [
+    ["a/**/../..", "a\\**\\..\\.."],
+    ["**/../..", "**\\..\\.."],
+    ["a/**/..", "a\\**\\.."],
+    ["a/**/../b", "a\\**\\..\\b"],
+    ["**/../x", "**\\..\\x"],
+  ];
+  for (const [input, expected] of windowsCases) {
+    equal(windows.normalizeGlob(input, { globstar: true }), expected);
+  }
+});

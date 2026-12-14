@@ -21,8 +21,14 @@ export function normalizeGlob(glob, options = {}) {
     }
     parts.push(cur);
     for (let i = 1; i < parts.length; i++) {
-        if (parts[i] === ".." && parts[i - 1] === "**")
+        // Protect a run of `..` segments immediately after `**` (including a
+        // chain such as `**/../..`) so normalize() cannot pop a level. Only a
+        // `..` whose predecessor is a literal `**` or an already-protected `..`
+        // qualifies; a later `..` still collapses an ordinary segment.
+        if (parts[i] === ".." &&
+            (parts[i - 1] === "**" || parts[i - 1] === "\uE000NEOTALESDOTDOT\uE001")) {
             parts[i] = "\uE000NEOTALESDOTDOT\uE001";
+        }
     }
     return normalize(parts.join("/")).replace(/\uE000NEOTALESDOTDOT\uE001/g, "..");
 }

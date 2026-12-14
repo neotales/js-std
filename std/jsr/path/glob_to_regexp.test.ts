@@ -391,6 +391,23 @@ test("path::globToRegExp nested extended quantifiers are not catastrophic", () =
   ok(re.test("/" + "a".repeat(24)));
 });
 
+test("path::globToRegExp overlapping alternation residual is documented", () => {
+  // Residual class named in the JSDoc/CHANGELOG: `+(a|aa)` is NOT collapsed
+  // (only directly-nested quantifiers are), so it still backtracks. Keep the
+  // adversarial input short enough to bound the run, and assert the compiled
+  // shape so a future collapsing fix makes this test fail loudly and get
+  // rewritten rather than silently leaving stale documentation.
+  const re = posixGlobToRegExp("/+(a|aa)", { extended: true });
+  ok(
+    re.source.includes("(?:a|aa)+"),
+    `expected the uncollapsed overlapping alternation, got ${re.source}`,
+  );
+  const start = Date.now();
+  ok(!re.test("/" + "a".repeat(18) + "b"));
+  ok(Date.now() - start < 500, "bounded residual input must still complete promptly");
+  ok(re.test("/" + "a".repeat(18)));
+});
+
 test("path::windows globToRegExp handles backslash in character class", () => {
   const re = windowsGlobToRegExp("[\\]");
   ok(re.test("\\"));

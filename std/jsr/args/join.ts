@@ -99,7 +99,7 @@ export function windowsJoin(args: string[]): string {
 
     const { found, codePoints } = containsWindowsSpecialChars(arg);
     if (!found) {
-      sb.push(...(codePoints ?? []));
+      if (codePoints) for (let i = 0; i < codePoints.length; i++) sb.push(codePoints[i]);
       continue;
     }
 
@@ -118,9 +118,7 @@ export function windowsJoin(args: string[]): string {
         case 34: {
           const times = 2 * backslashCount + 1;
           backslashCount = 0;
-          if (times > 0) {
-            sb.push(...Array(times).fill(92));
-          }
+          for (let n = 0; n < times; n++) sb.push(92);
 
           sb.push(34); // close double quote
           continue;
@@ -131,7 +129,7 @@ export function windowsJoin(args: string[]): string {
             if (backslashCount === 1) {
               sb.push(92);
             } else {
-              sb.push(...Array(backslashCount).fill(92));
+              for (let n = 0; n < backslashCount; n++) sb.push(92);
             }
             backslashCount = 0;
           }
@@ -144,8 +142,9 @@ export function windowsJoin(args: string[]): string {
     if (backslashCount > 0) {
       // Trailing backslashes precede the closing quote, so per Win32
       // CommandLineToArgvW rules they must be doubled (2*n); an odd count
-      // would escape the closing quote and misparse the argument.
-      sb.push(...Array(2 * backslashCount).fill(92));
+      // would escape the closing quote and misparse the argument. A loop
+      // avoids the `push(...Array(n))` spread RangeError on long runs.
+      for (let n = 0; n < 2 * backslashCount; n++) sb.push(92);
       backslashCount = 0;
     }
 
@@ -190,7 +189,7 @@ export function unixJoin(args: string[]): string {
     const c = args[i];
     const { found, codePoints } = containsSpecialChars(c);
     if (!found) {
-      sb.push(...(codePoints ?? []));
+      if (codePoints) for (let j = 0; j < codePoints.length; j++) sb.push(codePoints[j]);
       continue;
     }
 
