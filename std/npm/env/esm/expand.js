@@ -226,6 +226,12 @@ function isBufferLimitError(error) {
     return value?.code === "ENOBUFS" ||
         /maxBuffer|ENOBUFS/i.test(String(value?.message ?? ""));
 }
+/** Normalizes a captured stdout value to bytes for cap checks. */
+function stdoutBytes(stdout) {
+    if (typeof stdout === "string")
+        return encodeUtf8(stdout);
+    return stdout ?? new Uint8Array(0);
+}
 /**
  * Synchronous command execution.
  *
@@ -237,6 +243,12 @@ function isBufferLimitError(error) {
  * - Bun/Node `spawnSync` accept `timeout`/`maxBuffer`; Vael's native
  *   `execSync` accepts both and aborts at the cap. All paths also run
  *   `limitOutput` with the same 1 MiB default so the contract is uniform.
+ * - Bun reports a `maxBuffer` kill as `signalCode: "SIGTERM"` with no `error`,
+ *   so the cap is requested as `maxSize + 1` and a captured stdout larger
+ *   than `maxSize` is what identifies the overflow. The size check runs
+ *   before the signal/exit checks on every runtime so an oversized buffer is
+ *   never misreported as `terminated by signal SIGTERM`; a real external
+ *   signal with output under the cap still surfaces as a signal failure.
  */
 function runCommandSync(exe, args, options) {
     const maxBytes = outputLimit(options);
@@ -250,6 +262,9 @@ function runCommandSync(exe, args, options) {
             stderr: "piped",
         });
         const output = cmd.outputSync();
+        if (output.stdout.byteLength > maxBytes) {
+            throw new CommandOutputLimitError(maxBytes);
+        }
         if (output.code !== 0)
             throw commandFailure(output.code);
         return limitOutput(decodeUtf8(output.stdout), options);
@@ -259,7 +274,9 @@ function runCommandSync(exe, args, options) {
             stderr: "pipe",
             stdout: "pipe",
             ...(timeout !== undefined ? { timeout } : {}),
-            maxBuffer: maxBytes,
+            // One byte over the cap keeps an exactly-at-cap result successful while
+            // still making an over-cap kill distinguishable from an external signal.
+            maxBuffer: maxBytes + 1,
         });
         if (child.error) {
             if (isBufferLimitError(child.error)) {
@@ -267,14 +284,17 @@ function runCommandSync(exe, args, options) {
             }
             throw child.error;
         }
+        const stdout = stdoutBytes(child.stdout);
+        // Before signal/exit: Bun turns a maxBuffer kill into SIGTERM.
+        if (stdout.byteLength > maxBytes) {
+            throw new CommandOutputLimitError(maxBytes);
+        }
         if (child.signalCode)
             throw commandFailure(null, String(child.signalCode));
         if (child.exitCode !== undefined && child.exitCode !== 0) {
             throw commandFailure(child.exitCode);
         }
-        return limitOutput(typeof child.stdout === "string"
-            ? child.stdout
-            : decodeUtf8(child.stdout ?? new Uint8Array(0)), options);
+        return limitOutput(decodeUtf8(stdout), options);
     }
     if (globals.Vael) {
         const execSync = loadVaelExec()?.execSync;
@@ -289,19 +309,22 @@ function runCommandSync(exe, args, options) {
         });
         if (child.timedOut)
             throw commandFailure(null, "timeout");
+        if (child.truncated || child.stdout.byteLength > maxBytes) {
+            throw new CommandOutputLimitError(maxBytes);
+        }
         if (child.signal)
             throw commandFailure(null, child.signal);
         if (child.code !== 0)
             throw commandFailure(child.code);
-        if (child.truncated)
-            throw new CommandOutputLimitError(maxBytes);
         return limitOutput(child.text(), options);
     }
     const spawnSync = loadChildProcess()?.spawnSync;
     if (!spawnSync)
         return "";
     const child = spawnSync(exe, args, {
-        maxBuffer: maxBytes,
+        // Same one-byte margin as Bun so a result exactly at the cap is not an
+        // ENOBUFS error.
+        maxBuffer: maxBytes + 1,
         stdio: "pipe",
         timeout,
     });
@@ -311,12 +334,16 @@ function runCommandSync(exe, args, options) {
         }
         throw child.error;
     }
+    const stdout = stdoutBytes(child.stdout);
+    if (stdout.byteLength > maxBytes) {
+        throw new CommandOutputLimitError(maxBytes);
+    }
     if (child.signal)
         throw commandFailure(null, child.signal);
     if (child.status !== null && child.status !== 0) {
         throw commandFailure(child.status);
     }
-    return limitOutput(child.stdout.toString(), options);
+    return limitOutput(decodeUtf8(stdout), options);
 }
 function runCommand(command, options) {
     const prepared = prepareCommand(command, options);
