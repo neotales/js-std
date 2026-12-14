@@ -24,7 +24,7 @@ Automation runs on VaelJS (`vjs`, pinned `0.0.0-alpha.16`); tasks live in
 
 ```sh
 vjs tasks              # list all tasks
-vjs check              # manifest drift, pins, readmes, types, Bun/Node/Deno/VaelJS lanes
+vjs check              # manifest drift, pins, readmes, types, Bun/Node/Deno/VaelJS+Lite lanes
 vjs bench              # multi-runtime benchmarks -> docs/benchmarks.md (.build/bench.json)
 vjs release:preflight  # dry-run packaging + registry checks against the release tag
 vjs release:notes      # preview release notes from git history since the previous SemVer tag
@@ -94,7 +94,7 @@ The matrix is the locally installed host's observed result, not a universal
 support promise. On the Linux verification host (Bun 1.4.5, Node 26.15.0,
 Deno 2.9.9, Ende 2026.11.06, QuickJS-ng 0.18.0, workerd 1.20261109.1,
 txiki.js 26.11.0, JerryScript 3.0.0, ClearScript on .NET SDK 11.0.100,
-VaelJS 0.0.0-alpha.15, and Playwright 1.65.0). The full run found WebKit's executable
+VaelJS 0.0.0-alpha.15 at the time of that run, and Playwright 1.65.0; historical observation, not the current alpha.16 pin). The full run found WebKit's executable
 but could not launch it because host `libicu74` and `libxml2` dependencies
 are absent; this is reported as unavailable and remains nonzero, never a
 green matrix. Firefox and Chromium executed. CI runs all eight tested modules

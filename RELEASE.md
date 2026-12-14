@@ -41,8 +41,8 @@ Never edit `ende.json` or `std/npm/*` by hand; regenerate them.
 
 ## Pre-tag local gate
 
-Run these exact commands locally before tagging. All must pass, on a clean
-tree, from a commit that will be tagged:
+Run these exact commands locally **before tagging**. All must pass, on a
+clean tree, from a commit that will be tagged:
 
 ```sh
 vjs check
@@ -52,23 +52,34 @@ vjs release:notes
 
 - `vjs check` — Ende/manifest drift (`check:ende`, `check:packages`,
   `check:pins`, `check:readmes`), typecheck, and the Bun/Node/Deno/VaelJS
-  runtime lanes.
-- `vjs release:preflight` — live preflight against npm and JSR: manifest
-  alignment against the tag, `deno publish --dry-run` per JSR package,
-  `pnpm pack` per npm package with the `workspace:` guard (no `workspace:`
-  specifier may survive into a packed tarball), and registry status per
-  package (see “Partial-release retry” below).
+  runtime lanes (compat, native, Lite, Lite-native).
+- `vjs release:preflight` — live preflight against npm and JSR. The task
+  passes `--allow-missing-tag`, so no git tag needs to exist yet: manifest
+  alignment is validated against the lockstep manifest version shared by
+  all 8 packages (JSR `deno.json`/`ende.json` and npm twins must agree),
+  export graphs are audited, `deno publish --dry-run` runs per JSR package,
+  `pnpm pack` runs per npm package with the `workspace:` guard (no
+  `workspace:` specifier may survive into a packed tarball), and registry
+  status is reported per package (see “Partial-release retry” below).
+  Whenever a tag *is* present — an explicit `--tag`/`RELEASE_TAG`, or a
+  bare SemVer `GITHUB_REF_NAME` on a tag/`workflow_dispatch` run — strict
+  verification applies instead: the tag must be annotated and point at
+  `HEAD`/`GITHUB_SHA`, and `--publish` always requires such a tag.
 - `vjs release:notes` — preview the release notes generated from git
   history since the previous bare SemVer tag. It does not create a GitHub
   Release.
 
-`release:preflight` resolves the tag from `--tag`, `RELEASE_TAG`, or
-`GITHUB_REF_NAME`, and verifies it is an annotated tag pointing at `HEAD`.
-So run it after creating the local annotated tag (below) and before pushing
-anything. For a fully offline local dry-run without touching the registries:
+After creating the annotated tag (below), re-run the gate against the
+tagged commit so the strict tag checks pass on the exact tagged tree:
 
 ```sh
-vjs eng/release-preflight.vts --preflight --skip-registry
+RELEASE_TAG=v0.1.0-alpha.1 vjs release:preflight
+```
+
+For a fully offline local dry-run without touching the registries:
+
+```sh
+vjs eng/release-preflight.vts --preflight --allow-missing-tag --skip-registry
 ```
 
 That variant still runs the manifest audit, `deno publish --dry-run`, and
@@ -100,7 +111,10 @@ Rules:
 - **Never publish from a branch or a dirty tree.** `release.yml` publishes
   only on `refs/tags/v*` (`if: startsWith(github.ref, 'refs/tags/v')` on the
   `publish` job). A `workflow_dispatch` run executes checks and preflight
-  only; it never publishes, whatever ref it starts from.
+  only (`--preflight --allow-missing-tag`, so a branch ref validates
+  against the manifest version); it never publishes, whatever ref it
+  starts from. Dispatching from a tag ref still gets strict annotated-tag
+  verification, but publishing remains tag-push-only.
 - **Never re-tag a published version.** Registries reject republishing.
   If anything about a published `0.1.0-alpha.1` is wrong, bump to the next
   version (e.g. `0.1.0-alpha.2`) and release that instead.

@@ -49,7 +49,10 @@ test("Vael native builtin lookup short-circuits process lookup and preserves rec
   strictEqual(legacyCalled, false);
 });
 
-test("Vael node builtin lookup falls back only when absent", () => {
+test("Vael node builtin lookup treats undefined as denied (no process resurrection)", () => {
+  // H-9 negative control: Vael present + accessor exists + returns undefined
+  // for a node:* specifier (native/Lite, Node compat disabled) => denied.
+  // The legacy process accessor must NOT be consulted.
   const fallback = { selected: "process" };
   let processCalls = 0;
   const vael = { getBuiltInModule(this: unknown, specifier: string) {
@@ -61,9 +64,11 @@ test("Vael node builtin lookup falls back only when absent", () => {
     strictEqual(specifier, "node:fs");
     processCalls++;
     return fallback;
-  }, "node:fs"), fallback);
-  strictEqual(processCalls, 1);
+  }, "node:fs"), undefined);
+  strictEqual(processCalls, 0);
+  // Vael global without an accessor, and non-Vael hosts, keep the fallback.
   strictEqual(resolveBuiltinModule({}, () => fallback, "node:fs"), fallback);
+  strictEqual(resolveBuiltinModule(undefined, () => fallback, "node:fs"), fallback);
 });
 
 test("Vael lookup errors are retained without process retry", () => {

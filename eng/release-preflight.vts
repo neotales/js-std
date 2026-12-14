@@ -1,11 +1,18 @@
 // Release preflight / publish for @neotales/js-std (see
 // atlas/projects/js-lib/reports/release-readiness-spec.md sections 3.1-3.2).
 //
-// Modes: --check-ref | --preflight [--skip-registry] [--skip-deno]
-//        [--skip-pack] [--plan-out <path>] | --publish --expect-plan <path>
+// Modes: --check-ref | --preflight [--allow-missing-tag] [--skip-registry]
+//        [--skip-deno] [--skip-pack] [--plan-out <path>]
+//        | --publish --expect-plan <path>
 // Tag/version come from --tag, RELEASE_TAG, or GITHUB_REF_NAME. Publishing
 // is fail-closed: strict bare SemVer tags only, annotated tags only, and
 // malformed/network registry states abort instead of publishing.
+// --allow-missing-tag (preflight only) permits a pre-tag/branch dry run: a
+// missing or non-tag GITHUB_REF_NAME (e.g. `dev` on workflow_dispatch) is
+// treated as "no tag" and alignment is validated against the lockstep
+// manifest version instead. An explicit --tag/RELEASE_TAG, or a bare SemVer
+// GITHUB_REF_NAME, is still strictly verified, and --publish always
+// requires a real annotated tag.
 import { cmd } from "vael:exec";
 import {
   ensureDirSync,
@@ -269,6 +276,14 @@ function discover(failures: string[]): Discovered[] {
 
 function auditManifests(packages: Discovered[], tag: string | undefined, failures: string[]): void {
   const expectedVersion = tag === undefined ? undefined : tagVersion(tag);
+  // Lockstep: with no tag (pre-tag --allow-missing-tag dry run) alignment is
+  // validated against the shared manifest version, so all packages must agree.
+  const versions = new Set(packages.map((p) => p.jsr.version).filter(Boolean));
+  if (versions.size > 1) {
+    failures.push(
+      `manifest versions differ (lockstep required): ${[...versions].sort().join(", ")}`,
+    );
+  }
   for (const pkg of packages) {
     if (pkg.jsr.name !== `@neotales/${pkg.short}`) {
       failures.push(`${pkg.short}: unexpected JSR name ${pkg.jsr.name}`);
@@ -440,7 +455,8 @@ async function registryActions(
         jsr.set(pkg.short, "publish");
       } else if (res.status === 200) {
         const body = (await res.json()) as { scope?: string; name?: string; versions?: object };
-        if (body.scope !== "@neotales" || body.name !== pkg.short || typeof body.versions !== "object" || body.versions === null) {
+        // JSR meta.json reports scope without the "@" prefix ("neotales").
+        if ((body.scope !== "@neotales" && body.scope !== "neotales") || body.name !== pkg.short || typeof body.versions !== "object" || body.versions === null) {
           failures.push(`${pkg.short}: malformed JSR registry metadata`);
           jsr.set(pkg.short, "fail-closed");
         } else {
@@ -473,7 +489,14 @@ async function registryActions(
         if (body.name !== name || body.version !== version || !body.dist?.integrity || !body.dist?.tarball) {
           failures.push(`${pkg.short}: malformed npm registry metadata`);
           npm.set(pkg.short, "fail-closed");
-        } else if (local !== undefined && body.dist.integrity !== local) {
+        } else if (local === undefined) {
+          // No packed tarball (--skip-pack): content cannot be verified, so
+          // never claim verified-skip. Fail closed instead.
+          failures.push(
+            `${pkg.short}: already exists on npm but no local integrity was computed (--skip-pack); rerun without --skip-pack`,
+          );
+          npm.set(pkg.short, "fail-closed");
+        } else if (body.dist.integrity !== local) {
           failures.push(
             `${pkg.short}: already exists on npm with different content; bump version`,
           );
@@ -511,16 +534,33 @@ function topoFor(packages: Discovered[]): string[] {
 }
 
 async function buildPlan(opts: Record<string, string | boolean>): Promise<ReleasePlan> {
-  const tag = resolveTag(opts);
   const publishMode = opts["publish"] === true;
+  const allowMissingTag = opts["allow-missing-tag"] === true && !publishMode;
+  // An explicit --tag/RELEASE_TAG is always strict. A bare SemVer
+  // GITHUB_REF_NAME is a present tag and is strictly verified. Only a
+  // missing/non-tag GITHUB_REF_NAME (branch dispatch, e.g. `dev`) may be
+  // downgraded to "no tag" by --allow-missing-tag.
+  const explicitTag = typeof opts["tag"] === "string" || get("RELEASE_TAG") !== undefined;
+  let tag = resolveTag(opts);
+  if (tag !== undefined && !isBareSemVerTag(tag)) {
+    if (allowMissingTag && !explicitTag) {
+      tag = undefined;
+    } else {
+      throw new Error(`release tag '${tag}' is not a bare SemVer tag`);
+    }
+  }
   if (tag !== undefined) {
-    if (!isBareSemVerTag(tag)) throw new Error(`release tag '${tag}' is not a bare SemVer tag`);
     await checkRef(tag, publishMode);
   } else if (publishMode) {
     throw new Error("--publish requires a tag (--tag / RELEASE_TAG / GITHUB_REF_NAME)");
   }
-  if (opts["preflight"] === true && tag === undefined && opts["skip-registry"] !== true) {
-    throw new Error("--preflight requires a tag, or --skip-registry for an offline local dry-run");
+  if (
+    opts["preflight"] === true && tag === undefined && !allowMissingTag &&
+    opts["skip-registry"] !== true
+  ) {
+    throw new Error(
+      "--preflight requires a tag, --allow-missing-tag for a pre-tag/branch dry-run against the manifest version, or --skip-registry for an offline local dry-run",
+    );
   }
 
   const failures: string[] = [];
@@ -549,7 +589,9 @@ async function buildPlan(opts: Record<string, string | boolean>): Promise<Releas
   const byShort = new Map(packages.map((p) => [p.short, p]));
   return {
     tag: tag ?? null,
-    version: tag === undefined ? null : tagVersion(tag),
+    // No-tag dry runs validate (and report) the lockstep manifest version;
+    // auditManifests has already failed closed if packages disagree.
+    version: tag === undefined ? (packages[0]?.jsr.version ?? null) : tagVersion(tag),
     order,
     packages: order.map((short) => {
       const pkg = byShort.get(short) as Discovered;
@@ -567,25 +609,64 @@ async function buildPlan(opts: Record<string, string | boolean>): Promise<Releas
   };
 }
 
-function comparePlan(expected: ReleasePlan, actual: ReleasePlan): void {
+const SKIP_ACTIONS = new Set(["verified-skip", "skip-existing"]);
+
+/**
+ * TOCTOU guard for `--publish --expect-plan` (review #8): the freshly
+ * recomputed plan must match the preflight plan on tag, version, order, and
+ * per package name/version/dirs/sha512 integrity. The only tolerated drift
+ * is a registry action moving `publish -> verified-skip|skip-existing`
+ * (the version appeared between preflight and publish, so publishing must
+ * skip it rather than republish). Every other action change — including
+ * skip -> publish (version disappeared) or any integrity/name change —
+ * fails closed. Exported for unit tests.
+ */
+export function comparePlan(expected: ReleasePlan, actual: ReleasePlan): void {
+  if (expected.tag !== actual.tag) {
+    throw new Error(`--expect-plan tag ${expected.tag} != ${actual.tag}`);
+  }
+  if (expected.version !== actual.version) {
+    throw new Error(`--expect-plan version ${expected.version} != ${actual.version}`);
+  }
+  if (JSON.stringify(expected.order) !== JSON.stringify(actual.order)) {
+    throw new Error(
+      `--expect-plan order differs: plan ${expected.order.join(",")} != actual ${actual.order.join(",")}`,
+    );
+  }
   const key = (p: PlanPackage) => `${p.short}@${p.version}:${p.jsrDir}:${p.npmDir}`;
   const a = expected.packages.map(key).sort();
   const b = actual.packages.map(key).sort();
   if (JSON.stringify(a) !== JSON.stringify(b)) {
     throw new Error(`--expect-plan package set differs from checkout:\nplan: ${a.join(", ")}\nactual: ${b.join(", ")}`);
   }
-  if (expected.tag !== actual.tag) {
-    throw new Error(`--expect-plan tag ${expected.tag} != ${actual.tag}`);
+  const actualByShort = new Map(actual.packages.map((p) => [p.short, p]));
+  for (const exp of expected.packages) {
+    const act = actualByShort.get(exp.short) as PlanPackage;
+    const identity = (p: PlanPackage) =>
+      `${p.name}@${p.version} jsrDir=${p.jsrDir} npmDir=${p.npmDir} integrity=${p.integrity ?? "<none>"}`;
+    if (identity(exp) !== identity(act)) {
+      throw new Error(
+        `--expect-plan package ${exp.short} differs (name/version/dirs/integrity):\nplan: ${identity(exp)}\nactual: ${identity(act)}`,
+      );
+    }
+    for (const field of ["jsrAction", "npmAction"] as const) {
+      if (exp[field] === act[field]) continue;
+      if (exp[field] === "publish" && SKIP_ACTIONS.has(act[field])) continue;
+      throw new Error(
+        `--expect-plan ${exp.short}.${field} drifted: plan ${exp[field]} != actual ${act[field]} (only publish -> verified-skip/skip-existing is allowed)`,
+      );
+    }
   }
 }
 
 async function publish(plan: ReleasePlan, expectPlanPath: string): Promise<void> {
   const expected = JSON.parse(readTextFileSync(resolve(expectPlanPath))) as ReleasePlan;
+  // comparePlan fails closed on any drift beyond publish -> skip; publish
+  // then acts on the *recomputed* plan (not the expected one), so a package
+  // that appeared between preflight and publish is skipped, never republished.
   comparePlan(expected, plan);
-  const expectedActions = new Map(expected.packages.map((p) => [p.short, p]));
   for (const pkg of plan.packages) {
-    const exp = expectedActions.get(pkg.short) as PlanPackage;
-    if (exp.jsrAction === "publish") {
+    if (pkg.jsrAction === "publish") {
       console.log(`publishing JSR ${pkg.name}@${pkg.version}`);
       const result = await runText("deno", ["publish"], join(root, pkg.jsrDir));
       if (!result.success) {
@@ -594,7 +675,7 @@ async function publish(plan: ReleasePlan, expectPlanPath: string): Promise<void>
         );
       }
     }
-    if (exp.npmAction === "publish") {
+    if (pkg.npmAction === "publish") {
       console.log(`publishing npm ${pkg.name}@${pkg.version} (${distTagFor(pkg.version)})`);
       const result = await runText(
         "pnpm",
@@ -642,7 +723,7 @@ async function main(): Promise<void> {
     }
     return;
   }
-  throw new Error("usage: release-preflight.vts --check-ref|--preflight|--publish [--skip-registry] [--skip-deno] [--skip-pack] [--plan-out <path>] [--expect-plan <path>] [--tag <tag>]");
+  throw new Error("usage: release-preflight.vts --check-ref|--preflight|--publish [--allow-missing-tag] [--skip-registry] [--skip-deno] [--skip-pack] [--plan-out <path>] [--expect-plan <path>] [--tag <tag>]");
 }
 
 if ((import.meta as { main?: boolean }).main) await main();

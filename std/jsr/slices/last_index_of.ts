@@ -16,7 +16,7 @@ function matches(s: CharSliceLikeLike, t: CharSliceLikeLike, start: number, fold
 }
 type CharSliceLikeLike = ReturnType<typeof toCharSliceLike>;
 
-export function lastIndexOfFold(value: CharBuffer, test: CharBuffer, index = 0): number {
+export function lastIndexOfFold(value: CharBuffer, test: CharBuffer, index = Infinity): number {
   const s = toCharSliceLike(value); const t = toCharSliceLike(test);
   if (t.length === 0 || s.length === 0 || t.length > s.length) return -1;
   const limit = index === Infinity ? s.length - t.length : Math.min(index - t.length + 1, s.length - t.length);

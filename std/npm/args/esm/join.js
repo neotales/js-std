@@ -1,7 +1,8 @@
 /**
  * The `join` module provides functions to join command line arguments
  * into a properly escaped string. Handles platform-specific escaping
- * for Windows and Unix/Linux shells.
+ * for Windows and Unix/Linux shells. Note: `windowsJoin` output targets
+ * Win32 argv parsing (`CommandLineToArgvW`), not `cmd.exe` (see its docs).
  *
  * @example Basic joining
  * ```ts
@@ -59,11 +60,18 @@ function containsSpecialChars(value) {
     return { found: false, codePoints: chars };
 }
 /**
- * Joins command arguments into a Windows-compatible command string.
+ * Joins command arguments into a Windows argv command string.
+ *
+ * This is Win32 `CommandLineToArgvW` (MSVCRT) argv quoting only — the
+ * quoting a `CreateProcess` command line needs — **not** `cmd.exe`
+ * safety. Inside double quotes `cmd.exe` still expands `%VAR%` (and
+ * `!VAR!` under delayed expansion), so arguments containing `%` or `!`
+ * must not be handed to `cmd.exe` unescaped; that expansion is a shell
+ * concern, not an argv-quoting concern, and cannot be fixed by quoting.
  *
  * Handles Windows-specific escaping rules:
  * - Arguments with spaces or quotes are wrapped in double quotes
- * - Backslashes before quotes are doubled
+ * - Backslashes before a quote (internal or the closing quote) are doubled
  * - Internal quotes are escaped with backslash
  *
  * @param args - The command arguments to join.
@@ -126,12 +134,10 @@ export function windowsJoin(args) {
             }
         }
         if (backslashCount > 0) {
-            if (backslashCount === 1) {
-                sb.push(92);
-            }
-            else {
-                sb.push(...Array(backslashCount).fill(92));
-            }
+            // Trailing backslashes precede the closing quote, so per Win32
+            // CommandLineToArgvW rules they must be doubled (2*n); an odd count
+            // would escape the closing quote and misparse the argument.
+            sb.push(...Array(2 * backslashCount).fill(92));
             backslashCount = 0;
         }
         sb.push(34); // close double quote

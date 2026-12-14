@@ -65,6 +65,11 @@ export type { GlobOptions };
  *   fail to match `foobar.js`, even though `foobar` is not `foo`. Effectively,
  *   `!(foo|bar)` is treated like `!(@(foo|bar)*)`. This will work correctly if
  *   the group occurs not nested at the end of the segment.
+ * - Directly-nested extended-glob quantifiers are collapsed (`+(+(a))` →
+ *   `(?:a)+`) and consecutive bare `**` segments de-duplicated, but
+ *   overlapping-alternation extglobs such as `+(a|aa)` still compile to a
+ *   backtracking-prone `(?:a|aa)+`. Do not feed untrusted glob patterns
+ *   without caller-side length/complexity bounds.
  *
  * @example Usage
  * ```ts

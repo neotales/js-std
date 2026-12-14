@@ -15,7 +15,7 @@ function matches(s, t, start, fold) {
     }
     return true;
 }
-export function lastIndexOfFold(value, test, index = 0) {
+export function lastIndexOfFold(value, test, index = Infinity) {
     const s = toCharSliceLike(value);
     const t = toCharSliceLike(test);
     if (t.length === 0 || s.length === 0 || t.length > s.length)

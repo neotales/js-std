@@ -70,9 +70,13 @@ export const isBrowser = globals.window !== undefined &&
 /**
  * Resolves a Node builtin module synchronously.
  *
- * Resolves Node builtins without dynamic imports. Under Vael, native lookup runs first and
- * `process.getBuiltinModule` is tried only when the `node:` module is absent. Lookup errors
- * propagate without retry; hosts without either accessor return `undefined`.
+ * Resolves Node builtins without dynamic imports. Under Vael, when
+ * `Vael.getBuiltInModule` exists its result is authoritative — including
+ * `undefined` for a withheld `node:*` module in native/Lite mode (Node compat
+ * disabled); denied modules are never resurrected via
+ * `process.getBuiltinModule`. The process accessor fallback applies only on
+ * non-Vael hosts. Lookup errors propagate without retry; hosts without either
+ * accessor return `undefined`.
  *
  * @template T The builtin module type.
  * @param name The builtin module specifier, for example `node:fs`.
@@ -90,18 +94,19 @@ export function getBuiltinModule(name) {
     }, name);
 }
 /**
- * Resolves native Vael modules first. For `node:` modules only, an absent native result falls
- * back to the process accessor; Vael specifiers are never passed to that accessor.
- * Lookup errors propagate unchanged.
+ * Resolves native Vael modules first. When Vael exposes a
+ * `getBuiltInModule` accessor its result is final for every specifier —
+ * crucially, `undefined` for a `node:*` module means Vael has withheld it
+ * (native/Lite mode, Node compat disabled) and the module must stay denied:
+ * it is never resurrected through the process accessor (H-9 sandbox guard).
+ * The legacy process-accessor fallback runs only for non-Vael hosts (no
+ * Vael global, or no accessor on it). Lookup errors propagate unchanged.
  */
 export function resolveBuiltinModule(vael, legacyLookup, name) {
     if (vael) {
         const accessor = vael.getBuiltInModule;
-        const nativeModule = typeof accessor === "function"
-            ? accessor.call(vael, name)
-            : undefined;
-        if (nativeModule !== undefined || !name.startsWith("node:")) {
-            return nativeModule;
+        if (typeof accessor === "function") {
+            return accessor.call(vael, name);
         }
     }
     return legacyLookup(name);

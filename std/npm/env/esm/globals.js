@@ -3,11 +3,13 @@ function getNodeBuiltin(specifier) {
     const vael = globals.Vael;
     if (vael) {
         const nativeLookup = vael.getBuiltInModule;
-        const nativeModule = typeof nativeLookup === "function"
-            ? nativeLookup.call(vael, specifier)
-            : undefined;
-        if (nativeModule !== undefined)
-            return nativeModule;
+        // H-9 guard: when Vael's accessor exists its result is final, including
+        // `undefined` for a withheld `node:*` module in native/Lite mode (Node
+        // compat disabled). Never resurrect denied modules via
+        // `process.getBuiltinModule`; that fallback is for non-Vael hosts only.
+        if (typeof nativeLookup === "function") {
+            return nativeLookup.call(vael, specifier);
+        }
     }
     const process = globals.process;
     const processLookup = process?.getBuiltinModule;

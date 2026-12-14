@@ -224,6 +224,14 @@ test("args::windowsJoin quotes cmd metacharacters and empty", () => {
   }
 });
 
+test("args::windowsJoin doubles trailing backslashes before closing quote", () => {
+  // Win32 CommandLineToArgvW: backslashes before the closing quote must be
+  // doubled, otherwise the closing quote itself is escaped/misparsed.
+  equal(windowsJoin(["echo", "a b\\"]), 'echo "a b\\\\"');
+  equal(windowsJoin(["echo", "a b\\\\"]), 'echo "a b\\\\\\\\"');
+  equal(windowsJoin(["echo", 'say "hi"\\']), 'echo "say \\"hi\\"\\\\"');
+});
+
 test("args::join rejects NUL bytes", () => {
   throws(() => unixJoin(["echo", "a\0b"]));
   throws(() => windowsJoin(["echo", "a\0b"]));

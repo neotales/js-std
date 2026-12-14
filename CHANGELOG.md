@@ -105,6 +105,25 @@ here; migrate to platform APIs or the owning family repo.
   import { indexOf } from "@neotales/slices/index-of";
   indexOf("aab", "ab"); // after: 1  (before: -1 or wrong for overlaps)
   ```
+- **`indexOfFold` throws `RangeError` on an out-of-range index** (`index < 0`,
+  or `index >= length` for a non-empty buffer), where `indexOf` instead
+  clamps a negative index to `0` and returns `-1` past the end. Example:
+  `indexOfFold("hello", "e", -1)` now throws (before: silently searched /
+  clamped). Also, **`lastIndexOfFold` now defaults `index` to `Infinity`**
+  (end of slice, matching `lastIndexOf`); previously it defaulted to `0`,
+  so a default call could only match at a negative limit and always
+  returned `-1`. `lastIndexOfFold("foo FOO Foo", "foo")` now returns `8`.
+- **`Slice.update` / `CharSlice.update` / `CharSlice.replace` now throw
+  `RangeError` on overflow** instead of writing past the end of the view:
+  an out-of-range index, or a value that extends beyond the slice length,
+  fails loudly (before: silently wrote out of view / truncated). Passing
+  `slice.update(0, [10, 20])` on a 2-length view, or
+  `charSlice.replace(7, "Deno")` on `"Hello, World!"` beyond its end, is
+  now an error rather than a partial write.
+- **New public surface via `export * from "./utils.ts"`** on the package
+  root (additive): `codePointsToString`, `decodeUtf8`, `encodeUtf8`,
+  `CODE_POINT_CHUNK` (4096), `toLowerSafe`, and `toUpperSafe` are now
+  exported from `@neotales/slices` in addition to their module paths.
 
 #### `strings`
 
@@ -150,6 +169,16 @@ here; migrate to platform APIs or the owning family repo.
   windowsJoin(["echo", "a&b"]);  // after: 'echo "a&b"'     (before: echo a&b)
   unixJoin(["echo", "a\0b"]);    // after: throws TypeError (NUL rejected)
   ```
+- **`windowsJoin` is Win32 argv quoting (`CommandLineToArgvW`/MSVCRT) only,
+  not `cmd.exe` safety.** It now doubles trailing backslashes before the
+  closing quote (an odd count previously escaped the quote and misparsed
+  under MSVCRT rules), and quotes backslashes before internal quotes. But
+  inside double quotes `cmd.exe` still expands `%VAR%` (and `!VAR!` under
+  delayed expansion) — that is a shell-expansion concern, not an
+  argv-quoting one, and quoting cannot prevent it. Do not pass untrusted
+  `%`/`!` arguments to `cmd.exe` via `windowsJoin`; use `CreateProcess`
+  argv or a shell-specific escape. Earlier wording claimed cmd safety;
+  that claim is withdrawn.
 - **`splat()` no longer deletes `object.splat` from the caller’s object.**
   It reads the nested options without mutating your object; if you relied
   on the key disappearing, delete it yourself.
@@ -161,13 +190,29 @@ here; migrate to platform APIs or the owning family repo.
 #### `path`
 
 - **Windows extended-UNC root fix:** `\\?\UNC\server\share` now parses
-  with the correct root instead of collapsing to `\\?\UNC\`. If you
+  with the correct root instead of collapsing to `\\?\UNC\` — in `parse`,
+  `normalize`/`resolve`, and `dirname` (whose UNC root is now also
+  immovable instead of being treated as a movable parent segment). If you
   hand-compensated for the broken root, remove the workaround.
 - **`assertPath` rejects NUL bytes** — paths containing `\0` now throw
   instead of flowing into host APIs that truncate at NUL.
-- **`globToRegExp` is ReDoS-safe** (bounded cache, collapsed repeated
-  `*`/`+` runs; patterns like `/+(+(a+))…` that previously hung now
-  return promptly). Glob semantics for ordinary patterns are unchanged.
+- **`globToRegExp` ReDoS hardening (scoped claim).** The glob cache is
+  bounded (128 entries), directly-nested extended-glob quantifiers are
+  collapsed (e.g. `+(+(a))` → `(?:a)+`, so `/+(+(a+))…` returns promptly),
+  and consecutive bare `**` segments are de-duplicated. This is **not**
+  a blanket “ReDoS-safe” guarantee: overlapping-alternation extglobs such
+  as `+(a|aa)` still compile to `(?:a|aa)+` with catastrophic
+  backtracking on adversarial input, and `****` degrades to a
+  single-segment wildcard. Callers handling untrusted glob patterns
+  should still impose their own length/complexity bounds. Glob semantics
+  for ordinary patterns are unchanged.
+- **`normalizeGlob` now throws on a private-use sentinel** (`\uE000…\uE001`)
+  in the input (previously it could collide with the internal `**/..`
+  protection marker), and `**/..` handling was rewritten so `..` after a
+  globstar is preserved through normalization. Note: consecutive
+  `**/../..` — only the first `..` (whose predecessor is literally `**`)
+  is protected; the second `..` is normalized away. Ordinary patterns
+  are unchanged.
 - **File URLs work without a global `URL`** — `fromFileUrl`/`toFileUrl`
   fall back to a manual parser when `URL` is absent (embedded runtimes),
   instead of throwing `ReferenceError`.
@@ -185,6 +230,21 @@ here; migrate to platform APIs or the owning family repo.
   `${v-word}`, `${v:-word}`, `${v=word}`, `${v:=word}`, `${v?word}`,
   `${v:?word}`, `${v+word}`, `${v:+word}` (previously only a subset;
   unsupported forms now expand instead of passing through literally).
+  One deliberate deviation: `${v:word}` (colon alone) is treated like
+  `${v:-word}` (use `word` when `v` is unset or empty), whereas Bash
+  treats `${v:word}` as substring expansion. Do not port Bash substring
+  `${v:offset}` forms through `expand()` expecting Bash semantics.
+- **Command-substitution timeout/output caps are runtime-scoped, not
+  uniform.** Vael applies a 1 MiB default output cap (or `maxSize`) and
+  the requested timeout before/at execution; Bun and Node (`spawnSync`)
+  honour `timeout`/`maxSize` (`maxBuffer`) where set; on Deno the
+  `AbortSignal.timeout` is passed to `Deno.Command` but execution is
+  synchronous (`outputSync()`), so the signal cannot interrupt a hung
+  child mid-run and the size limit is only checked after full buffering
+  (`limitOutput`). Deno therefore has no effective pre-buffering cap —
+  impose external bounds there if a hung or over-producing command is a
+  threat. These limits were previously described without this caveat;
+  the scope above is the accurate contract.
 - **`UnpermittedCommandError.command` is non-enumerable** — it no longer
   appears in `Object.keys`, JSON.stringify, or spreads of the error. Read
   it directly (`err.command`) as before; don’t enumerate it.
@@ -238,15 +298,27 @@ here; migrate to platform APIs or the owning family repo.
 - **Guarded `vael:os` / `vael:process` wiring** — VaelJS host adaptation
   (`vael:stdio`, pid/ppid/execPath) is probed capability-by-capability
   and degrades to unsupported errors on hosts without it, instead of
-  assuming the builtins exist.
+  assuming the builtins exist. When Vael's `getBuiltInModule` exists, its
+  result is authoritative for `node:*` specifiers — including `undefined`
+  in native/Lite mode (Node compat disabled), where denied modules are
+  no longer resurrected via `process.getBuiltinModule` (H-9); the
+  process-accessor fallback applies only on non-Vael hosts.
 
 ### Security Fixes
 
 - `args`: shell-metacharacter quoting in `join`/`unixJoin`/`windowsJoin`
-  and NUL rejection — arguments can no longer break out of quoting into
-  the shell.
-- `path`: NUL rejection in `assertPath`; ReDoS-safe `globToRegExp` (a
-  crafted glob could previously hang the process).
+  and NUL rejection — for Unix this prevents breaking out of quoting into
+  the shell. For Windows, `windowsJoin` is MSVCRT/`CommandLineToArgvW`
+  argv quoting (including doubled trailing backslashes before the closing
+  quote); it does not stop `cmd.exe` `%VAR%`/`!VAR!` expansion inside
+  quotes, which remains a caller/shell concern.
+- `path`: NUL rejection in `assertPath`; `globToRegExp` hardening —
+  bounded cache, collapsed directly-nested quantifiers (e.g.
+  `+(+(a))` → `(?:a)+`), and de-duplicated consecutive `**` segments.
+  Overlapping-alternation extglobs such as `+(a|aa)` remain
+  backtracking-prone, so untrusted patterns still warrant caller-side
+  length/complexity bounds (previously over-claimed as fully
+  “ReDoS-safe”).
 - `env`: `UnpermittedCommandError.command` non-enumerable, so a blocked
   command line (which may contain secrets) does not leak via enumeration,
   spreading, or JSON serialisation of the error.

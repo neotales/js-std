@@ -70,8 +70,8 @@
       "description": "Run the fast benchmark tier (<30s per runtime)"
     },
     "release:preflight": {
-      "command": "vjs eng/release-preflight.vts --preflight",
-      "description": "Dry-run JSR/npm packaging, version alignment, and registry checks"
+      "command": "vjs eng/release-preflight.vts --preflight --allow-missing-tag",
+      "description": "Dry-run JSR/npm packaging, version alignment, and registry checks (no git tag required; strict tag verification applies whenever a tag is present)"
     },
     "release:notes": {
       "command": "vjs eng/release-notes.vts --allow-missing-tag",
@@ -89,7 +89,9 @@
         "test:node",
         "test:deno",
         "test:vaeljs",
-        "test:vaeljs-native"
+        "test:vaeljs-native",
+        "test:vaeljs-lite",
+        "test:vaeljs-lite-native"
       ],
       "command": "echo 'js-std checks passed'"
     }

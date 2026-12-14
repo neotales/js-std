@@ -143,11 +143,13 @@ test("slices::lastIndexOf with index 0", () => {
 
 // =============================================================================
 // lastIndexOfFold - Case-Insensitive Tests
-// Note: lastIndexOfFold has default index=0, so must pass Infinity for full search
+// Note: lastIndexOfFold defaults index to Infinity (like lastIndexOf), so a
+// default call searches the whole buffer; Infinity may also be passed explicitly.
 // =============================================================================
 
 test("slices::lastIndexOfFold finds last occurrence case-insensitive", () => {
   equal(lastIndexOfFold("foo FOO Foo", "foo", Infinity), 8);
+  equal(lastIndexOfFold("foo FOO Foo", "foo"), 8);
 });
 
 test("slices::lastIndexOfFold with mixed case", () => {
