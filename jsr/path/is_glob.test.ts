@@ -110,6 +110,36 @@ test("path::isGlob()", () => {
   ok(!isGlob("abc/\\?.js"));
 });
 
+test("path::isGlob() adversarial patterns stay linear", () => {
+  const cases: [string, boolean][] = [
+    ["(?!".repeat(50_000), true],
+    ["@(".repeat(50_000), false],
+    ["(a|".repeat(50_000), false],
+    ["\\[".repeat(50_000), false],
+    ["abc/\\(a|b).js", false],
+    ["abc/\\{a,b}.js", false],
+    ["abc/@(a).js", true],
+    ["abc/@().js", false],
+    ["abc/().js", false],
+    ["abc/(|b).js", false],
+    ["abc/(a|).js", false],
+    ["abc/(?a).js", true],
+    ["abc/(?:).js", true],
+    ["abc/(?:a\\b).js", true],
+    ["abc/[].js", false],
+    ["abc/{}.js", false],
+    ["abc/[a\\b].js", false],
+  ];
+
+  for (const [input, expected] of cases) {
+    const start = Date.now();
+    const actual = isGlob(input);
+    const elapsed = Date.now() - start;
+    equal(actual, expected);
+    ok(elapsed < 50, `isGlob ReDoS check took ${elapsed}ms`);
+  }
+});
+
 test("path::isGlob() handles large malformed patterns", (t) => {
   if (
     (globalThis as { __NEOTALES_LANE__?: string }).__NEOTALES_LANE__ === "jerry"
