@@ -11,6 +11,7 @@ import {
   relativeSpecifier,
   resolveSpecifier,
 } from "./workspace-map.mjs";
+import { supportsVaelScriptArgs } from "./vael-version.ts";
 
 const root = process.env.PLAB_TEST_ROOT ?? join(import.meta.dir, "../..");
 const lane = Bun.argv[2] ?? "";
@@ -210,7 +211,7 @@ if (supported) {
   const executable = Bun.which(binary);
   if (!executable) throw new Error(`${binary} is not on PATH`);
   const version = Bun.spawnSync([executable, "--version"]).stdout.toString();
-  const supportsArgs = /alpha\.16\b/.test(version);
+  const supportsArgs = supportsVaelScriptArgs(version);
   const flags = compat ? ["--node-globals"] : ["--no-node-compat", "--no-node-globals"];
   const child = Bun.spawn([executable, "--no-config", "--no-allow-remote", "--no-npm",
     ...flags, transpileModules(probe), ...(supportsArgs ? ["--", "--flag", "synthetic"] : [])],

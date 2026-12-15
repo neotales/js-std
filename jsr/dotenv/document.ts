@@ -158,7 +158,7 @@ export function isAssignment(
  * ```
  */
 export function autoQuote(value: string): DotenvQuoteStyle {
-  if (value === "" || value === value.trim() && !/[#='"\n\r\t\\]/.test(value)) return "unquoted";
+  if (value === "" || value === value.trim() && !/[#='"\\\b\f\v\n\r\t]/.test(value)) return "unquoted";
   return "double";
 }
 

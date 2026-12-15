@@ -3,6 +3,26 @@
 // rejection. The async runner executes the same case and reports the failure.
 import assert from "node:assert/strict";
 import { run, runAsync, test, testAsync } from "../../jsr/test/mod.ts";
+import { supportsVaelScriptArgs } from "./vael-version.ts";
+
+// Vael script-args support landed in 0.0.0-alpha.16; every newer release
+// (later alphas, beta/rc, stable) must keep it enabled.
+for (const banner of [
+  "vjs 0.0.0-alpha.16",
+  "vjs 0.0.0-alpha.17",
+  "vjs 0.0.0-alpha.18",
+  "vjs-lite 0.0.0-alpha.18",
+  "vjs 0.0.0-beta.1",
+  "vjs 0.0.0-rc.1",
+  "vjs 0.0.1",
+  "vjs 0.1.0",
+  "vjs 1.0.0",
+]) {
+  assert.equal(supportsVaelScriptArgs(banner), true, banner);
+}
+for (const banner of ["vjs 0.0.0-alpha.15", "vjs 0.0.0-alpha.1", "vjs 0.0.0-alpha", "no version here"]) {
+  assert.equal(supportsVaelScriptArgs(banner), false, banner);
+}
 
 let called = 0;
 let unhandled = 0;

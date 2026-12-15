@@ -15,11 +15,11 @@ benchmarks: [`docs/benchmarks.md`](docs/benchmarks.md)
 
 ## Contributing
 
-Requirements: VaelJS `0.0.0-alpha.16`, Bun, Deno, Node.js, and pnpm.
+Requirements: VaelJS `0.0.0-alpha.18`, Bun, Deno, Node.js, and pnpm.
 
 ## VaelJS tasks
 
-Automation runs on VaelJS (`vjs`, pinned `0.0.0-alpha.16`); tasks live in
+Automation runs on VaelJS (`vjs`, pinned `0.0.0-alpha.18`); tasks live in
 `vael.jsonc`:
 
 ```sh
@@ -95,7 +95,7 @@ async-runner-only tests) remain reported in the per-run JSON output.
 The matrix is the locally installed host's observed result, not a universal
 support promise. On the Linux verification host (Bun 1.4.5, Node 26.15.0,
 Deno 2.9.9, Ende 2026.11.06, QuickJS-ng 0.18.0, workerd 1.20261109.1,
-txiki.js 26.11.0, JerryScript 3.0.0, VaelJS 0.0.0-alpha.15 at the time of that run, and Playwright 1.65.0; historical observation, not the current alpha.16 pin). The full run found WebKit's executable
+txiki.js 26.11.0, JerryScript 3.0.0, VaelJS 0.0.0-alpha.15 at the time of that run, and Playwright 1.65.0; historical observation, not the current alpha.18 pin). The full run found WebKit's executable
 but could not launch it because host `libicu74` and `libxml2` dependencies
 are absent; this is reported as unavailable and remains nonzero, never a
 green matrix. Firefox and Chromium executed. CI runs all eight tested modules
@@ -107,12 +107,12 @@ generated JSON, not asserted as a package support guarantee.
 Install VaelJS from the [official installation guide](https://vaeljs.com/getting-started/installation/) on Linux/macOS with:
 
 ```sh
-curl -fsSL https://vaeljs.com/install.sh | bash -s -- --version v0.0.0-alpha.16
+curl -fsSL https://vaeljs.com/install.sh | bash -s -- --version v0.0.0-alpha.18
 export PATH="$HOME/.vael/bin:$PATH"
 vjs --version
 ```
 
-The version check should report `vjs 0.0.0-alpha.16`. The installer verifies the release checksum and installs to `~/.vael/bin`; add the PATH line to your shell profile for future sessions. Install dependencies with `pnpm install`, then run:
+The version check should report `vjs 0.0.0-alpha.18`. The installer verifies the release checksum and installs to `~/.vael/bin`; add the PATH line to your shell profile for future sessions. Install dependencies with `pnpm install`, then run:
 
 ```sh
 bun run test

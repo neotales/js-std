@@ -8,6 +8,16 @@ procedure.
 
 ## [0.1.0-alpha.1] - Unreleased
 
+### VaelJS v0.0.0-alpha.18 pin and dotenv single-quote parity
+
+- CI and local automation now pin VaelJS `v0.0.0-alpha.18` (was
+  `v0.0.0-alpha.16`); the `std/process` Vael input probe accepts
+  `alpha.16` and every newer release. `@neotales/dotenv` pure-JS parsing
+  now matches `vael:dotenv` (`neotales-dotenv 0.1.x`) POSIX single-quote
+  semantics exactly: `'...'` values are strictly raw (no backslash
+  escapes), so `'a\'b'` is an invalid node
+  (`unexpected characters after a quoted dotenv value`) on every runtime.
+
 ### Multi-runtime dispatch: bind-once universal entrypoints and isolated runtime subpaths
 
 - `@neotales/env` and `@neotales/process` now use **bind-once dispatch**: the

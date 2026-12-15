@@ -41,9 +41,9 @@ test("dotenv::parseDocument supports all quoting styles", () => {
   equal(doc.toObject(), { A: "1", B: "2", C: "3", D: "4" });
 });
 
-test("dotenv::parseDocument unescapes quoted values", () => {
+test("dotenv::parseDocument unescapes double-quoted values", () => {
   const doc = parseDocument(
-    'A="line1\\nline2"\nB="col1\\tcol2"\nC="say \\"hello\\""\nD="snowman: \\u2603"\nE=\'a\\\'b\'\nF="path\\\\to"',
+    'A="line1\\nline2"\nB="col1\\tcol2"\nC="say \\"hello\\""\nD="snowman: \\u2603"\nE="a\\\'b"\nF="path\\\\to"\nG="hello\\nworld"',
   );
   equal(doc.get("A"), "line1\nline2");
   equal(doc.get("B"), "col1\tcol2");
@@ -51,6 +51,42 @@ test("dotenv::parseDocument unescapes quoted values", () => {
   equal(doc.get("D"), "snowman: ☃");
   equal(doc.get("E"), "a'b");
   equal(doc.get("F"), "path\\to");
+  equal(doc.get("G"), "hello\nworld");
+});
+
+test("dotenv::parseDocument keeps single-quoted values raw", () => {
+  // POSIX single quotes: no backslash escapes inside '...', matching
+  // vael:dotenv (neotales-dotenv 0.1.x) exactly.
+  const doc = parseDocument("A='hello\\nworld'\nB='path\\to'\nC='a\\\\b'\nD='plain'");
+  equal(doc.get("A"), "hello\\nworld");
+  equal(doc.get("B"), "path\\to");
+  equal(doc.get("C"), "a\\\\b");
+  equal(doc.get("D"), "plain");
+  equal(doc.nodes().map((node) => node.kind === "assignment" && node.quote), [
+    "single",
+    "single",
+    "single",
+    "single",
+  ]);
+});
+
+test("dotenv::parseDocument unescapes raw (backtick) quoted values", () => {
+  const doc = parseDocument('A=`say \\`hi\\``\nB=`a\\nb`');
+  equal(doc.get("A"), "say `hi`");
+  equal(doc.get("B"), "a\nb");
+});
+
+test("dotenv::parseDocument reports escaped single quote as invalid", () => {
+  // 'a\'b' closes at the second ', leaving b' as unexpected trailing
+  // characters — the same invalid node vael:dotenv produces.
+  const doc = parseDocument("A='a\\'b'\nB=ok\n");
+  equal(doc.get("A"), undefined);
+  equal(doc.get("B"), "ok");
+  equal(doc.nodes()[0]?.kind, "invalid");
+  const invalid = doc.nodes()[0];
+  equal(invalid?.kind === "invalid" && invalid.message, "unexpected characters after a quoted dotenv value");
+  equal(invalid?.kind === "invalid" && invalid.text, "A='a\\'b'");
+  equal(doc.firstInvalid()?.message, "unexpected characters after a quoted dotenv value");
 });
 
 test("dotenv::parseDocument supports multiline quoted values", () => {

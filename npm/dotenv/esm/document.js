@@ -67,7 +67,7 @@ export function isAssignment(node) {
  * ```
  */
 export function autoQuote(value) {
-    if (value === "" || value === value.trim() && !/[#='"\n\r\t\\]/.test(value))
+    if (value === "" || value === value.trim() && !/[#='"\\\b\f\v\n\r\t]/.test(value))
         return "unquoted";
     return "double";
 }

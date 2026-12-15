@@ -43,6 +43,7 @@ test("dotenv::stringify escapes control characters in double quotes", () => {
   equal(stringify({ KEY: "col1\tcol2" }), 'KEY="col1\\tcol2"');
   equal(stringify({ KEY: "line1\nline2" }), 'KEY="line1\nline2"');
   equal(stringify({ KEY: "line1\rline2" }), 'KEY="line1\\rline2"');
+  equal(stringify({ KEY: "a\bb" }), 'KEY="a\\bb"');
 });
 
 test("dotenv::stringify round-trips through parse", () => {

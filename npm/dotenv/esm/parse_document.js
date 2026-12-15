@@ -148,24 +148,6 @@ function unescapeDouble(content, raw) {
     }
     return out;
 }
-function unescapeSingle(raw) {
-    let out = "";
-    for (let i = 0; i < raw.length; i++) {
-        const char = raw[i];
-        if (char !== "\\") {
-            out += char;
-            continue;
-        }
-        const next = raw[i + 1];
-        if (next === "\\" || next === "'") {
-            out += next;
-            i++;
-            continue;
-        }
-        out += char;
-    }
-    return out;
-}
 /**
  * Parses dotenv `content` into a source-preserving `DotenvDocument`.
  *
@@ -287,11 +269,10 @@ function parseDocumentJs(content) {
             let closed = -1;
             while (scan < len) {
                 const char = content[scan];
+                // Single quotes are strictly raw (POSIX): a backslash never escapes
+                // the next character, so the next literal `'` closes the value.
+                // Double and raw (backtick) quotes honor backslash escapes.
                 if (char === "\\" && quote !== "single" && scan + 1 < len) {
-                    scan += 2;
-                    continue;
-                }
-                if (char === "\\" && quote === "single" && scan + 1 < len) {
                     scan += 2;
                     continue;
                 }
@@ -313,7 +294,7 @@ function parseDocumentJs(content) {
                 break;
             }
             const raw = content.slice(valueStart + 1, closed);
-            value = quote === "single" ? unescapeSingle(raw) : unescapeDouble(content, raw);
+            value = quote === "single" ? raw : unescapeDouble(content, raw);
             nodeEnd = closed + 1;
             let after = nodeEnd;
             while (after < len && isSpaceOrTab(content[after]))
